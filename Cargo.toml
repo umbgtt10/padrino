@@ -1,0 +1,10 @@
+# A virtual workspace laid out by role, as faction's, beggar's and cartel's are:
+# the library under crates/, and, once there is something to check, what checks
+# it under validation/ and the gates in xtask/.
+[workspace]
+members = ["crates/core"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+license = "MIT"

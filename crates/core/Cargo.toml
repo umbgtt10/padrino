@@ -1,0 +1,22 @@
+# The crate. Its metadata follows faction's, beggar's and cartel's: same licence,
+# edition and MSRV. 0.1.0 holds the name while the design is written; the first
+# release with an API is 0.2.0, as cartel's was.
+[package]
+name = "padrino"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "A no_std, protocol-independent credentials bookkeeper: who may join and on whose word, every claim checked against its evidence -- verified, never signed. In design; the API starts at 0.2.0."
+documentation = "https://docs.rs/padrino"
+readme = "../../README.md"
+keywords = ["credentials", "signatures", "verification", "consensus", "no-std"]
+categories = ["no-std", "cryptography", "network-programming"]
+repository = "https://github.com/umbgtt10/padrino"
+homepage = "https://github.com/umbgtt10/padrino"
+
+[dependencies]
+
+[lib]
+name = "padrino"
+path = "src/lib.rs"
