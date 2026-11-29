@@ -16,3 +16,10 @@
 //! **Status: design.** This release holds the name and carries no API yet; the
 //! first release with one is 0.2.0. The design so far is in the repository's
 //! `docs/DESIGN.md`.
+
+extern crate alloc;
+
+pub mod claim;
+pub mod key;
+pub mod member;
+pub mod statement;

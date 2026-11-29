@@ -99,11 +99,11 @@ fn run_stage2() -> ExitCode {
         String::from(DRY_MIN_NODES),
     );
 
-    // The library: the specification's model, held to the same rules though it
-    // is never published, and the crate padrino publishes once it has its first
-    // function. CRAP scores functions against their coverage, and the bill
-    // being paid here is the library's rather than xtask's.
-    let library = vec![String::from(SPEC_MODEL_PACKAGE)];
+    // The library: the crate padrino publishes, and the specification's model,
+    // held to the same rules though it never is. CRAP scores functions against
+    // their coverage, and the bill being paid here is the library's rather
+    // than xtask's.
+    let library = vec![String::from(CORE_PACKAGE), String::from(SPEC_MODEL_PACKAGE)];
     let crap = CrapGate::new(
         &runner,
         &parser,
@@ -112,26 +112,34 @@ fn run_stage2() -> ExitCode {
         String::from(CRAP_THRESHOLD),
     );
     // The library's lines over every tier, then over the conformance tier
-    // alone: the vectors must reach every line by themselves, or the model
-    // holds something the specification does not say. The ladder runs the
-    // scenario tiers, so it is measured with them, the library's lines the ones
-    // that count. The second measures on the build the first left.
+    // alone: the vectors must reach every line by themselves, or the crate
+    // holds something the specification does not ask for, and the model
+    // something it does not say (P1-ADR-NoLineTheSpecificationDoesNotAskFor).
+    // The ladder runs the scenario tiers, so it is measured with them, the
+    // library's lines the ones that count. The second measures on the build
+    // the first left. The crate joins the second when the ladder runs the
+    // vectors against it; until then they reach none of its lines.
     let measured = vec![
+        String::from(CORE_PACKAGE),
+        String::from(SPEC_MODEL_PACKAGE),
+        String::from(LADDER_PACKAGE),
+    ];
+    let conformance_measured = vec![
         String::from(SPEC_MODEL_PACKAGE),
         String::from(LADDER_PACKAGE),
     ];
     let coverage = CoverageGate::new(
         &runner,
         manifest_path.clone(),
-        measured.clone(),
+        measured,
         None,
-        String::from(SPEC_MODEL_PACKAGE),
+        String::from(CORE_PACKAGE),
         Some(String::from(COVERAGE_REASON)),
     );
     let conformance_coverage = CoverageGate::reusing_build(
         &runner,
         manifest_path.clone(),
-        measured,
+        conformance_measured,
         Some(String::from(CONFORMANCE_TIER)),
         String::from(SPEC_MODEL_PACKAGE),
         Some(String::from(COVERAGE_REASON)),
