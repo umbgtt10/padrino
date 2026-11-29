@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use crate::epoch_record::EpochRecord;
 use crate::member::Member;
 use crate::registry::books::Books;
+use crate::registry::epoch_record::EpochRecord;
 use crate::rejection::Rejection;
-use crate::root::Root;
+use crate::warrants::root::Root;
 
 // What the books decide, after a command's form and before its evidence (§8 to
 // §14), each command's rows in the matrix's order. At the top of u64 no epoch

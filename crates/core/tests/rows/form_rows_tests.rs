@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use padrino::evidence::Evidence;
 use padrino::key::Key;
 use padrino::member::Member;
 use padrino::rejection::Rejection;
 use padrino::rows::form_rows::FormRows;
-use padrino::signature::Signature;
+use padrino::warrants::evidence::Evidence;
+use padrino::warrants::signature::Signature;
 
 fn keys(schemes: &[u64]) -> Vec<Key> {
     schemes

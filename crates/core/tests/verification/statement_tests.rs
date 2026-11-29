@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use padrino::claim::Claim;
 use padrino::key::Key;
 use padrino::member::Member;
-use padrino::statement::Statement;
+use padrino::verification::statement::Statement;
+use padrino::warrants::claim::Claim;
 
 const PREFIX: &str = "70616472696e6f";
 

@@ -3,4 +3,5 @@
 
 mod registry;
 mod rows;
-mod statement_tests;
+mod support;
+mod verification;

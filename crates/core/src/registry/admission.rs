@@ -3,9 +3,9 @@
 
 use alloc::vec::Vec;
 
-use crate::backing::Backing;
-use crate::credential_answer::CredentialAnswer;
 use crate::key::Key;
+use crate::registry::backing::Backing;
+use crate::registry::credential_answer::CredentialAnswer;
 
 // A credential presented and its answer (§11): the newcomer, the epoch it was
 // presented in, its keys by scheme, its backing and its answer. An admission

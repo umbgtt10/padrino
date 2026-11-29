@@ -3,8 +3,8 @@
 
 use alloc::vec::Vec;
 
-use crate::root::Root;
-use crate::rule::Rule;
+use crate::warrants::root::Root;
+use crate::warrants::rule::Rule;
 
 // What certified an epoch, or warranted a credential: the warrant's root, its
 // rule and the signers its evidence names, in ascending order (§10, §11).

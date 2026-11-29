@@ -4,14 +4,14 @@
 use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
-use crate::admission::Admission;
-use crate::backing::Backing;
-use crate::certification::Certification;
-use crate::checkpoint::Checkpoint;
-use crate::epoch_record::EpochRecord;
 use crate::instance_id::InstanceId;
 use crate::key::Key;
 use crate::member::Member;
+use crate::registry::admission::Admission;
+use crate::registry::backing::Backing;
+use crate::registry::certification::Certification;
+use crate::registry::checkpoint::Checkpoint;
+use crate::registry::epoch_record::EpochRecord;
 
 // The books (§5), and the count of the calls they answered: the authorities,
 // the epochs, the admissions and the revocations, each kept in canonical order

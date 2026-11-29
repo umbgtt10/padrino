@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use padrino::certification::Certification;
-use padrino::epoch_record::EpochRecord;
 use padrino::instance_id::InstanceId;
 use padrino::member::Member;
 use padrino::registry::books::Books;
+use padrino::registry::certification::Certification;
+use padrino::registry::epoch_record::EpochRecord;
 use padrino::rejection::Rejection;
-use padrino::root::Root;
 use padrino::rows::book_rows::BookRows;
+use padrino::warrants::root::Root;
 
 fn books() -> Books {
     Books::new(InstanceId {

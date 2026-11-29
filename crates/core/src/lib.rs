@@ -19,22 +19,13 @@
 
 extern crate alloc;
 
-pub mod admission;
-pub mod backing;
-pub mod certification;
-pub mod checkpoint;
-pub mod claim;
-pub mod credential_answer;
-pub mod epoch_record;
-pub mod evidence;
 pub mod failure;
 pub mod instance_id;
 pub mod key;
 pub mod member;
 pub mod registry;
 pub mod rejection;
-pub mod root;
 pub mod rows;
-pub mod rule;
-pub mod signature;
-pub mod statement;
+pub mod traits;
+pub mod verification;
+pub mod warrants;

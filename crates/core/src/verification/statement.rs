@@ -3,9 +3,9 @@
 
 use alloc::vec::Vec;
 
-use crate::claim::Claim;
 use crate::key::Key;
 use crate::member::Member;
+use crate::warrants::claim::Claim;
 
 const PREFIX: &[u8] = b"padrino";
 const CLAIM: u8 = 0x01;

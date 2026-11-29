@@ -1,19 +1,19 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use padrino::admission::Admission;
-use padrino::backing::Backing;
-use padrino::certification::Certification;
-use padrino::checkpoint::Checkpoint;
-use padrino::credential_answer::CredentialAnswer;
-use padrino::epoch_record::EpochRecord;
 use padrino::failure::Failure;
 use padrino::instance_id::InstanceId;
 use padrino::key::Key;
 use padrino::member::Member;
+use padrino::registry::admission::Admission;
+use padrino::registry::backing::Backing;
 use padrino::registry::books::Books;
-use padrino::root::Root;
-use padrino::rule::Rule;
+use padrino::registry::certification::Certification;
+use padrino::registry::checkpoint::Checkpoint;
+use padrino::registry::credential_answer::CredentialAnswer;
+use padrino::registry::epoch_record::EpochRecord;
+use padrino::warrants::root::Root;
+use padrino::warrants::rule::Rule;
 
 const INSTANCE: InstanceId = InstanceId {
     node: 2,

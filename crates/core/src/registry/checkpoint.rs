@@ -3,10 +3,10 @@
 
 use alloc::vec::Vec;
 
-use crate::admission::Admission;
-use crate::epoch_record::EpochRecord;
 use crate::instance_id::InstanceId;
 use crate::member::Member;
+use crate::registry::admission::Admission;
+use crate::registry::epoch_record::EpochRecord;
 
 // The books written out (§15), each in canonical order: the instance id, the
 // authorities by id, every epoch's record ascending, every admission in the

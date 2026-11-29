@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use crate::evidence::Evidence;
 use crate::key::Key;
 use crate::member::Member;
 use crate::rejection::Rejection;
 use crate::rows::repeats::Repeats;
+use crate::warrants::evidence::Evidence;
 
 // What a command's own form decides, before the books (§8 to §13), each part in
 // the matrix's order: members -- none, a member repeated, a scheme some

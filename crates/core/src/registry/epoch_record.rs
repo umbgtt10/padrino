@@ -3,8 +3,8 @@
 
 use alloc::vec::Vec;
 
-use crate::certification::Certification;
 use crate::member::Member;
+use crate::registry::certification::Certification;
 
 // An epoch held (§5): its number, its members by id, each with its keys by
 // scheme, and its certification. Once held, it never changes.
