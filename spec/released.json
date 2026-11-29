@@ -784,6 +784,156 @@
    "id": "157-a-quorum-with-a-revoked-signer",
    "version": "0.3.0",
    "sha256": "72bf21f15c01cfd505c4b014f75c8938de905fcf77f9481111362745d5ac2d2a"
+  },
+  {
+   "id": "158-an-aggregate-held",
+   "version": "0.4.0",
+   "sha256": "e92f26ed07fc5e23f5bf0ad45cfd56a1a8f5ddf54cc00af8c064b3346c97dc0f"
+  },
+  {
+   "id": "159-an-aggregate-forged",
+   "version": "0.4.0",
+   "sha256": "f23748496f1b973a58df212a3b27e622a7bb77f94f71986db2494b00f9fab9ca"
+  },
+  {
+   "id": "160-an-aggregate-naming-a-stranger",
+   "version": "0.4.0",
+   "sha256": "d5dd4057e03717f6cec9a7d7de72d5d3fde5f71806330f59f19312885193f987"
+  },
+  {
+   "id": "161-an-aggregate-repeating-a-signer",
+   "version": "0.4.0",
+   "sha256": "c5afc111ccf31971d3863f1d00a22efaf3f19f00f2717595177b9d37eff2af7a"
+  },
+  {
+   "id": "162-an-aggregate-of-no-signers",
+   "version": "0.4.0",
+   "sha256": "4dc2d3bbc1bdf42c357ee124f36a93d34c5e5a1b4c34254205287b13e1a8c433"
+  },
+  {
+   "id": "163-an-aggregate-in-a-scheme-not-injected",
+   "version": "0.4.0",
+   "sha256": "ddfe288a3bacc130f8b37d473992e9d97989e45b8bd8a58904f667fe5ba8de3a"
+  },
+  {
+   "id": "164-an-aggregate-short-of-its-quorum",
+   "version": "0.4.0",
+   "sha256": "4c0133ffb323984ae484e314ea0862aad2321ca971be8fdd14a89e6c357aaa60"
+  },
+  {
+   "id": "165-an-aggregate-with-a-revoked-signer",
+   "version": "0.4.0",
+   "sha256": "9ab47834b11bd6b71db555c422bc685c94771fb92cd8bf0ceb55f7609cf13e19"
+  },
+  {
+   "id": "166-an-aggregate-in-a-scheme-no-signer-holds",
+   "version": "0.4.0",
+   "sha256": "0790de79bb2ce5c23dec72c0aa26ebd9daeae83f6b413c5609b1b137a86e7659"
+  },
+  {
+   "id": "167-an-epoch-founded-with-a-group-key",
+   "version": "0.4.0",
+   "sha256": "8759da5ddc64cf4dfcb1c3499639bae9789cc7a73aadafce8982c630bdbf2f62"
+  },
+  {
+   "id": "168-a-threshold-claim-held",
+   "version": "0.4.0",
+   "sha256": "8f4194ac085bfc446ee19d0ff64b3743ea4552a335fe398d615bf0967132522e"
+  },
+  {
+   "id": "169-a-threshold-signature-forged",
+   "version": "0.4.0",
+   "sha256": "5eff192432925df268a8afb7e5ea64b7a42a230df81456f2c73d707bd1284ade"
+  },
+  {
+   "id": "170-a-threshold-signature-without-a-group-key",
+   "version": "0.4.0",
+   "sha256": "11de501a92de159ecdd3456dee79d68fb5ebdb7a3f97d3518e62c92648e094d8"
+  },
+  {
+   "id": "171-a-threshold-signature-s-quorum",
+   "version": "0.4.0",
+   "sha256": "1acec11c5a27d32dd1c905a639d0db82da457d0824d8724fd805a82511276744"
+  },
+  {
+   "id": "172-a-threshold-signature-names-no-signer",
+   "version": "0.4.0",
+   "sha256": "df463e75910f2581bc633b3f1310525666c6b23ca8c4a5eb12f0d2d60efaf4d7"
+  },
+  {
+   "id": "173-a-threshold-signature-in-a-scheme-not-injected",
+   "version": "0.4.0",
+   "sha256": "9acb925f742379ca512ffc7110d06575dd1f27cbcb8e9d34d168147821d24bcd"
+  },
+  {
+   "id": "174-an-epoch-certified-by-a-threshold-signature",
+   "version": "0.4.0",
+   "sha256": "666cb01823ed2ab8c940c628953c8892b4e46a82a585dbb67f062f00b599904f"
+  },
+  {
+   "id": "175-a-group-key-the-certification-does-not-cover",
+   "version": "0.4.0",
+   "sha256": "8309045a58aba8d80000f28f36c01d68823d79a349560190264ced13c9242530"
+  },
+  {
+   "id": "176-shares-combined",
+   "version": "0.4.0",
+   "sha256": "b017a3a6490f79c2de966e75eaa2a759562b571cf782164ac74206a67e10f8c0"
+  },
+  {
+   "id": "177-shares-too-few",
+   "version": "0.4.0",
+   "sha256": "83ca38e6d422b937d08b4389cb756f2e9220438af995df7833fddd962b5e192e"
+  },
+  {
+   "id": "178-a-share-forged",
+   "version": "0.4.0",
+   "sha256": "45e976f8c84f2c715b7494eed1cad7616ca24ccb2de9d64f28da36d263b1991f"
+  },
+  {
+   "id": "179-shares-without-a-group-key",
+   "version": "0.4.0",
+   "sha256": "3661b5e2d9c5d849c8f31cf1b8448a582d230ad42812ec71f34321243861d3ee"
+  },
+  {
+   "id": "180-shares-rejected-by-their-form-or-the-books",
+   "version": "0.4.0",
+   "sha256": "1ce9e969f5781f6dc1015cbbe47b0297fa8d43235ae275aaa89a64ffaf9879bb"
+  },
+  {
+   "id": "181-shares-with-a-revoked-member",
+   "version": "0.4.0",
+   "sha256": "294f9927622d61bf9a356b40a54ffefaf6bc1c4c4f06eb3ff38bc716aaaf1382"
+  },
+  {
+   "id": "182-shares-in-a-scheme-not-injected",
+   "version": "0.4.0",
+   "sha256": "50d2c88161ddc3c0a4bd6a6b22562e46175a5b19c4955fa3d1a2c07f1022c54e"
+  },
+  {
+   "id": "183-shares-in-a-scheme-no-member-holds",
+   "version": "0.4.0",
+   "sha256": "f37e76c4341e0fb998ec2de6475ec6ae4555691de2bb39d4d00d54a4a2f73921"
+  },
+  {
+   "id": "184-a-threshold-credential-under-the-authority",
+   "version": "0.4.0",
+   "sha256": "96188d2bb1b66e8df035c9030d3ec7bf96e8dddb1bb26895d9e01c505daf5f18"
+  },
+  {
+   "id": "185-a-threshold-claim-kept",
+   "version": "0.4.0",
+   "sha256": "c00dcbd1dc12b1168cb9fd842121cf48e0db8c6dca081c4eec80d136cf141a6d"
+  },
+  {
+   "id": "186-an-epoch-certified-by-an-aggregate",
+   "version": "0.4.0",
+   "sha256": "4ccd23e1284c62ff96ea5d1e5862124bcd46ce867bb25626186bbccddde07fbb"
+  },
+  {
+   "id": "187-a-credential-admitted-on-an-aggregate",
+   "version": "0.4.0",
+   "sha256": "5aa1b737b91eb2285e63413df314d1781088ab88ded16540f4b0e01a52dd5db2"
   }
  ]
 }

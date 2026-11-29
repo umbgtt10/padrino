@@ -14,10 +14,11 @@ join and on whose word, and checks every claim against the evidence it carries -
 a *padrino* is both the family's godfather and the sponsor who vouches for you at a baptism: `padrino` takes both
 ways in, an operator's authority and a chain in which each epoch's members vouch for the next.
 
-**Slices 1 and 2 of four are built** (0.3.0, 2026-11-29): epochs from either root, admission, revocation, claims
+**Slices 1 to 3 of four are built** (0.4.0, 2026-11-29): epochs from either root, admission, revocation, claims
 checked by single signatures and their batches; quorums and signers named, claims in a slot, the verified claims'
-book and the equivocation query -- conformant to version 0.3.0 of the specification in [`spec/`](spec/SPEC.md).
-Version 0.3.0 is on [crates.io](https://crates.io/crates/padrino).
+book and the equivocation query; aggregate and threshold signatures, an epoch's group key, shares checked and
+combined -- conformant to version 0.4.0 of the specification in [`spec/`](spec/SPEC.md). Version 0.4.0 is on
+[crates.io](https://crates.io/crates/padrino).
 
 ---
 
@@ -49,8 +50,8 @@ protocol's. `padrino` owns the books.
 
 - **Deterministic** — every output is a function of the command, the books it meets and the capabilities injected.
   The same calls always give the same receipts.
-- **Specified** — a normative, language-independent specification: prose, a JSON Schema, a decision table of 29
-  rows and 157 conformance vectors. The crate is one implementation; an independent model of the specification is
+- **Specified** — a normative, language-independent specification: prose, a JSON Schema, a decision table of 33
+  rows and 187 conformance vectors. The crate is one implementation; an independent model of the specification is
   another.
 - **Verifiable** — every command in every situation is checked against the model over small sets of members, keys
   and evidence, and the invariants after every call over random sequences. No untested paths exist.
@@ -76,7 +77,7 @@ transition coverage.
 
 ### Commands and outputs
 
-Nine commands, one entry point, `process(command) -> receipt`:
+Ten commands, one entry point, `process(command) -> receipt`:
 
 | Command | Answered with | Meaning |
 |---|---|---|
@@ -87,6 +88,7 @@ Nine commands, one entry point, `process(command) -> receipt`:
 | `RevokeMember { member }` | `MemberRevoked` | No longer trusted, in any epoch |
 | `VerifyClaim { epoch, claim, rule, evidence }` | `ClaimHeld { signers }`, or `EvidenceFailed(failure)` | Whether a claim holds against the epoch's members |
 | `ShowEpoch { epoch }` | `EpochShown { record }` | One epoch's record |
+| `CombineShares { epoch, claim, shares }` | `SharesCombined { signature }`, or `EvidenceFailed(failure)` | Members' shares checked and combined to a threshold signature under the epoch's group key |
 | `ShowEquivocations { kind, slot }` | `EquivocationsShown { equivocations }` | Each signer behind two digests of one kind and slot among the claims kept |
 | `ShowBooks` | `BooksShown { checkpoint }` | The checkpoint: the whole books |
 
@@ -106,6 +108,18 @@ outside the set, a revoked signer, a scheme not injected, a key not held, a sign
 first fault failing it, naming the lowest signer or scheme at fault. Evidence with one bad signature among good ones
 fails. Then the rule: `AnyMember`; `AtLeast { signers }`, a quorum, failing with the number behind the evidence; or
 `Named { signer }`, failing when the evidence does not name it. Evidence holding answers the signers behind it.
+
+Evidence comes in three shapes: individual signatures; an `Aggregate`, one signature over its signers' keys in one
+scheme; and a `Threshold` signature, under the group key of the epoch the set is. A threshold signature names no
+signer: behind it stand as many as its key's threshold, so a quorum up to that is met and a named signer never is.
+
+### Group keys and shares
+
+An epoch may be founded or certified with a group key -- a scheme, bytes and a threshold -- written into its set's
+statement, so the warrant that certifies the epoch covers the key it brings. `CombineShares` checks each member's
+share of a claim under its key in the group key's scheme and, given as many as the threshold, has the capability
+combine them into the threshold signature, which the protocol may then present as `Threshold` evidence. Combining
+changes nothing.
 
 ### Quorums, slots and the verified claims
 
@@ -221,10 +235,10 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 | Package | What it tests | Tests |
 |---|---|---|
 | [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 26 rows and 135 conformance vectors, each receipt written by hand | — |
-| `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 92 |
-| `crates/core/` unit tests | Each type and each row in isolation, and the front page's and the README's examples | 90 |
-| `validation/toy-scheme/` | The specification's toy scheme, as the capabilities every tier injects | 6 |
-| `validation/ladder/` | Conformance of the model and of the crate, with single signatures and with batches; every command in every situation over small sets, against the model; properties over random sequences; logs replayed | 31 |
+| `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 117 |
+| `crates/core/` unit tests | Each type and each row in isolation, and the front page's and the README's examples | 111 |
+| `validation/toy-scheme/` | The specification's toy scheme, for every shape, as the capabilities every tier injects | 9 |
+| `validation/ladder/` | Conformance of the model and of the crate, with single signatures and with batches; every command in every situation over small sets, against the model; properties over random sequences; logs replayed | 32 |
 | `validation/core-validation/` | A seeded cluster simulation: a chain of certifications, single or by a quorum, honest and forged, lost, duplicated and reordered, nodes restarting fresh, agreement and validity checked across them | 15 |
 | `validation/memory/` | A counting allocator: the books holding what their records need, nothing for refusals and queries, no more claims than the retention, nothing after a drop | 10 |
 
@@ -234,14 +248,14 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 
 | Metric | Value |
 |---|---|
-| Core productive LOC | ~1,200 |
-| Specification | [`spec/`](./spec/SPEC.md) 0.3.0 — its independent model and the crate answer all 157 vectors as written |
-| Total tests | 244 |
+| Core productive LOC | ~1,500 |
+| Specification | [`spec/`](./spec/SPEC.md) 0.4.0 — its independent model and the crate answer all 187 vectors as written |
+| Total tests | 294 |
 | Code coverage (productive) | 100%, over every tier and over the conformance tier alone |
 | Crappy functions (CRAP score) | 0 |
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
 | `no_std` | Verified on `thumbv7em-none-eabihf`, the crate and its model |
-| Published | [crates.io](https://crates.io/crates/padrino) 0.3.0 |
+| Published | [crates.io](https://crates.io/crates/padrino) 0.4.0 |
 
 ---
 
@@ -316,7 +330,7 @@ unchanged, each for the protocol that needs it:
   for a crash-tolerant protocol.
 - **0.3.0, quorums** — released: the rules `AtLeast` and `Named`, epoch changes certified by a quorum, a claim's
   slot, the verified claims' book and the equivocation query; for IBFT.
-- **0.4.0, aggregates** — aggregate and threshold signatures, shares checked and combined, an epoch's group key; for
+- **0.4.0, aggregates** — released: aggregate and threshold signatures, shares checked and combined, an epoch's group key; for
   HotStuff.
 - **0.5.0 and on, shares** — the common coin's shares, key-generation transcripts, decryption shares; for
   HoneyBadger BFT.

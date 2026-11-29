@@ -262,6 +262,28 @@ owner's review.
 
 ---
 
+## Settled for release 0.4.0
+
+Settled on 2026-11-29 to build release 0.4.0, HotStuff's; for the owner's review.
+
+- **The aggregate** names its scheme beside its signers and signature, as an individual signature names its own; it
+  runs the same signer rows, then `AggregateInvalid`.
+- **The threshold signature** carries no scheme: it is in its group key's. It names no signer; behind it stand as
+  many as the key's threshold, so `AtLeast` is met up to that, `Named` never, and the rule is asked before the
+  signature is verified, the key saying what it can show. Without a group key -- under the authority, or in an
+  epoch without one -- it fails `NoGroupKey`.
+- **The group key** is a scheme, bytes and a threshold, optional on `FoundEpoch` and `CertifyEpoch`, written in the
+  epoch set's statement after its members, so the certification covers the key it brings.
+- **Combining shares** is `CombineShares`: each share checked under its member's key in the group key's scheme --
+  the member's share key is its key in that scheme -- too few failing as a quorum short, and the combination left to
+  the capability. The combined signature is not verified again: whoever presents it as `Threshold` evidence has it
+  checked there. It changes nothing.
+- **The toy scheme** makes an aggregate the toy signatures of its signers one after another, a threshold signature
+  the group key's, a share its member's, and any shares combine to the group key's: checkable by eye, and no
+  cryptography.
+
+---
+
 ## Proposed, to confirm when the specification is written
 
 - **Laid out as the siblings are:** a specification first, with its model, vectors and conformance suite; a

@@ -16,13 +16,13 @@
 //! capabilities the deployment injects, and which scheme, from which crate, is
 //! the implementer's choice.
 //!
-//! **Slices 1 and 2 are built** -- conformant to version 0.3.0 of the
+//! **Slices 1 to 3 are built** -- conformant to version 0.4.0 of the
 //! specification in the repository's `spec/`.
 //!
 //! # What it does
 //!
 //! `TrustAuthority`, `FoundEpoch`, `CertifyEpoch`, `PresentCredential`,
-//! `RevokeMember` and `VerifyClaim`; the queries `ShowEpoch`,
+//! `RevokeMember`, `VerifyClaim` and `CombineShares`; the queries `ShowEpoch`,
 //! `ShowEquivocations` and `ShowBooks`, the checkpoint. One entry point, [`padrino::Padrino::process`], answers each
 //! with a numbered receipt and tells the observer.
 //!
@@ -31,6 +31,7 @@
 //! * **Capabilities** -- `SingleSignatures` and `SignatureBatches`, each for the scheme its adapter names; a scheme's signatures checked in one batch when batches are injected for it, with the answer singles would give.
 //! * **Admission, recorded** -- a credential answered and recorded, admitted or refused; it makes no one a member.
 //! * **Rules** -- any member, a quorum of signers, or one signer named, asked once every signature is genuine.
+//! * **Shapes** -- individual signatures, an aggregate over its signers' keys, or a threshold signature under an epoch's group key, which shares are checked and combined to.
 //! * **Verified claims** -- kept under a retention the deployment states: evidence seen twice verified once, and the signers behind two digests of one kind in one slot found.
 //!
 //! # Example

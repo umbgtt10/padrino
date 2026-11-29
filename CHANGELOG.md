@@ -5,6 +5,38 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-11-29
+
+### Published on crates.io
+
+Slice 3, aggregates, for HotStuff. Conforms to the specification's version 0.4.0; its 30 new vectors are released
+beside the 157 of 0.2.0 and 0.3.0, which it answers alike.
+
+#### Added
+- The evidence `Aggregate { scheme, signers, signature }`, one signature over its signers' keys, and `Threshold {
+  signature }`, under the group key of the epoch the set is, naming no signer; their failures `AggregateInvalid`,
+  `NoGroupKey` and `ThresholdInvalid`. Behind a threshold signature stand as many signers as its key's threshold,
+  and its rule is asked before it is verified.
+- An epoch's optional group key, `GroupKey { scheme, bytes, threshold }`, given to `FoundEpoch` and `CertifyEpoch`,
+  held in the epoch's record and written into its set's statement.
+- `CombineShares { epoch, claim, shares }`, answered by `SharesCombined { signature }`: members' shares checked
+  under their keys in the group key's scheme, at least its threshold of them, combined by the capability. It
+  changes nothing.
+- The capabilities `AggregateSignatures` and `ThresholdSignatures` -- verifying, verifying a share, combining.
+- `SignerRows`, `ShareRows`, `RuleRows::met_by_threshold`, `Verifier::aggregate` and `Verifier::threshold`.
+
+#### Changed
+- `Capabilities` gains `aggregates` and `thresholds`; `Command::FoundEpoch` and `Command::CertifyEpoch` gain
+  `group_key`; `EpochRecord` gains `group_key`; `Statement::epoch_set` takes the group key: each `None` or empty
+  keeps 0.3.0's behaviour, but a literal must name it.
+- `EvidenceRows::check` takes the rule and asks it, each shape at its own point.
+- A kept claim remembers the evidence it was held on, of any shape.
+
+#### Validation
+- The toy scheme gains aggregates, threshold signatures and shares, injected for every shape; the matrix asks every
+  command with evidence of every shape, in situations with group keys in three schemes, and `CombineShares`; the
+  generator draws them all.
+
 ## [0.3.0] — 2026-11-29
 
 ### Published on crates.io
