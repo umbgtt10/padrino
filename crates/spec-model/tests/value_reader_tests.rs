@@ -80,15 +80,6 @@ fn number_of_decimal_digits_is_their_u64() {
 }
 
 #[test]
-fn numbers_of_a_list_are_each_its_number() {
-    // Arrange & Act
-    let numbers = ValueReader::numbers(&json!(["3", "1", "2"]));
-
-    // Assert
-    assert_eq!(numbers, vec![3, 1, 2]);
-}
-
-#[test]
 fn string_of_a_string_is_its_text() {
     // Arrange
     let value = json!("padrino");

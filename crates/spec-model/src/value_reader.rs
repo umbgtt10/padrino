@@ -56,11 +56,6 @@ impl ValueReader {
     }
 
     #[must_use]
-    pub fn numbers(value: &Value) -> Vec<u64> {
-        Self::list(value).map(Self::number).collect()
-    }
-
-    #[must_use]
     pub fn string(value: &Value) -> &str {
         value.as_str().expect("a string")
     }

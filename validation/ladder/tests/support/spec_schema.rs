@@ -1,0 +1,54 @@
+// Copyright (c) 2026 Umberto Gotti
+// SPDX-License-Identifier: MIT
+
+use boon::Compiler;
+use boon::SchemaIndex;
+use boon::Schemas;
+use serde_json::Value;
+
+// The specification's data model, compiled once: its root is a vector, and the
+// matrix and the released vectors have definitions of their own in it.
+pub struct SpecSchema {
+    schemas: Schemas,
+    vector: SchemaIndex,
+    matrix: SchemaIndex,
+    released: SchemaIndex,
+}
+
+impl SpecSchema {
+    pub fn new(schema: Value) -> Self {
+        let id = String::from(schema["$id"].as_str().expect("the schema's id"));
+        let mut compiler = Compiler::new();
+        compiler
+            .add_resource(&id, schema)
+            .expect("the schema loads");
+        let mut schemas = Schemas::new();
+        let vector = compiler
+            .compile(&id, &mut schemas)
+            .expect("a vector's definition compiles");
+        let matrix = compiler
+            .compile(&format!("{id}#/$defs/matrix"), &mut schemas)
+            .expect("the matrix's definition compiles");
+        let released = compiler
+            .compile(&format!("{id}#/$defs/released"), &mut schemas)
+            .expect("the released vectors' definition compiles");
+        Self {
+            schemas,
+            vector,
+            matrix,
+            released,
+        }
+    }
+
+    pub fn admits_matrix(&self, matrix: &Value) -> bool {
+        self.schemas.validate(matrix, self.matrix).is_ok()
+    }
+
+    pub fn admits_released(&self, released: &Value) -> bool {
+        self.schemas.validate(released, self.released).is_ok()
+    }
+
+    pub fn admits_vector(&self, vector: &Value) -> bool {
+        self.schemas.validate(vector, self.vector).is_ok()
+    }
+}

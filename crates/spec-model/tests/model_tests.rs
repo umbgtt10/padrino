@@ -143,7 +143,8 @@ fn process_of_evidence_in_a_scheme_fails_where_the_scheme_is_not_injected() {
     }
 
     // Act
-    let outputs = models.map(|mut model| model.process(&signed_claim("2")).receipt["output"].clone());
+    let outputs =
+        models.map(|mut model| model.process(&signed_claim("2")).receipt["output"].clone());
 
     // Assert
     assert_eq!(

@@ -2,7 +2,8 @@
   "description": "A member is revoked; its epoch's record is left as it was.",
   "rows": [
     "epoch-founded",
-    "member-revoked"
+    "member-revoked",
+    "epoch-shown"
   ],
   "origin": {
     "Fresh": {

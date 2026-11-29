@@ -19,8 +19,10 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+const CONFORMANCE_TIER: &str = "conformance";
 const COVERAGE_REASON: &str = "every line is one the specification asks for";
 const CORE_PACKAGE: &str = "padrino";
+const LADDER_PACKAGE: &str = "padrino-ladder";
 const SPEC_MODEL_PACKAGE: &str = "padrino-spec-model";
 const XTASK_PACKAGE: &str = "xtask";
 const DRY_BASELINE: &str = "dry4rust-baseline.json";
@@ -71,12 +73,13 @@ fn run_stage2() -> ExitCode {
     let parser = CrapReportParser::new();
 
     // The house rules reach xtask as well, so the crate that runs the gates is
-    // held to them too.
+    // held to them too, and the ladder, whose tests are held to them as tests.
     let stern = SternGate::new(
         &runner,
         manifest_path.clone(),
         vec![
             String::from(CORE_PACKAGE),
+            String::from(LADDER_PACKAGE),
             String::from(SPEC_MODEL_PACKAGE),
             String::from(XTASK_PACKAGE),
         ],
@@ -108,13 +111,28 @@ fn run_stage2() -> ExitCode {
         library.clone(),
         String::from(CRAP_THRESHOLD),
     );
-    // Every line of the library, over its tests: the conformance tier's second
-    // measure joins with that tier.
+    // The library's lines over every tier, then over the conformance tier
+    // alone: the vectors must reach every line by themselves, or the model
+    // holds something the specification does not say. The ladder runs the
+    // scenario tiers, so it is measured with them, the library's lines the ones
+    // that count. The second measures on the build the first left.
+    let measured = vec![
+        String::from(SPEC_MODEL_PACKAGE),
+        String::from(LADDER_PACKAGE),
+    ];
     let coverage = CoverageGate::new(
         &runner,
         manifest_path.clone(),
-        library.clone(),
+        measured.clone(),
         None,
+        String::from(SPEC_MODEL_PACKAGE),
+        Some(String::from(COVERAGE_REASON)),
+    );
+    let conformance_coverage = CoverageGate::reusing_build(
+        &runner,
+        manifest_path.clone(),
+        measured,
+        Some(String::from(CONFORMANCE_TIER)),
         String::from(SPEC_MODEL_PACKAGE),
         Some(String::from(COVERAGE_REASON)),
     );
@@ -128,7 +146,16 @@ fn run_stage2() -> ExitCode {
         String::from(ICEBERG_THRESHOLD),
     );
 
-    let gates: Vec<&dyn Gate> = vec![&stern, &dry, &crap, &coverage, &twin, &iceberg, &deny];
+    let gates: Vec<&dyn Gate> = vec![
+        &stern,
+        &dry,
+        &crap,
+        &coverage,
+        &conformance_coverage,
+        &twin,
+        &iceberg,
+        &deny,
+    ];
 
     match Stage::new(gates).run() {
         Ok(()) => {
