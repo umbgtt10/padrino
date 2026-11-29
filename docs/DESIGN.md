@@ -4,6 +4,11 @@ Status: **design**. Nothing here is built yet. What is decided, what is proposed
 apart, so a proposal is never read as a decision. Rewritten on 2026-11-29, when the owner settled what padrino is
 for and where its edges are.
 
+The same day, release 0.2.0's vocabulary, commands and outputs were settled to build it, adding to what is decided
+and contradicting none of it: [Settled for release 0.2.0](#settled-for-release-020). The decisions behind them are
+the ADRs in [`ADRs/`](ADRs/README.md); the order of building is [`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md);
+what the protocols in view ask is [`INVENTORY.md`](INVENTORY.md).
+
 The siblings' READMEs name the fourth bookkeeper `notary`, its working title until 2026-11-27.
 
 ---
@@ -116,6 +121,119 @@ or the accelerator adapter.
 
 Conformance vectors use a toy scheme, so the model is tested apart from any real cryptography; each real adapter is
 tested against published known-answer vectors, such as RFC 8032's for Ed25519.
+
+---
+
+## Settled for release 0.2.0
+
+Settled on 2026-11-29 to build release 0.2.0, the first target's. Where an item below settles something the
+sections after it leave proposed or open, it says so; those settlements await the owner's review.
+
+### The vocabulary
+
+The words are padrino's own, so they read the same whatever the protocol; each is one protocol's in the table of words
+left out.
+
+| word | meaning |
+|---|---|
+| **scheme** | a number tagging a key or a signature with the scheme it is in; the deployment chooses it, padrino never interprets it |
+| **key** | a scheme and its bytes: a public key |
+| **member** | an id in an epoch's set, with its keys, at most one a scheme |
+| **epoch** | a number and its set of members, with how it was established: founded, or certified |
+| **authority** | an id and its keys, trusted outside the epochs: an operator's root |
+| **root** | where a warrant's evidence is checked: against the authorities, or against an epoch's members -- the chain |
+| **claim** | a kind, a number the protocol chooses, and a digest, bytes; never interpreted |
+| **statement** | the bytes a signature covers, written by padrino: a claim, an epoch's set, a credential |
+| **signature** | a signer, a scheme and bytes |
+| **signer** | the member, or the authority, whose signature evidence carries |
+| **evidence** | signatures in one of the specification's shapes; in 0.2.0, individual signatures, one a signer |
+| **rule** | what evidence must show once every signature in it is genuine; in 0.2.0, any member |
+| **warrant** | a root, a rule and evidence: what certifies an epoch's set or a credential |
+| **newcomer** | an id asking to join, presenting a credential |
+| **sponsor** | a member whose signature warrants a newcomer's credential, under the chain |
+| **credential** | what a newcomer presents: itself, its keys, the epoch it is presented in, and a warrant |
+| **admission** | a credential presented and its answer, admitted or refused |
+| **revocation** | a member no longer trusted, in any epoch |
+| **failure** | why evidence does not make what it backs hold |
+| **books** | the authorities, the epochs, the admissions and the revocations |
+| **checkpoint** | the books written out, `ShowBooks`'s answer |
+| **instance**, **receipt**, **observer** | as in the siblings |
+
+| left out | why | padrino says |
+|---|---|---|
+| term, height, round, view, slot | each is one protocol's | epoch, kind |
+| leader, follower, candidate, proposer, validator, replica | roles | member, signer, newcomer |
+| block, log, entry, index, commit, prepare, vote, ballot | what is decided and how | claim, digest |
+| quorum, majority, supermajority | rules | rule |
+| certificate, seal, proof | evidence, in one protocol's words | evidence, warrant |
+
+`slot` is left out of 0.2.0 only: the equivocation query may bring it in 0.3.0, as the claim's (below, proposed).
+
+### Commands and outputs
+
+Commands are imperative and outputs past participle. One entry point, `process(command) -> receipt`:
+
+| command | answered with |
+|---|---|
+| `TrustAuthority { authority, keys }` | `AuthorityTrusted` |
+| `FoundEpoch { epoch, members }` | `EpochFounded` |
+| `CertifyEpoch { epoch, members, warrant }` | `EpochCertified`, or `EvidenceFailed(failure)` |
+| `PresentCredential { newcomer, keys, epoch, warrant }` | `NewcomerAdmitted`, or `EvidenceFailed(failure)`, either recorded |
+| `RevokeMember { member }` | `MemberRevoked` |
+| `VerifyClaim { epoch, claim, rule, evidence }` | `ClaimHeld { signers }`, or `EvidenceFailed(failure)` |
+| `ShowEpoch { epoch }` | `EpochShown { record }` |
+| `ShowBooks` | `BooksShown { checkpoint }` |
+
+A command that cannot be asked is `CommandRejected(rejection)` and changes nothing:
+
+| command | rejections |
+|---|---|
+| trusting an authority | a scheme repeated in its keys; already trusted |
+| founding an epoch | no members; a member repeated; a scheme repeated in a member's keys; already founded; a revoked member |
+| certifying an epoch | as founding, but already founded; no signatures; a signer repeated; not the next epoch, carrying the latest; no preceding epoch, under the chain with none held |
+| presenting a credential | a scheme repeated; no signatures; a signer repeated; the epoch not held; the newcomer revoked; the newcomer already a member |
+| revoking a member | already revoked |
+| verifying a claim | no signatures; a signer repeated; the epoch not held |
+| showing an epoch | the epoch not held |
+
+Evidence that is askable and fails is `EvidenceFailed`, naming the first fault and the lowest signer or scheme at
+fault: an unknown signer; a revoked signer; a scheme not injected; a key not held in the signature's scheme; a
+signature that does not verify.
+
+The checkpoint holds the instance id, the authorities, every epoch's record, every admission in the order presented,
+the members revoked, and the next receipt's number.
+
+### The types later releases add to
+
+| type | 0.2.0 | added later, never changed |
+|---|---|---|
+| evidence | `Individual { signatures }` | `Aggregate`, `Threshold` (0.4.0); shares (0.4.0, 0.5.0) |
+| rule | `AnyMember` | `AtLeast { signers }`, `Named { signer }` (0.3.0) |
+| root | `Authority`, `Chain` | -- |
+| failure | five | `RuleNotMet`, and the named signer's absence (0.3.0); the new shapes' own (0.4.0) |
+| claim | kind, digest | an optional slot (0.3.0) |
+| an epoch's record | members, certification | an optional group key (0.4.0) |
+| checkpoint | five books and the next receipt | optional verified claims, with their retention (0.3.0) |
+| capabilities | single signatures, batches | aggregates, threshold verification, transcripts, digests |
+
+### What this settles of the sections below
+
+- **Laid out as the siblings are** (proposed): yes -- a specification first, its model and vectors, numbered receipts
+  and an observer.
+- **Generic over the peer id** (proposed): not in 0.2.0. A statement binds every member's id, so padrino writes it as
+  bytes, which a marker trait cannot: member ids are u64, as cartel's
+  ([`P1-ADR-MembersAreNumbers`](ADRs/P1-ADR-MembersAreNumbers.md)). For the owner's review.
+- **Revocation** (the books, decided; its warrant not stated): the protocol's word in 0.2.0, permanent and in every
+  epoch ([`P1-ADR-ARevocationIsTheProtocolsWord`](ADRs/P1-ADR-ARevocationIsTheProtocolsWord.md)). For the owner's
+  review.
+- **The bytes a signature covers** (not stated): padrino's statements, with a prefix and a tag
+  ([`P1-ADR-SignaturesCoverPadrinosStatements`](ADRs/P1-ADR-SignaturesCoverPadrinosStatements.md)).
+- **Evidence with one bad signature among good ones** (not stated): it fails
+  ([`P1-ADR-EvidenceHoldsWhollyOrNotAtAll`](ADRs/P1-ADR-EvidenceHoldsWhollyOrNotAtAll.md)).
+- **How a transport presents its certificate** (open): 0.2.0 needs only the raw key -- an epoch's record gives each
+  member's keys, and `VerifyClaim` checks a signature made with one. A standard certificate format stays open.
+- **The slot and the verified claims' retention** (proposed): unchanged, for 0.3.0.
+- **The admissions book's bound**: none in 0.2.0; an optional bound later, its absence 0.2.0's unbounded book.
 
 ---
 
