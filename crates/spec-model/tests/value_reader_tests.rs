@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+use padrino_spec_model::key::Key;
+use padrino_spec_model::member::Member;
 use padrino_spec_model::value_reader::ValueReader;
 use serde_json::json;
 
@@ -17,6 +19,21 @@ fn bytes_of_hexadecimal_digits_are_their_bytes() {
 }
 
 #[test]
+fn key_of_a_key_value_is_its_scheme_and_bytes() {
+    // Arrange & Act
+    let key = ValueReader::key(&json!({"scheme": "2", "bytes": "a1b2"}));
+
+    // Assert
+    assert_eq!(
+        key,
+        Key {
+            scheme: 2,
+            bytes: vec![0xa1, 0xb2],
+        }
+    );
+}
+
+#[test]
 fn list_of_a_list_is_its_items() {
     // Arrange
     let value = json!(["1", "2", "3"]);
@@ -26,6 +43,27 @@ fn list_of_a_list_is_its_items() {
 
     // Assert
     assert_eq!(count, 3);
+}
+
+#[test]
+fn member_of_a_member_value_is_its_id_and_keys() {
+    // Arrange & Act
+    let member = ValueReader::member(&json!({
+        "member": "4",
+        "keys": [{"scheme": "1", "bytes": "aa"}]
+    }));
+
+    // Assert
+    assert_eq!(
+        member,
+        Member {
+            id: 4,
+            keys: vec![Key {
+                scheme: 1,
+                bytes: vec![0xaa],
+            }],
+        }
+    );
 }
 
 #[test]

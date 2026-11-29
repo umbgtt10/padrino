@@ -1,0 +1,23 @@
+// Copyright (c) 2026 Umberto Gotti
+// SPDX-License-Identifier: MIT
+
+use crate::key::Key;
+use crate::member::Member;
+
+// What a statement is of (§6): a claim's kind and digest, an epoch's set, or a
+// credential presented in an epoch.
+pub enum Subject<'a> {
+    Claim {
+        kind: u64,
+        digest: &'a [u8],
+    },
+    EpochSet {
+        epoch: u64,
+        members: &'a [Member],
+    },
+    Credential {
+        epoch: u64,
+        newcomer: u64,
+        keys: &'a [Key],
+    },
+}
