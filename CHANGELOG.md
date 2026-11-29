@@ -5,7 +5,9 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
-## [0.2.0] — not yet released
+## [0.2.0] — 2026-11-29
+
+### Published on crates.io
 
 Slice 1, credentials, for a crash-tolerant protocol. Conforms to the specification's version 0.2.0 and answers its
 135 vectors as written.

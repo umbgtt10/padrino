@@ -14,9 +14,9 @@ join and on whose word, and checks every claim against the evidence it carries -
 a *padrino* is both the family's godfather and the sponsor who vouches for you at a baptism: `padrino` takes both
 ways in, an operator's authority and a chain in which each epoch's members vouch for the next.
 
-**Slice 1 of four is built** (0.2.0, unreleased): epochs from either root, admission, revocation, claims checked by
-single signatures and their batches, conformant to version 0.2.0 of the specification in [`spec/`](spec/SPEC.md).
-Version 0.1.0 on [crates.io](https://crates.io/crates/padrino) holds the name and carries no API.
+**Slice 1 of four is built** (0.2.0, 2026-11-29): epochs from either root, admission, revocation, claims checked
+by single signatures and their batches, conformant to version 0.2.0 of the specification in [`spec/`](spec/SPEC.md).
+Version 0.2.0 is on [crates.io](https://crates.io/crates/padrino).
 
 ---
 
@@ -227,7 +227,7 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 | Crappy functions (CRAP score) | 0 |
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
 | `no_std` | Verified on `thumbv7em-none-eabihf`, the crate and its model |
-| Published | [crates.io](https://crates.io/crates/padrino) 0.1.0, the name's placeholder; 0.2.0 not yet |
+| Published | [crates.io](https://crates.io/crates/padrino) 0.2.0 |
 
 ---
 
@@ -297,7 +297,7 @@ drive these tools, each installed once from crates.io:
 `padrino` is built in four additive slices, each a release, each answering every vector of the ones before it
 unchanged, each for the protocol that needs it:
 
-- **0.2.0, credentials** — built: epochs from either root, admission, revocation, single signatures and batches;
+- **0.2.0, credentials** — released: epochs from either root, admission, revocation, single signatures and batches;
   for a crash-tolerant protocol.
 - **0.3.0, quorums** — the rules `AtLeast` and `Named`, epoch changes certified by a quorum, a claim's slot, the
   verified claims' book and the equivocation query; for IBFT.

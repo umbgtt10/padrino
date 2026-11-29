@@ -1,3 +1,679 @@
 {
- "vectors": []
+ "vectors": [
+  {
+   "id": "001-trust-an-authority",
+   "version": "0.2.0",
+   "sha256": "66cdae66bf285fc15d4ad49f4c501cd591b81c5c600e41fae71c7571e6d6e6cc"
+  },
+  {
+   "id": "002-an-authority-s-keys-in-any-order",
+   "version": "0.2.0",
+   "sha256": "9c9aef4b64273397f325c3570a3dd649695527f40f4960a0a6ddde4b6fd7a52c"
+  },
+  {
+   "id": "003-an-authority-with-no-keys",
+   "version": "0.2.0",
+   "sha256": "8f9235c2834bd6bbfc7a6a780240dc9a504f02bdf7d11824b6cf0feb045f9edb"
+  },
+  {
+   "id": "004-an-authority-repeating-a-scheme",
+   "version": "0.2.0",
+   "sha256": "14d9cb1c58849700d9ee692944042b854692c287cc8d441df44a431c629fb10c"
+  },
+  {
+   "id": "005-repeated-scheme-names-the-lowest",
+   "version": "0.2.0",
+   "sha256": "3f152e3112d6d3fef9ec00a668561d17ed81e6bc0734bf1e4205f6ba53efa6c9"
+  },
+  {
+   "id": "006-an-authority-already-trusted",
+   "version": "0.2.0",
+   "sha256": "c635189c8e057bef3d9dc3756b9b82f85951e604a55313da73400b9cbfd48716"
+  },
+  {
+   "id": "007-the-keys-are-checked-before-the-authority",
+   "version": "0.2.0",
+   "sha256": "c6e8b342eb4102cda5426ba409117da80384740a6a3abd119ee07f6c489a070c"
+  },
+  {
+   "id": "008-authorities-in-ascending-order",
+   "version": "0.2.0",
+   "sha256": "6cccd7a8dd836f5ae3c539ebdadae39d457c6d61073005e055378c19c7d630e4"
+  },
+  {
+   "id": "009-found-an-epoch",
+   "version": "0.2.0",
+   "sha256": "363ff7ac54d50ccbe78eb237d48245a632414b63a415e4b84ff43e869ef87763"
+  },
+  {
+   "id": "010-members-and-keys-in-any-order",
+   "version": "0.2.0",
+   "sha256": "8d2c3f768203bd0536809de18e2f8eaf469f339ec396a4277a42ce3181c40534"
+  },
+  {
+   "id": "011-found-at-any-number",
+   "version": "0.2.0",
+   "sha256": "2f6c3f1a0032f11c2ac54786f07c3c3ab8145684603bd8c9a4e7207fe6335e6a"
+  },
+  {
+   "id": "012-found-at-epoch-zero",
+   "version": "0.2.0",
+   "sha256": "f2ad7ef8e0ca79ed58aa677238783185f94fb93ab85c0372f18a813b33be5981"
+  },
+  {
+   "id": "013-a-founding-of-no-members",
+   "version": "0.2.0",
+   "sha256": "95c8aed18da340a9fbd2b05abffecd5239d19167da3bf1bac8d853eb7039aa61"
+  },
+  {
+   "id": "014-a-member-named-twice",
+   "version": "0.2.0",
+   "sha256": "7653e34e9f68bfbdcae4ca1d24a395935e16bc67d923698e97ce90cf291477d5"
+  },
+  {
+   "id": "015-repeated-member-names-the-lowest",
+   "version": "0.2.0",
+   "sha256": "541635d1795d3f0a6564cf2c9c2d7a01b078f850038f458064e82aa03504197f"
+  },
+  {
+   "id": "016-a-member-repeating-a-scheme",
+   "version": "0.2.0",
+   "sha256": "6cdafe1268e553d959a5bc317faaff3bb21233d813a370fdcbff144a6d96456d"
+  },
+  {
+   "id": "017-repeated-scheme-names-the-lowest-across-members",
+   "version": "0.2.0",
+   "sha256": "3e00130aa1551025728b2cf991fcc94a6617cfa729f96829fe407e85895f67a3"
+  },
+  {
+   "id": "018-one-scheme-across-members-is-no-repeat",
+   "version": "0.2.0",
+   "sha256": "414db4d5f0651ae0b735023f1028990ccd72220fdfa64dddc9322d96c206f3ed"
+  },
+  {
+   "id": "019-the-members-are-checked-before-their-keys",
+   "version": "0.2.0",
+   "sha256": "4f1f28282d42f6a22bddf11576ff2d54f0407d05d43607e5810abc8e240b3e80"
+  },
+  {
+   "id": "020-a-member-with-no-keys",
+   "version": "0.2.0",
+   "sha256": "a846f3cbca3828777b1103a457c8b3c4d6e8412e2499afc39102a43f56f4e453"
+  },
+  {
+   "id": "021-a-second-founding",
+   "version": "0.2.0",
+   "sha256": "85fa940bc79f81bdf21dab50ac3fa6cdf9f192ff04980590207a652ee85d1a38"
+  },
+  {
+   "id": "022-the-founding-s-form-is-checked-before-the-books",
+   "version": "0.2.0",
+   "sha256": "7d69e46c1908742a349bf28ef685e424b9bb1b8514a094baf03948376ea56811"
+  },
+  {
+   "id": "023-a-founding-naming-a-revoked-member",
+   "version": "0.2.0",
+   "sha256": "7a34f3f8069be5b25397a4cd3f34743795752cb7f706910b10cba7161e9915f0"
+  },
+  {
+   "id": "024-revoked-member-names-the-lowest",
+   "version": "0.2.0",
+   "sha256": "fb7fec15c26a543fbfb97b8718b8b71f2d93ac48f359154c7fa9c802f1b62e28"
+  },
+  {
+   "id": "025-already-founded-is-checked-before-the-revoked",
+   "version": "0.2.0",
+   "sha256": "1610283713651e3f96b539ba28ef383e6bb88ac98f1454895aa4f5e2e98d3d43"
+  },
+  {
+   "id": "026-show-an-epoch",
+   "version": "0.2.0",
+   "sha256": "58dbcb09ccf8136faf64db4abbf0d696423cce7c87464d3d69d20aaf1f276c87"
+  },
+  {
+   "id": "027-show-an-epoch-on-a-fresh-instance",
+   "version": "0.2.0",
+   "sha256": "35822f2028be7f8fbabcc95a54f3abef1882f6b1957122ad42d6741bec2cc5ff"
+  },
+  {
+   "id": "028-show-the-epochs-beside-the-one-held",
+   "version": "0.2.0",
+   "sha256": "12d405a89ce3b6141fa32440c71449c8596c6d72804ca1d9757971b78fbcfc88"
+  },
+  {
+   "id": "029-show-books-on-a-fresh-instance",
+   "version": "0.2.0",
+   "sha256": "adfc99470c7d47ae218df62879d0062467776c80c8c1ae4e8dc2fb6505e7b607"
+  },
+  {
+   "id": "030-the-checkpoint-mid-run",
+   "version": "0.2.0",
+   "sha256": "8b4d308aa09c9b4954cdfee8abaed2803bc712f4dd7723852a1ce3271233cbbb"
+  },
+  {
+   "id": "031-the-checkpoint-on-another-instance",
+   "version": "0.2.0",
+   "sha256": "021a32ba54f09be4566f5cef4796dbd38d0af421de89a5d510dd4b5bf33fdd53"
+  },
+  {
+   "id": "032-revoke-a-member",
+   "version": "0.2.0",
+   "sha256": "ba6480fafaa3efa97328c566cd7feb65d86e1dc9442f3a3d69114a5eff27c60b"
+  },
+  {
+   "id": "033-revoke-an-id-never-a-member",
+   "version": "0.2.0",
+   "sha256": "210b43f9dd68debe1478b7e24763323db1442a33b5b8e6e1b6240fc3634dd4b8"
+  },
+  {
+   "id": "034-a-member-revoked-twice",
+   "version": "0.2.0",
+   "sha256": "c6feaafea585a694a48bdfd4c9fc74a459fee708781ff0294280f9cf142dca39"
+  },
+  {
+   "id": "035-revoked-in-ascending-order",
+   "version": "0.2.0",
+   "sha256": "686d7c7c57fb5b2396c5cee543b5d8f22d45ff8f9745fe2ee12047ab53eb4e48"
+  },
+  {
+   "id": "036-revoke-at-the-top-of-u64",
+   "version": "0.2.0",
+   "sha256": "f6d9873d70d378e941ed4e5e83481db67cafe79c64a1c68967a46bec392215bc"
+  },
+  {
+   "id": "037-verify-a-claim",
+   "version": "0.2.0",
+   "sha256": "b6ad0b3b9175afae315f9d9b73e5b7e909b52270ecb8e22d4bd4f5196dfbe62b"
+  },
+  {
+   "id": "038-the-signers-in-ascending-order",
+   "version": "0.2.0",
+   "sha256": "7581027f94d8935fa37e6a750634ed46fd5546c63936854c830b72fbedaa7fb6"
+  },
+  {
+   "id": "039-every-member-signs",
+   "version": "0.2.0",
+   "sha256": "a955c6b58bef2fd48888521f23744b25ca634c7503ded25da02b6e8d40a690ed"
+  },
+  {
+   "id": "040-a-claim-of-an-empty-digest",
+   "version": "0.2.0",
+   "sha256": "8917dde880cb0ba40bcfe9f269d5821c1ed4fa035b7348a9b0c1e3dbbc2a832e"
+  },
+  {
+   "id": "041-signatures-in-two-schemes",
+   "version": "0.2.0",
+   "sha256": "8b9e490d3ec28ece0f81107f76d38bc1b48dbce3a382753a815ce35ecc79beb6"
+  },
+  {
+   "id": "042-a-claim-at-the-top-of-u64",
+   "version": "0.2.0",
+   "sha256": "a1e5fa2a3359a3c3b601e73a49c8d0ec0bc8d593ba0cbaaee03811ebea494040"
+  },
+  {
+   "id": "043-a-claim-of-no-signatures",
+   "version": "0.2.0",
+   "sha256": "fe9a59d27fa529f9e672f3434d1c6dae05ba37301a08b04184dcbadb90a190a7"
+  },
+  {
+   "id": "044-a-signer-named-twice",
+   "version": "0.2.0",
+   "sha256": "0f768e74add8d0044b56f5bb6662b52569a9258e2e0415fa6d420eac82d0069c"
+  },
+  {
+   "id": "045-repeated-signer-names-the-lowest",
+   "version": "0.2.0",
+   "sha256": "96576388552fb47ccf6e813a0d30bafeb1820b451b9fff844e1348414ee63e6d"
+  },
+  {
+   "id": "046-a-signer-named-twice-in-two-schemes",
+   "version": "0.2.0",
+   "sha256": "9ec539955ced49564e11bdfd42d466b5ed8ac82ce65dacc2a702399164c7e869"
+  },
+  {
+   "id": "047-a-claim-in-an-epoch-not-held",
+   "version": "0.2.0",
+   "sha256": "f54d9dbfa24e34db7e60a257291d8743dee73aab531633696c4adae5f5cac437"
+  },
+  {
+   "id": "048-the-evidence-s-form-is-checked-before-the-epoch",
+   "version": "0.2.0",
+   "sha256": "d7448ad69227e808f4fce1ed5d6c48a3414466f82ee78e4b8da07c7f3618f053"
+  },
+  {
+   "id": "049-an-unknown-signer",
+   "version": "0.2.0",
+   "sha256": "7b931f90bff110df6b30b26ed697a74ea2ad9dedace92a76c1279c881b24850d"
+  },
+  {
+   "id": "050-an-unknown-signer-beside-genuine-ones",
+   "version": "0.2.0",
+   "sha256": "91545d45432e7e0cdeb820249db4c6e62894d0b30778fbe6665f2601a6556c16"
+  },
+  {
+   "id": "051-a-revoked-signer",
+   "version": "0.2.0",
+   "sha256": "c3ddb69adeb005ece7dd9923b4f19fce2055f28a95e3818c0e011f6d35048e55"
+  },
+  {
+   "id": "052-signer-revoked-names-the-lowest",
+   "version": "0.2.0",
+   "sha256": "421f81f989c515b85502b53b0f99762f1f0799bb8e5d948f31c408c68c92a75c"
+  },
+  {
+   "id": "053-unknown-is-checked-before-revoked",
+   "version": "0.2.0",
+   "sha256": "045ddf60f10341bad3250374bd6e427fb1a8733d66d874441950b61f08e3e585"
+  },
+  {
+   "id": "054-a-scheme-not-injected",
+   "version": "0.2.0",
+   "sha256": "c52beb451253304f88814feaad725c5c042ff915010a60ed01de384ab200fa22"
+  },
+  {
+   "id": "055-a-key-in-a-scheme-not-injected",
+   "version": "0.2.0",
+   "sha256": "348460e1d10d74ef159683cf1f0762d4e3c3be9a998f9d0c9ada92ec4f0800c6"
+  },
+  {
+   "id": "056-scheme-not-injected-names-the-lowest",
+   "version": "0.2.0",
+   "sha256": "9f0416f6da0a39f012db27c6bcca377844feade7e3e0c776dd696766590f1069"
+  },
+  {
+   "id": "057-revoked-is-checked-before-the-scheme",
+   "version": "0.2.0",
+   "sha256": "2880286c746fa4cf83440f13f90fcb61cd429d30c7968f188c1754083eaf5d43"
+  },
+  {
+   "id": "058-a-key-not-held",
+   "version": "0.2.0",
+   "sha256": "1556ed7f33f93783b12b3a2dd6049cf44962ccae37572d12bdfdf4dce33bb20f"
+  },
+  {
+   "id": "059-key-not-held-names-the-lowest",
+   "version": "0.2.0",
+   "sha256": "09db2717a1018b3aa7858bbd1fe3dd2c9e9acef5010f45ac3de6dfd20b27ed66"
+  },
+  {
+   "id": "060-a-member-of-no-keys-holds-none",
+   "version": "0.2.0",
+   "sha256": "1e45c04e5de9653a03d268d9cd26ee1effe0325e26e24a24d1fb3451a0a7069a"
+  },
+  {
+   "id": "061-the-scheme-is-checked-before-the-key",
+   "version": "0.2.0",
+   "sha256": "819ec0e040fd8ed07b89d000e4b1a15f1d2fcabb22973ad0b9a77cd6bf0f09f5"
+  },
+  {
+   "id": "062-an-invalid-signature",
+   "version": "0.2.0",
+   "sha256": "33d264dfbee4b1c4d28adfeccfdf51cb766d6ef4f97d4d7b82be823d927b1f3a"
+  },
+  {
+   "id": "063-a-signature-under-another-member-s-key",
+   "version": "0.2.0",
+   "sha256": "bdd6dee6bf1ed81b7a3af8912d9e387202f6849ab2cbf49b04bce6671c7b95d9"
+  },
+  {
+   "id": "064-a-signature-over-another-kind",
+   "version": "0.2.0",
+   "sha256": "afb873fadc33c6e541a9b3691c7170cb4207ea18a5fc66ceaa8325f72cec2830"
+  },
+  {
+   "id": "065-an-empty-signature",
+   "version": "0.2.0",
+   "sha256": "e8b1f9a1e1e137af7a7ecf925586d1bc6b536d48ec623b25695e50e5a5470845"
+  },
+  {
+   "id": "066-signature-invalid-names-the-lowest",
+   "version": "0.2.0",
+   "sha256": "aa62fe56ff510d3c5b66cec0b5523e01e88a1736047ddc484f1d0994d59b8e1a"
+  },
+  {
+   "id": "067-the-key-is-checked-before-the-signature",
+   "version": "0.2.0",
+   "sha256": "177b219caf335b55f2a27a724036dae5037aa433e910a8125932dab25cf4c89f"
+  },
+  {
+   "id": "068-an-invalid-signature-in-the-second-scheme",
+   "version": "0.2.0",
+   "sha256": "249e08fbda6d1b64865dc4a4e594005dcfa3079bcb372825a98d3733b8b89999"
+  },
+  {
+   "id": "069-verifying-changes-nothing",
+   "version": "0.2.0",
+   "sha256": "5870f19e582203e1f28e194f27e7f23d05648234137214a6a1a904f181d0e214"
+  },
+  {
+   "id": "070-certify-by-the-chain",
+   "version": "0.2.0",
+   "sha256": "ffcd261cc891000b6035f0f70ea12a73405196f8de01f6d778b1ec3cdb166375"
+  },
+  {
+   "id": "071-the-set-is-signed-in-canonical-order",
+   "version": "0.2.0",
+   "sha256": "6c4c112984c26a642e43446b8b0260466b33458f675affc52430f687ef6a14d6"
+  },
+  {
+   "id": "072-certified-by-several",
+   "version": "0.2.0",
+   "sha256": "6b308f7201068b1e2ed6e31b8ca5dbd5e405156a55c43330c8c85b6f2050edd5"
+  },
+  {
+   "id": "073-certify-by-the-authority",
+   "version": "0.2.0",
+   "sha256": "291c3bb4a6500418396ba687b2ccb74647963cb0197b54fedec04badc39bda85"
+  },
+  {
+   "id": "074-the-authority-certifies-the-next-epoch",
+   "version": "0.2.0",
+   "sha256": "8ec80c3eaae2578dde4235583ef3de32478f053377593ffe6fe541ffe3bcac11"
+  },
+  {
+   "id": "075-a-chain-of-three-epochs",
+   "version": "0.2.0",
+   "sha256": "967b7b9f1e79d6470b903146b124c0781ca283fe724dd0d810909fb4018ca784"
+  },
+  {
+   "id": "076-a-member-certifies-the-set-it-leaves",
+   "version": "0.2.0",
+   "sha256": "27554385fab84bc3023f4cbe42d2c4a46e3f38a975f35bb701bc914bc1b608ce"
+  },
+  {
+   "id": "077-a-key-rotated-in-the-next-epoch",
+   "version": "0.2.0",
+   "sha256": "101c6d08e14052541245ffe592a26e8843881fdf4848711067efc45b1c80d441"
+  },
+  {
+   "id": "078-a-claim-against-an-earlier-epoch",
+   "version": "0.2.0",
+   "sha256": "f1f36680f7eb782d87412021360c18efc258641df0918d5be25def904132be09"
+  },
+  {
+   "id": "079-a-certification-of-no-members",
+   "version": "0.2.0",
+   "sha256": "15cbe173aa57890b8890faa9b6e3731d38abb673a0106ba979998eeb31e06ed7"
+  },
+  {
+   "id": "080-a-certification-naming-a-member-twice",
+   "version": "0.2.0",
+   "sha256": "305fa2cd24d83af8e1690cefa6dbc5f652344184beb6bee1315353c6039471cf"
+  },
+  {
+   "id": "081-a-certification-repeating-a-scheme",
+   "version": "0.2.0",
+   "sha256": "413a00f9f47edd3dfa3538c4a705b7c7a51b7545dfcdeb4e78bfb068dcd96b27"
+  },
+  {
+   "id": "082-a-certification-of-no-signatures",
+   "version": "0.2.0",
+   "sha256": "fb45521da43cd2fe957ab7c4c5e99ad11e58a6456f9e108e4963bf4bec770207"
+  },
+  {
+   "id": "083-a-certification-naming-a-signer-twice",
+   "version": "0.2.0",
+   "sha256": "4a7023e47e001b22f73a644b623b7bd6bf0713837bafb04b3bf99facf9920c48"
+  },
+  {
+   "id": "084-the-set-is-checked-before-the-evidence",
+   "version": "0.2.0",
+   "sha256": "2bc9b1e2329d4528277296ac9f63007b9cb12f84f3901fa15832f4e08a59b634"
+  },
+  {
+   "id": "085-not-the-next-epoch",
+   "version": "0.2.0",
+   "sha256": "b7cbcd52c5b59ca7054bc1f940b30341f0714354098b555aa9e1386d4548c11c"
+  },
+  {
+   "id": "086-not-the-next-epoch-behind-the-latest",
+   "version": "0.2.0",
+   "sha256": "d1a88f6f6b4a240750226388c33623dbc228d00ad97b0ee2ab310faf04a0b6ab"
+  },
+  {
+   "id": "087-no-epoch-follows-the-top-of-u64",
+   "version": "0.2.0",
+   "sha256": "a58831f19d73372c309888ac77d0bbc4b1399867e350a04ed096fb21ecfcd3f8"
+  },
+  {
+   "id": "088-the-chain-needs-an-epoch-before",
+   "version": "0.2.0",
+   "sha256": "c0593c3c2f0dee0349151c48f505cf9f66204c701b4e41bc7a4fac1ae84fcefd"
+  },
+  {
+   "id": "089-the-evidence-s-form-is-checked-before-the-epochs",
+   "version": "0.2.0",
+   "sha256": "6cebeae36cc76361748536c3023952ca90375f873f8973d8ad9fb0436827443b"
+  },
+  {
+   "id": "090-a-certification-naming-a-revoked-member",
+   "version": "0.2.0",
+   "sha256": "5d81cec066474e0f9b2aae87ba5fbcc08dce8e133246627d56acb56aa8a40ec1"
+  },
+  {
+   "id": "091-the-epoch-is-checked-before-the-revoked",
+   "version": "0.2.0",
+   "sha256": "61193f45b22fd2bd732e6b994cf00b11b8796c3b81eb2c97f77d2fb39604b555"
+  },
+  {
+   "id": "092-the-chain-checks-the-epoch-before",
+   "version": "0.2.0",
+   "sha256": "040a4fed13b41ef9c83196585600ee60feb8761468e68f90a4f71f59fe95a329"
+  },
+  {
+   "id": "093-a-certification-by-a-revoked-member",
+   "version": "0.2.0",
+   "sha256": "6a1b98d44e69406f7c8c51c67965e6dd3daa842f44130f8f12bbbc46741d2957"
+  },
+  {
+   "id": "094-a-certification-in-a-scheme-not-injected",
+   "version": "0.2.0",
+   "sha256": "36de5dd46cd74db5820594b030383117c732323f9ad2c444a09fa68b540bf39d"
+  },
+  {
+   "id": "095-a-certification-under-a-key-not-held",
+   "version": "0.2.0",
+   "sha256": "ade2bdb8efecd335dbe4d3b503259ee294eed26f39433ac1b296814a42e7a1c1"
+  },
+  {
+   "id": "096-a-certification-of-another-set",
+   "version": "0.2.0",
+   "sha256": "1aed0f865e9f11631d27bf256b3bc9a6b0081fc00448c41cea54da65a480a1c6"
+  },
+  {
+   "id": "097-a-relabelled-set-is-another-statement",
+   "version": "0.2.0",
+   "sha256": "883dada75cf4162bc3bdba5601b13c8a7f6bfbb18bbb44300783be0f1dbcd1a3"
+  },
+  {
+   "id": "098-a-failed-certification-changes-nothing",
+   "version": "0.2.0",
+   "sha256": "2ac81bd5a36f864bc292e9a55a8bf92c4d26913a2734f93420010346250071e1"
+  },
+  {
+   "id": "099-an-authority-not-trusted",
+   "version": "0.2.0",
+   "sha256": "99ff4cbcb888fc7298b5bb1a73de0ddff56501b919c3c4c7c762f63fa070b060"
+  },
+  {
+   "id": "100-no-authority-trusted",
+   "version": "0.2.0",
+   "sha256": "eff1f1a7b3b1fd230736d01a3a8ae0fbbd36bfb6966081ffe693539c3e33081e"
+  },
+  {
+   "id": "101-a-member-is-no-authority",
+   "version": "0.2.0",
+   "sha256": "6c7c9f34244533981f0911b716a4fc9fd849655bf2fa3ef03ff0006585dbb929"
+  },
+  {
+   "id": "102-an-authority-is-never-revoked",
+   "version": "0.2.0",
+   "sha256": "86d8d2f6b6ea5234bd718bdef350bb799aa8db26da326b1cec803acab5cbda38"
+  },
+  {
+   "id": "103-an-authority-s-invalid-signature",
+   "version": "0.2.0",
+   "sha256": "5abb3107e20ee01d2860dedf727e0a4cc2285a947bba22707cab2aff8b642ce8"
+  },
+  {
+   "id": "104-an-authority-s-key-not-held",
+   "version": "0.2.0",
+   "sha256": "4223034cb6d38d11dc2222de75a4f322b0121adbdf1d5d4e9d8c4adf0108e4f0"
+  },
+  {
+   "id": "105-two-authorities-certify-together",
+   "version": "0.2.0",
+   "sha256": "d1151eddf5bcfd8d484e90ef268dfed0b48b4d253424fd1c9907769c7c44e2ff"
+  },
+  {
+   "id": "106-admit-a-newcomer-on-a-sponsor-s-word",
+   "version": "0.2.0",
+   "sha256": "0cb08a6e375f968e7ecfd0356edb98b0d63eb1b3bcd1c46a5c152dbefcd7d842"
+  },
+  {
+   "id": "107-admit-a-newcomer-on-the-authority-s-word",
+   "version": "0.2.0",
+   "sha256": "6028dd8a371195783c56205864015c5de95619f3f671c8b0470f02b0a63d9342"
+  },
+  {
+   "id": "108-an-admission-makes-no-one-a-member",
+   "version": "0.2.0",
+   "sha256": "3502b2f23e0cd1a77c71aadbcd54d49f6cf7eaed6c6496ec2bba73acef236528"
+  },
+  {
+   "id": "109-admitted-then-certified",
+   "version": "0.2.0",
+   "sha256": "7879dfdfac323c22c3a215015390d293be2060d02c1badee32e0f0ea23124f76"
+  },
+  {
+   "id": "110-a-newcomer-s-keys-in-any-order",
+   "version": "0.2.0",
+   "sha256": "f042c97af4eef870f6c0f215cff3ddf014e94999ad9b2ce57ceeff313a44892b"
+  },
+  {
+   "id": "111-a-newcomer-of-no-keys",
+   "version": "0.2.0",
+   "sha256": "5dd7bd4cdcabb18b8d5ef7fd9d39f115ee232a14fe03dfcb3aa4ebb3c67ca164"
+  },
+  {
+   "id": "112-sponsored-by-several",
+   "version": "0.2.0",
+   "sha256": "fd18bf25e3ad952f5b482bf2a3ace52e022a2f2aa75344cd0ac45aa8e910ba1b"
+  },
+  {
+   "id": "113-a-refused-credential-is-recorded",
+   "version": "0.2.0",
+   "sha256": "078599f59f41e41650eef21e219f4ee81a50ea4c2de59db093b94d85168aeb5f"
+  },
+  {
+   "id": "114-every-credential-in-the-order-presented",
+   "version": "0.2.0",
+   "sha256": "72f381e48b1ad0664073d92da66aa5e1c762ef2ec726959c97d3b7e5c9a583a2"
+  },
+  {
+   "id": "115-a-credential-repeating-a-scheme",
+   "version": "0.2.0",
+   "sha256": "4d8d87d832d59ede60b8414b9128bf82be90dc1e9982239072ffd92e771cd411"
+  },
+  {
+   "id": "116-a-credential-of-no-signatures",
+   "version": "0.2.0",
+   "sha256": "33dc23af3a0a0f1c004182a76dee666da8ab098cd672130250fa92061e3b346a"
+  },
+  {
+   "id": "117-a-credential-naming-a-signer-twice",
+   "version": "0.2.0",
+   "sha256": "6f7f06e55a5fd7c14488e185f25fd51e6dc72f2625d6bdfd69f71e2e68a24a75"
+  },
+  {
+   "id": "118-a-credential-in-an-epoch-not-held",
+   "version": "0.2.0",
+   "sha256": "25a3bd1bcd00b3200f18eba63c09d5b976919faaa7d0131b186b7aa99bfc834a"
+  },
+  {
+   "id": "119-an-authority-s-credential-needs-an-epoch-too",
+   "version": "0.2.0",
+   "sha256": "39570640ef3383efdde26cd364c0904ba48384d3d3a36fdd898bc9dd8c397114"
+  },
+  {
+   "id": "120-a-revoked-newcomer",
+   "version": "0.2.0",
+   "sha256": "055ef4ac7d39028770b34bb2d958dd230e4e89c08a3c725fefb623fe0f482407"
+  },
+  {
+   "id": "121-a-newcomer-already-a-member",
+   "version": "0.2.0",
+   "sha256": "3143ba71ac853bfb16e4d1ca1ce773b104944929bf5593019c33c8f112573cae"
+  },
+  {
+   "id": "122-revoked-is-checked-before-membership",
+   "version": "0.2.0",
+   "sha256": "de2f414833d58dc58d5f5f7685b8d4b30fa6a2d1731b3018a4dfe8a0bf0d7f6c"
+  },
+  {
+   "id": "123-the-epoch-is-checked-before-the-newcomer",
+   "version": "0.2.0",
+   "sha256": "af419bf8546d6d098142e141511c8136e8077ee2f04985e35e75a55dbc992595"
+  },
+  {
+   "id": "124-a-credential-sponsored-by-a-revoked-member",
+   "version": "0.2.0",
+   "sha256": "052ab470d15e7e7fe056afb30f264632aa0324641b80aa4a4a6e1dfe6bdb3512"
+  },
+  {
+   "id": "125-a-credential-in-a-scheme-not-injected",
+   "version": "0.2.0",
+   "sha256": "aff8b1031c908e0d8a405e1864ab61acf3352a25c5f406adc83e32b4f7fd1477"
+  },
+  {
+   "id": "126-a-credential-under-a-key-not-held",
+   "version": "0.2.0",
+   "sha256": "d3cb8fb8ba6e637b08d3acf00be099fb216cc4407e0799ffc02317a1859af80c"
+  },
+  {
+   "id": "127-a-signature-for-another-newcomer",
+   "version": "0.2.0",
+   "sha256": "a3f80d240ee7739cc6a0865f8ec207351b0fd3810c1f77b4caf25db68ef395b0"
+  },
+  {
+   "id": "128-a-signature-for-other-keys",
+   "version": "0.2.0",
+   "sha256": "0f625e1de0cdae561dd070fc5062241f45ff42a8cace98f03f40c76640bd4eaf"
+  },
+  {
+   "id": "129-a-credential-for-another-epoch",
+   "version": "0.2.0",
+   "sha256": "b3531bc6842a242feac9997ad6d9f261b3a944888c0581f01b3d47fc61007992"
+  },
+  {
+   "id": "130-a-sponsor-is-a-member-of-the-epoch-presented-in",
+   "version": "0.2.0",
+   "sha256": "9136332f4200cfce0a971efc698c66284d7d2ef3de54da5f356117d82b407c27"
+  },
+  {
+   "id": "131-a-claim-is-not-a-credential",
+   "version": "0.2.0",
+   "sha256": "9179c7fccf1492b11eb2de960accde739552b2ebc38c6c2fc1a0a7255e5ea11d"
+  },
+  {
+   "id": "132-a-set-is-not-a-claim",
+   "version": "0.2.0",
+   "sha256": "ff5dfe63902755dd5f218911718dbddd53d5131776992554a9cae257d7a4e070"
+  },
+  {
+   "id": "133-receipts-count-every-call",
+   "version": "0.2.0",
+   "sha256": "05127d3f02c4b513a7b87c3b008252b27c4c556e07967240978e0c0fc38a03f9"
+  },
+  {
+   "id": "134-both-roots-in-one-run",
+   "version": "0.2.0",
+   "sha256": "17afa4b7ac85a1b45d1910f5900261bbd685692762fadff76b079ed2bc5801af"
+  },
+  {
+   "id": "135-a-server-back-under-a-new-identity",
+   "version": "0.2.0",
+   "sha256": "ce02962019186e29b258752af690e30b6a9645e0f5a4b1a79d3f103a006a01df"
+  }
+ ]
 }
