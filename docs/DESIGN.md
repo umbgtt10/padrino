@@ -10,7 +10,7 @@ and contradicting none of it: [Settled for release 0.2.0](#settled-for-release-0
 the ADRs in [`ADRs/`](ADRs/README.md); the order of building is [`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md);
 what the protocols in view ask is [`INVENTORY.md`](INVENTORY.md).
 
-The siblings' READMEs name the fourth bookkeeper `notary`, its working title until 2026-11-27.
+`notary` was the fourth bookkeeper's working title until 2026-11-27; the siblings name it padrino since 2026-11-29.
 
 ---
 
@@ -329,6 +329,8 @@ Settled on 2026-11-29 to build release 0.5.0, HoneyBadger BFT's; for the owner's
 - Where the keys live on a microcontroller.
 - Which capabilities each board can afford, once measured.
 - How a transport presents its certificate to padrino: a standard certificate format, or the raw key and its proof.
+- The cluster simulation and the memory tier ask individual signatures and quorums only: aggregates, threshold
+  signatures, transcripts and decryption shares are tested by every other tier, not yet by these two.
 
 ---
 
