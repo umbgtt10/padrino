@@ -133,6 +133,7 @@ impl ClusterSimulation {
             Origin::Fresh(Fresh {
                 instance: InstanceId { node, incarnation },
                 retention: None,
+                admissions_bound: None,
             }),
             ToyCapabilities::singles(&[1]),
             Box::new(NoOpObserver),

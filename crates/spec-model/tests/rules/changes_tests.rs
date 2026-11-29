@@ -51,6 +51,7 @@ fn books() -> InstanceState {
             certification: Certification::Founded,
         }],
         admissions: vec![],
+        admissions_bound: None,
         revoked: vec![],
         retention: None,
         verified: Vec::new(),
@@ -107,6 +108,27 @@ fn applied_of_a_credential_s_evidence_failure_records_it_refused() {
             ..books()
         }
     );
+}
+
+#[test]
+fn applied_of_a_credential_s_evidence_failure_under_a_bound_of_0_keeps_none() {
+    // Arrange
+    let before = InstanceState {
+        admissions_bound: Some(0),
+        ..books()
+    };
+    let output = json!({"EvidenceFailed": {"UnknownSigner": {"signer": "5"}}});
+
+    // Act
+    let after = Changes::applied(
+        "unknown-signer",
+        &output,
+        &Call::from_value(&credential("9")),
+        &before,
+    );
+
+    // Assert
+    assert_eq!(after, before);
 }
 
 #[test]
@@ -425,6 +447,41 @@ fn applied_of_newcomer_admitted_records_it_admitted_after_those_before() {
     assert_eq!(
         after.admissions,
         [earlier, admission(9, CredentialAnswer::Admitted)]
+    );
+}
+
+#[test]
+fn applied_of_newcomer_admitted_under_a_bound_forgets_the_oldest_once_it_is_reached() {
+    // Arrange
+    let held = [
+        admission(7, CredentialAnswer::Admitted),
+        admission(
+            8,
+            CredentialAnswer::Refused(json!({"KeyNotHeld": {"signer": "2"}})),
+        ),
+    ];
+    let bounded = |bound: u64| InstanceState {
+        admissions: held.to_vec(),
+        admissions_bound: Some(bound),
+        ..books()
+    };
+    let command = credential("9");
+    let output = json!({"NewcomerAdmitted": {}});
+
+    // Act
+    let afters = [2, 3].map(|bound| {
+        let call = Call::from_value(&command);
+        Changes::applied("newcomer-admitted", &output, &call, &bounded(bound)).admissions
+    });
+
+    // Assert
+    let admitted = admission(9, CredentialAnswer::Admitted);
+    assert_eq!(
+        afters,
+        [
+            vec![held[1].clone(), admitted.clone()],
+            vec![held[0].clone(), held[1].clone(), admitted],
+        ]
     );
 }
 

@@ -78,6 +78,9 @@ impl SpecWriter {
             "revoked": Self::numbers(&checkpoint.revoked),
             "next_receipt": Self::number(checkpoint.next_receipt),
         });
+        if let Some(bound) = checkpoint.admissions_bound {
+            written["admissions_bound"] = Self::number(bound);
+        }
         if !checkpoint.transcripts.is_empty() {
             written["transcripts"] = checkpoint
                 .transcripts

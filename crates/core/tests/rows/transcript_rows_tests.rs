@@ -22,6 +22,7 @@ fn books() -> Books {
             incarnation: 1,
         },
         None,
+        None,
     );
     let key = |scheme: u64, byte: u8| Key {
         scheme,

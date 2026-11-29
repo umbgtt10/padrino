@@ -27,11 +27,14 @@ use crate::warrants::evidence::Evidence;
 // by scheme, signers ascending -- so a checkpoint is the books as they are. The
 // epochs held are consecutive, held in ascending order, so the latest is the
 // last; a transcript is only ever for the next, so they number one at most.
+// The admissions and the verified claims are each kept under the bound the
+// instance was given for them, the oldest forgotten past it.
 pub struct Books {
     instance: InstanceId,
     authorities: Vec<Member>,
     epochs: Vec<EpochRecord>,
     admissions: Vec<Admission>,
+    admissions_bound: Option<u64>,
     revoked: BTreeSet<u64>,
     retention: Option<u64>,
     verified: Vec<KeptClaim>,
@@ -41,12 +44,17 @@ pub struct Books {
 
 impl Books {
     #[must_use]
-    pub fn new(instance: InstanceId, retention: Option<u64>) -> Self {
+    pub fn new(
+        instance: InstanceId,
+        retention: Option<u64>,
+        admissions_bound: Option<u64>,
+    ) -> Self {
         Self {
             instance,
             authorities: Vec::new(),
             epochs: Vec::new(),
             admissions: Vec::new(),
+            admissions_bound,
             revoked: BTreeSet::new(),
             retention,
             verified: Vec::new(),
@@ -67,6 +75,7 @@ impl Books {
             authorities: self.authorities.clone(),
             epochs: self.epochs.clone(),
             admissions: self.admissions.clone(),
+            admissions_bound: self.admissions_bound,
             revoked: self.revoked.iter().copied().collect(),
             verified: self.retention.map(|retention| VerifiedBook {
                 retention,
@@ -156,11 +165,8 @@ impl Books {
             claim,
             evidence: evidence.clone(),
         });
-        let excess = self
-            .verified
-            .len()
-            .saturating_sub(usize::try_from(retention).unwrap_or(usize::MAX));
-        self.verified.drain(..excess);
+        self.verified
+            .drain(..Self::excess(self.verified.len(), retention));
     }
 
     #[must_use]
@@ -177,12 +183,18 @@ impl Books {
             .map(|transcript| &transcript.group_key)
     }
 
+    // A credential's admission, after those before it; the oldest forgotten
+    // past the admissions bound, when there is one.
     pub fn record(&mut self, admission: Admission) {
         self.admissions.push(Admission {
             keys: Self::by_scheme(admission.keys),
             backing: Self::ascending(admission.backing),
             ..admission
         });
+        if let Some(bound) = self.admissions_bound {
+            self.admissions
+                .drain(..Self::excess(self.admissions.len(), bound));
+        }
     }
 
     pub fn revoke(&mut self, member: u64) {
@@ -238,6 +250,12 @@ impl Books {
     fn by_scheme(mut keys: Vec<Key>) -> Vec<Key> {
         keys.sort_by_key(|key| key.scheme);
         keys
+    }
+
+    // How many of a book's entries, the oldest first, lie past the most it
+    // keeps.
+    fn excess(held: usize, most: u64) -> usize {
+        held.saturating_sub(usize::try_from(most).unwrap_or(usize::MAX))
     }
 }
 

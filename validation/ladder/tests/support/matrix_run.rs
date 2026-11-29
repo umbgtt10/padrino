@@ -7,8 +7,8 @@ use serde_json::Value;
 use serde_json::json;
 use std::collections::BTreeSet;
 
-// Cases run from both sides: each a situation -- its name and the commands
-// that set it up -- and a command asked in it. Every receipt must agree, the
+// Cases run from both sides: each a situation -- its name, its origin and the
+// commands that set it up -- and a command asked in it. Every receipt must agree, the
 // setup's and the command's, and so must the checkpoint after. What is
 // returned is every departure, and the rows the model decided the commands by.
 pub struct MatrixRun {
@@ -17,14 +17,14 @@ pub struct MatrixRun {
 }
 
 impl MatrixRun {
-    pub fn of(situations: &[(&str, Vec<Value>)], commands: &[Value]) -> Self {
+    pub fn of(situations: &[(&str, Value, Vec<Value>)], commands: &[Value]) -> Self {
         let mut run = Self {
             departures: Vec::new(),
             rows: BTreeSet::new(),
         };
-        for (name, setup) in situations {
+        for (name, origin, setup) in situations {
             for command in commands {
-                run.case(name, setup, command);
+                run.case(name, origin, setup, command);
             }
         }
         run
@@ -64,8 +64,8 @@ impl MatrixRun {
         &self.rows
     }
 
-    fn case(&mut self, name: &str, setup: &[Value], command: &Value) {
-        let mut sides = BothSides::new();
+    fn case(&mut self, name: &str, origin: &Value, setup: &[Value], command: &Value) {
+        let mut sides = BothSides::new(origin);
         for step in setup {
             let (padrino, model) = sides.process(step);
             if padrino != model.receipt {

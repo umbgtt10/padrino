@@ -1,6 +1,6 @@
 # padrino — the specification
 
-**Version 0.5.0.** The four parts of this specification are versioned together: this prose, the data model in
+**Version 0.6.0.** The four parts of this specification are versioned together: this prose, the data model in
 [`schema.json`](schema.json), the decision table in [`matrix.json`](matrix.json) and the conformance vectors in
 [`vectors/`](vectors/). It is normative; the `padrino` crate is one implementation of it, and where the two disagree the
 specification is right
@@ -25,7 +25,11 @@ answered alike.
 **What 0.5.0 adds:** key-generation transcripts, `RecordTranscript`, the group key one yields held for the next epoch,
 which its certification takes; decryption shares checked, `CheckDecryptionShares`; the common coin, a threshold
 signature over a claim the protocol names, its shares combined as any claim's; and the capabilities for key
-generations and decryption shares. Every vector of 0.2.0 to 0.4.0 is answered alike. What later versions add is §16.
+generations and decryption shares. Every vector of 0.2.0 to 0.4.0 is answered alike.
+
+**What 0.6.0 adds:** an admissions bound, given at the origin beside the retention: the most admissions the instance
+keeps, the oldest forgotten as the next is recorded, every credential still answered and recorded as before; and the
+bound in the checkpoint. Every vector of 0.2.0 to 0.5.0 is answered alike. What later versions add is §16.
 
 ## 1. Conventions
 
@@ -59,9 +63,10 @@ every vector released here passes unchanged there
 ## 2. An instance
 
 **An instance is created fresh**, with an instance id, optionally a retention -- the most verified claims it keeps (§5)
--- the capabilities it is injected with (§4), and an observer (§3). The instance id is a node and an incarnation; it
-tells one instance's receipts from another's. The caller guarantees that an incarnation never repeats for its node: a
-node that restarts is a new instance ([`P1-ADR-TheLogIsTheRecord`](../docs/ADRs/P1-ADR-TheLogIsTheRecord.md)).
+-- from 0.6.0 optionally an admissions bound -- the most admissions it keeps (§5) -- the capabilities it is injected
+with (§4), and an observer (§3). The instance id is a node and an incarnation; it tells one instance's receipts from
+another's. The caller guarantees that an incarnation never repeats for its node: a node that restarts is a new instance
+([`P1-ADR-TheLogIsTheRecord`](../docs/ADRs/P1-ADR-TheLogIsTheRecord.md)).
 
 **A fresh instance** trusts no authority, holds no epoch, has recorded no admission, revoked no member and kept no
 verified claim, and its first receipt is number 1.
@@ -140,7 +145,10 @@ is one more than the latest before it
 ([`P1-ADR-EverySignerSetBelongsToAnEpoch`](../docs/ADRs/P1-ADR-EverySignerSetBelongsToAnEpoch.md)). An epoch, once held,
 never changes.
 
-**The admissions** are the credentials presented, each with its answer, in the order presented (§11).
+**The admissions** are the credentials presented, each with its answer, in the order presented (§11). From 0.6.0,
+when the instance is given an admissions bound, they are kept under it: once they number the bound, the oldest is
+forgotten as the next is recorded, so they never number more, and a bound of 0 keeps none. Without a bound every
+admission is kept. No row reads the admissions, so forgetting one changes no answer.
 
 **The revocations** are the members revoked, each once (§12).
 
@@ -323,7 +331,8 @@ the newcomer ([`P1-ADR-AnAdmissionIsRecordedNotGranted`](../docs/ADRs/P1-ADR-AnA
 **Recorded:** an admission is added to the books, after those before it: the newcomer; the epoch; its keys, in
 ascending order of scheme; its backing -- the warrant's root, its rule and the signers its evidence names, in
 ascending order; and its answer, `Admitted`, or `Refused` carrying the failure. A rejected credential is not
-recorded.
+recorded. Under an admissions bound the oldest admission is forgotten as this one is recorded, once they number the
+bound (§5); the credential is answered alike.
 
 **An admission makes no one a member.** A newcomer is a member of an epoch when a set founded or certified names it.
 
@@ -434,17 +443,17 @@ receipt number; padrino never decrypts.
 |---|---|---|
 | `books-shown` | always | `BooksShown { checkpoint }` |
 
-**The checkpoint** is the instance id, the authorities, every epoch's record, every admission, the members revoked, each
-in canonical order, the verified claims with their retention when the instance has one, from 0.5.0 the transcripts'
-group keys when any is held, each with its epoch, ascending, and the next receipt's number. It describes the state after
-its own call: its next receipt number is one more than the number of the receipt that carries it.
+**The checkpoint** is the instance id, the authorities, every epoch's record, every admission held, the members
+revoked, each in canonical order, from 0.6.0 the admissions bound when the instance is given one, the verified claims
+with their retention when it has one, from 0.5.0 the transcripts' group keys when any is held, each with its epoch,
+ascending, and the next receipt's number. It describes the state after its own call: its next receipt number is one
+more than the number of the receipt that carries it.
 
 ## 16. Not yet
 
 The order of building is [`IMPLEMENTATION-PLAN.md`](../docs/IMPLEMENTATION-PLAN.md). Each later version only adds.
 
-- **When a protocol asks:** restoring from a checkpoint; a bound on the admissions; a revocation's warrant; ceasing to
-  trust an authority.
+- **When a protocol asks:** restoring from a checkpoint; a revocation's warrant; ceasing to trust an authority.
 
 ## 17. Conformance
 
@@ -461,9 +470,9 @@ none if it is anything else; and a decryption share under a member's key over a 
 by the ciphertext's. The toy scheme is injected for every shape.
 
 **A vector is an origin, steps, and a final state.** The origin is fresh, with an instance id and, from 0.3.0, a
-retention when the vector keeps verified claims. Its instance is injected with the toy scheme for schemes 1 and 2, and
-no other. Each step is a command and the receipt it must be answered with. The final state is the checkpoint a
-`ShowBooks` issued after the last step must answer.
+retention when the vector keeps verified claims, and from 0.6.0 an admissions bound when it bounds the admissions. Its
+instance is injected with the toy scheme for schemes 1 and 2, and no other. Each step is a command and the receipt it
+must be answered with. The final state is the checkpoint a `ShowBooks` issued after the last step must answer.
 
 **Each vector names the rows of the matrix it exercises.** Every vector is valid against the schema's `vector`, the
 matrix against its `matrix`, and [`released.json`](released.json) against its `released`. Every row of the matrix

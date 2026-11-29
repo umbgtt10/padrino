@@ -38,7 +38,10 @@ enum Evidenced {
 // genuine, in scheme 1, for all four -- so they are recorded and recorded
 // again; the group key one yields, of byte 9b, is none a certification brings,
 // so any it brings contests it, and one certification in three brings none for
-// epoch 2, signed by member 1 under the chain as though it took that key.
+// epoch 2, signed by member 1 under the chain as though it took that key. One
+// credential in two is the stranger 9's, in epoch 1 under the chain, on a
+// member's signature genuine or forged, so credentials are recorded, forgeries
+// among them, past the admissions bound.
 pub struct RandomCommands;
 
 impl RandomCommands {
@@ -114,6 +117,15 @@ impl RandomCommands {
                     )
                 }
             ),
+            3 => (select(vec![1, 2, 3, 4]), any::<bool>()).prop_map(|(sponsor, genuine)| {
+                Signing::signed(
+                    json!({"PresentCredential": {
+                        "newcomer": "9", "keys": MatrixWords::keys(9, &[1]), "epoch": "1",
+                        "warrant": MatrixWords::warrant("Chain"),
+                    }}),
+                    &[(sponsor, 1, genuine)],
+                )
+            }),
             2 => select(vec![1, 2, 3, 4, 9]).prop_map(|member| json!({"RevokeMember": {"member": MatrixWords::number(member)}})),
             4 => (Self::epoch(), Self::claim(), Self::rule(), Self::evidence()).prop_map(|(epoch, claim, rule, evidence)| {
                 Self::evidenced(

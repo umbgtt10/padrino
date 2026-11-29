@@ -22,6 +22,7 @@ fn state_of_a_fresh_origin_holds_nothing_and_its_first_receipt_is_1() {
             authorities: vec![],
             epochs: vec![],
             admissions: vec![],
+            admissions_bound: None,
             revoked: vec![],
             retention: None,
             verified: Vec::new(),
@@ -42,4 +43,20 @@ fn state_of_a_fresh_origin_with_a_retention_keeps_it_and_no_claim_yet() {
 
     // Assert
     assert_eq!((state.retention, state.verified), (Some(4), vec![]));
+}
+
+#[test]
+fn state_of_a_fresh_origin_with_an_admissions_bound_keeps_it_and_no_admission_yet() {
+    // Arrange
+    let origin =
+        json!({"Fresh": {"instance": {"node": "2", "incarnation": "3"}, "admissions_bound": "2"}});
+
+    // Act
+    let state = Origin::state(&origin);
+
+    // Assert
+    assert_eq!(
+        (state.admissions_bound, state.admissions, state.retention),
+        (Some(2), vec![], None)
+    );
 }

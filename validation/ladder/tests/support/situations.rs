@@ -10,15 +10,18 @@ use serde_json::json;
 // whether its signature is genuine.
 pub type Signers = Vec<(u64, u64, bool)>;
 
-// The situations the exhaustive matrix asks every command in, each named and
-// set up by the commands that lead to it -- authority 7 holding a key in
-// scheme 1, epoch 1 founded with members 1 and 2, each holding one, and a
-// transcript of theirs yielding epoch 2's group key -- and the evidence of every
-// kind the rows tell apart.
+// The situations the exhaustive matrix asks every command in, each named,
+// created from its origin -- keeping up to three verified claims, and in two
+// of them bounding the admissions, at 1 and at 0 -- and set up by the commands
+// that lead to it -- authority 7 holding a key in scheme 1, epoch 1 founded
+// with members 1 and 2, each holding one, and a transcript of theirs yielding
+// epoch 2's group key -- and the evidence of every kind the rows tell apart.
 pub struct Situations;
 
 impl Situations {
-    pub fn all() -> Vec<(&'static str, Vec<Value>)> {
+    pub fn all() -> Vec<(&'static str, Value, Vec<Value>)> {
+        let kept = Self::origin(None);
+        let bounded = |bound: u64| Self::origin(Some(bound));
         let trust =
             json!({"TrustAuthority": {"authority": "7", "keys": MatrixWords::keys(7, &[1])}});
         let found = json!({"FoundEpoch": {"epoch": "1", "members": MatrixWords::members(&[1, 2])}});
@@ -51,43 +54,86 @@ impl Situations {
             )
         };
         vec![
-            ("fresh", vec![]),
-            ("an authority trusted", vec![trust.clone()]),
-            ("a member revoked, nothing founded", vec![revoke.clone()]),
-            ("an epoch founded", vec![found.clone()]),
+            ("fresh", kept.clone(), vec![]),
+            ("an authority trusted", kept.clone(), vec![trust.clone()]),
+            (
+                "a member revoked, nothing founded",
+                kept.clone(),
+                vec![revoke.clone()],
+            ),
+            ("an epoch founded", kept.clone(), vec![found.clone()]),
             (
                 "an authority and an epoch",
+                kept.clone(),
                 vec![trust.clone(), found.clone()],
             ),
             (
                 "a member of the epoch revoked",
+                kept.clone(),
                 vec![trust.clone(), found.clone(), revoke],
             ),
-            ("two epochs", vec![trust.clone(), found.clone(), certify]),
-            ("a credential recorded", vec![trust, found.clone(), present]),
-            ("the top epoch", vec![top]),
+            (
+                "two epochs",
+                kept.clone(),
+                vec![trust.clone(), found.clone(), certify],
+            ),
+            (
+                "a credential recorded",
+                kept.clone(),
+                vec![trust.clone(), found.clone(), present.clone()],
+            ),
+            ("the top epoch", kept.clone(), vec![top]),
             (
                 "an equivocation kept",
+                kept.clone(),
                 vec![found.clone(), in_slot_9("aa"), in_slot_9("bb")],
             ),
-            ("a group key held", vec![keyed(1)]),
+            ("a group key held", kept.clone(), vec![keyed(1)]),
             (
                 "a group key held, a member revoked",
+                kept.clone(),
                 vec![keyed(1), json!({"RevokeMember": {"member": "2"}})],
             ),
             (
                 "a group key in a scheme its members hold no key in",
+                kept.clone(),
                 vec![keyed(2)],
             ),
-            ("a group key in a scheme not injected", vec![keyed(3)]),
+            (
+                "a group key in a scheme not injected",
+                kept.clone(),
+                vec![keyed(3)],
+            ),
             (
                 "a transcript recorded",
+                kept,
                 vec![
                     found.clone(),
                     json!({"RecordTranscript": {"epoch": "2", "scheme": "1", "transcript": MatrixWords::transcript(&[1, 2], 1, 0x9a)}}),
                 ],
             ),
+            (
+                "a credential recorded, the admissions bound at 1",
+                bounded(1),
+                vec![trust.clone(), found.clone(), present],
+            ),
+            (
+                "an epoch founded, the admissions bound at 0",
+                bounded(0),
+                vec![trust, found],
+            ),
         ]
+    }
+
+    // The origin of every situation: instance 1's first incarnation, keeping
+    // up to three verified claims, and its admissions bounded as given.
+    pub fn origin(admissions_bound: Option<u64>) -> Value {
+        let mut origin =
+            json!({"Fresh": {"instance": {"node": "1", "incarnation": "1"}, "retention": "3"}});
+        if let Some(bound) = admissions_bound {
+            origin["Fresh"]["admissions_bound"] = MatrixWords::number(bound);
+        }
+        origin
     }
 
     // As (signer, scheme, genuine): none; a member's; two members'; a signer

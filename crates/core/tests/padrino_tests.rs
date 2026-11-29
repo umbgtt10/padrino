@@ -39,6 +39,17 @@ const INSTANCE: InstanceId = InstanceId {
     incarnation: 3,
 };
 
+fn capabilities() -> Capabilities {
+    Capabilities {
+        singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
+        batches: vec![],
+        aggregates: vec![],
+        thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
+    }
+}
+
 fn evidence(signer: u64, statement: &[u8]) -> Evidence {
     Evidence::Individual {
         signatures: vec![Signature {
@@ -64,15 +75,9 @@ fn instance(observer: Box<dyn Observer>) -> Padrino {
         Origin::Fresh(Fresh {
             instance: INSTANCE,
             retention: None,
+            admissions_bound: None,
         }),
-        Capabilities {
-            singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
-            batches: vec![],
-            aggregates: vec![],
-            thresholds: vec![],
-            generations: vec![],
-            decryptions: vec![],
-        },
+        capabilities(),
         observer,
     )
 }
@@ -108,6 +113,7 @@ fn new_of_a_fresh_origin_answers_books_holding_nothing() {
                     authorities: vec![],
                     epochs: vec![],
                     admissions: vec![],
+                    admissions_bound: None,
                     revoked: vec![],
                     verified: None,
                     transcripts: vec![],
@@ -116,6 +122,48 @@ fn new_of_a_fresh_origin_answers_books_holding_nothing() {
             }
         }
     );
+}
+
+#[test]
+fn new_of_a_fresh_origin_with_an_admissions_bound_keeps_the_admissions_under_it() {
+    // Arrange
+    let mut padrino = Padrino::new(
+        Origin::Fresh(Fresh {
+            instance: INSTANCE,
+            retention: None,
+            admissions_bound: Some(1),
+        }),
+        capabilities(),
+        Box::new(NoOpObserver),
+    );
+    let _ = padrino.process(Command::FoundEpoch {
+        epoch: 1,
+        members: vec![holder(2)],
+        group_key: None,
+    });
+    for newcomer in [4, 5] {
+        let credential = Statement::credential(1, newcomer, &[]);
+        let _ = padrino.process(Command::PresentCredential {
+            newcomer,
+            keys: vec![],
+            epoch: 1,
+            warrant: warrant(Root::Chain, evidence(2, &credential)),
+        });
+    }
+
+    // Act
+    let output = padrino.process(Command::ShowBooks).output;
+
+    // Assert
+    let Output::BooksShown { checkpoint } = output else {
+        panic!("the books shown, not {output:?}");
+    };
+    let newcomers: Vec<u64> = checkpoint
+        .admissions
+        .iter()
+        .map(|admission| admission.newcomer)
+        .collect();
+    assert_eq!((newcomers, checkpoint.admissions_bound), (vec![5], Some(1)));
 }
 
 #[test]

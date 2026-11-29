@@ -41,6 +41,7 @@ fn books(revoked: &[u64]) -> InstanceState {
             certification: Certification::Founded,
         }],
         admissions: vec![],
+        admissions_bound: None,
         revoked: revoked.to_vec(),
         retention: None,
         verified: Vec::new(),

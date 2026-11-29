@@ -1,0 +1,191 @@
+{
+  "description": "An admissions bound of 0 keeps none: a credential admitted and one refused are each answered as without the bound, and the checkpoint shows no admission and the bound.",
+  "rows": [
+    "epoch-founded",
+    "newcomer-admitted",
+    "unknown-signer"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      },
+      "admissions_bound": "0"
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "PresentCredential": {
+          "newcomer": "4",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a4"
+            }
+          ],
+          "epoch": "1",
+          "warrant": {
+            "root": {
+              "Chain": {}
+            },
+            "rule": {
+              "AnyMember": {}
+            },
+            "evidence": {
+              "Individual": {
+                "signatures": [
+                  {
+                    "signer": "1",
+                    "scheme": "1",
+                    "bytes": "a170616472696e6f0300000000000000010000000000000004000000000000000100000000000000010000000000000001a4"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "NewcomerAdmitted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "PresentCredential": {
+          "newcomer": "5",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a5"
+            }
+          ],
+          "epoch": "1",
+          "warrant": {
+            "root": {
+              "Chain": {}
+            },
+            "rule": {
+              "AnyMember": {}
+            },
+            "evidence": {
+              "Individual": {
+                "signatures": [
+                  {
+                    "signer": "9",
+                    "scheme": "1",
+                    "bytes": "a970616472696e6f0300000000000000010000000000000005000000000000000100000000000000010000000000000001a5"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "EvidenceFailed": {
+            "UnknownSigner": {
+              "signer": "9"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [],
+    "admissions_bound": "0",
+    "revoked": [],
+    "next_receipt": "5"
+  }
+}

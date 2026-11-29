@@ -90,6 +90,7 @@ impl SpecReader {
                 incarnation: Self::number(&instance["incarnation"]),
             },
             retention: value["Fresh"].get("retention").map(Self::number),
+            admissions_bound: value["Fresh"].get("admissions_bound").map(Self::number),
         })
     }
 

@@ -117,7 +117,7 @@ fn signed(signer: u64, byte: u8) -> Signature {
 #[test]
 fn authorities_of_the_books_are_those_trusted_by_id_each_with_keys_by_scheme() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
     books.trust(member(8, &[2, 1]));
     books.trust(member(7, &[]));
 
@@ -131,7 +131,7 @@ fn authorities_of_the_books_are_those_trusted_by_id_each_with_keys_by_scheme() {
 #[test]
 fn checkpoint_of_new_books_holds_nothing_and_numbers_the_next_receipt_1() {
     // Arrange
-    let books = Books::new(INSTANCE, None);
+    let books = Books::new(INSTANCE, None, None);
 
     // Act
     let checkpoint = books.checkpoint();
@@ -144,6 +144,7 @@ fn checkpoint_of_new_books_holds_nothing_and_numbers_the_next_receipt_1() {
             authorities: vec![],
             epochs: vec![],
             admissions: vec![],
+            admissions_bound: None,
             revoked: vec![],
             verified: None,
             transcripts: vec![],
@@ -155,7 +156,7 @@ fn checkpoint_of_new_books_holds_nothing_and_numbers_the_next_receipt_1() {
 #[test]
 fn checkpoint_shows_every_book_in_canonical_order() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
     books.trust(member(8, &[2, 1]));
     books.hold(founded(4, vec![member(3, &[2, 1]), member(1, &[])]));
     books.hold(certified(5, &[3, 1]));
@@ -178,6 +179,7 @@ fn checkpoint_shows_every_book_in_canonical_order() {
                 certified(5, &[1, 3]),
             ],
             admissions: vec![admission(9, &[1, 2], &[3, 5]), admission(6, &[], &[1])],
+            admissions_bound: None,
             revoked: vec![2, 5],
             verified: None,
             transcripts: vec![],
@@ -189,7 +191,7 @@ fn checkpoint_shows_every_book_in_canonical_order() {
 #[test]
 fn count_call_numbers_each_call_one_more_than_the_last() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
 
     // Act
     let numbers = [books.count_call(), books.count_call()];
@@ -202,7 +204,7 @@ fn count_call_numbers_each_call_one_more_than_the_last() {
 #[test]
 fn epoch_of_an_epoch_held_is_its_record_and_of_another_none() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
     books.hold(founded(4, vec![member(1, &[])]));
 
     // Act
@@ -215,7 +217,7 @@ fn epoch_of_an_epoch_held_is_its_record_and_of_another_none() {
 #[test]
 fn equivocations_of_a_kind_and_slot_name_each_signer_behind_two_digests() {
     // Arrange
-    let mut books = Books::new(INSTANCE, Some(8));
+    let mut books = Books::new(INSTANCE, Some(8), None);
     for (digest, slot, signers) in [
         (0xbb, Some(9), &[1][..]),
         (0xaa, Some(9), &[1, 2]),
@@ -249,7 +251,7 @@ fn equivocations_of_a_kind_and_slot_name_each_signer_behind_two_digests() {
 #[test]
 fn is_revoked_holds_of_a_member_revoked_alone() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
     books.revoke(5);
 
     // Act
@@ -262,7 +264,7 @@ fn is_revoked_holds_of_a_member_revoked_alone() {
 #[test]
 fn is_trusted_holds_of_an_authority_trusted_alone() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
     books.trust(member(7, &[]));
 
     // Act
@@ -275,7 +277,7 @@ fn is_trusted_holds_of_an_authority_trusted_alone() {
 #[test]
 fn keep_under_a_retention_keeps_each_claim_once_forgetting_the_oldest() {
     // Arrange
-    let mut books = Books::new(INSTANCE, Some(2));
+    let mut books = Books::new(INSTANCE, Some(2), None);
 
     // Act
     books.keep(kept(7, 0xaa, Some(1), &[1]), &individually(vec![]));
@@ -296,7 +298,7 @@ fn keep_under_a_retention_keeps_each_claim_once_forgetting_the_oldest() {
 #[test]
 fn keep_without_a_retention_keeps_nothing_and_shows_no_book() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
 
     // Act
     books.keep(kept(7, 0xaa, Some(1), &[1]), &individually(vec![]));
@@ -308,7 +310,7 @@ fn keep_without_a_retention_keeps_nothing_and_shows_no_book() {
 #[test]
 fn latest_of_the_books_is_the_highest_epoch_held_or_none() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
     let none = books.latest();
     books.hold(founded(4, vec![member(1, &[])]));
     books.hold(founded(5, vec![member(1, &[])]));
@@ -323,7 +325,7 @@ fn latest_of_the_books_is_the_highest_epoch_held_or_none() {
 #[test]
 fn pending_of_an_epoch_is_the_group_key_a_transcript_holds_for_it() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
     books.transcribe(2, group_key(0x9b));
 
     // Act
@@ -334,9 +336,52 @@ fn pending_of_an_epoch_is_the_group_key_a_transcript_holds_for_it() {
 }
 
 #[test]
+fn record_under_an_admissions_bound_forgets_the_oldest_once_it_is_reached() {
+    // Arrange
+    let mut books = Books::new(INSTANCE, None, Some(2));
+    books.record(admission(4, &[], &[1]));
+    books.record(admission(5, &[], &[1]));
+    let reached = books.checkpoint();
+
+    // Act
+    books.record(admission(6, &[], &[1]));
+
+    // Assert
+    let passed = books.checkpoint();
+    assert_eq!(
+        (
+            reached.admissions,
+            passed.admissions,
+            passed.admissions_bound
+        ),
+        (
+            vec![admission(4, &[], &[1]), admission(5, &[], &[1])],
+            vec![admission(5, &[], &[1]), admission(6, &[], &[1])],
+            Some(2)
+        )
+    );
+}
+
+#[test]
+fn record_under_an_admissions_bound_of_0_keeps_none() {
+    // Arrange
+    let mut books = Books::new(INSTANCE, None, Some(0));
+
+    // Act
+    books.record(admission(4, &[], &[1]));
+
+    // Assert
+    let checkpoint = books.checkpoint();
+    assert_eq!(
+        (checkpoint.admissions, checkpoint.admissions_bound),
+        (vec![], Some(0))
+    );
+}
+
+#[test]
 fn seen_holds_of_the_evidence_a_claim_kept_was_held_on_alone() {
     // Arrange
-    let mut books = Books::new(INSTANCE, Some(2));
+    let mut books = Books::new(INSTANCE, Some(2), None);
     let held_on = individually(vec![signed(1, 0x01)]);
     books.keep(kept(7, 0xaa, Some(1), &[1]), &held_on);
     let claim = kept(7, 0xaa, Some(1), &[1]).claim;
@@ -356,7 +401,7 @@ fn seen_holds_of_the_evidence_a_claim_kept_was_held_on_alone() {
 #[test]
 fn transcribe_holds_a_group_key_for_its_epoch_until_the_epoch_is_held() {
     // Arrange
-    let mut books = Books::new(INSTANCE, None);
+    let mut books = Books::new(INSTANCE, None, None);
     books.hold(founded(1, vec![member(1, &[1])]));
 
     // Act

@@ -51,7 +51,7 @@ fn claim() -> Claim {
 
 fn clerk() -> Clerk {
     Clerk::new(
-        Books::new(INSTANCE, None),
+        Books::new(INSTANCE, None, None),
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
             batches: vec![],
@@ -103,7 +103,7 @@ fn group() -> GroupKey {
 // epoch 1, founded with members 2 and 3 and the group key.
 fn grouped() -> Clerk {
     let mut clerk = Clerk::new(
-        Books::new(INSTANCE, None),
+        Books::new(INSTANCE, None, None),
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
             batches: vec![],
@@ -132,7 +132,7 @@ fn holder(id: u64) -> Member {
 // asked.
 fn keeping(retention: u64, asked: &Rc<Cell<usize>>) -> Clerk {
     let mut clerk = Clerk::new(
-        Books::new(INSTANCE, Some(retention)),
+        Books::new(INSTANCE, Some(retention), None),
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::clone(asked)))],
             batches: vec![],
@@ -705,6 +705,7 @@ fn show_books_answers_the_checkpoint() {
                 authorities: vec![],
                 epochs: vec![],
                 admissions: vec![],
+                admissions_bound: None,
                 revoked: vec![3],
                 verified: None,
                 transcripts: vec![],

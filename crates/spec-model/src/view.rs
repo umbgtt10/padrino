@@ -18,9 +18,9 @@ use crate::records::verified_claim::VerifiedClaim;
 
 // What an instance shows of its books, in the specification's encoding and
 // canonical order (§1): epochs ascending, admissions and the claims kept in the
-// order presented and held, the rest as the encoding orders them; the claims
-// kept shown only when the instance has a retention, the transcripts only when
-// any is held.
+// order presented and held, the rest as the encoding orders them; the
+// admissions bound shown only when the instance is given one, the claims kept
+// only when it has a retention, the transcripts only when any is held.
 pub struct View;
 
 impl View {
@@ -40,6 +40,9 @@ impl View {
             "revoked": Encoding::numbers(&state.revoked),
             "next_receipt": Encoding::number(state.next_receipt),
         });
+        if let Some(bound) = state.admissions_bound {
+            checkpoint["admissions_bound"] = Encoding::number(bound);
+        }
         if !state.transcripts.is_empty() {
             let by_epoch: BTreeMap<u64, &GroupKey> = state
                 .transcripts

@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "urn:padrino:spec:0.5.0:schema",
- "title": "padrino 0.5.0 -- the data model",
+ "$id": "urn:padrino:spec:0.6.0:schema",
+ "title": "padrino 0.6.0 -- the data model",
  "description": "Every command, receipt, output, rejection, failure and the checkpoint, and the forms of a conformance vector, of the decision table and of the released vectors. Normative with SPEC.md.",
  "$ref": "#/$defs/vector",
  "$defs": {
@@ -592,7 +592,7 @@
    }
   },
   "checkpoint": {
-   "description": "The books, as ShowBooks answers them: the instance id, the authorities, the epochs, the admissions in the order presented, the members revoked, the verified claims when the instance has a retention, and the next receipt's number.",
+   "description": "The books, as ShowBooks answers them: the instance id, the authorities, the epochs, the admissions held in the order presented, the members revoked, the admissions bound when the instance is given one, the verified claims when it has a retention, the transcripts' group keys when any is held, and the next receipt's number.",
    "type": "object",
    "additionalProperties": false,
    "required": [
@@ -625,6 +625,9 @@
       "$ref": "#/$defs/admission"
      }
     },
+    "admissions_bound": {
+     "$ref": "#/$defs/u64"
+    },
     "revoked": {
      "type": "array",
      "items": {
@@ -647,7 +650,7 @@
    }
   },
   "fresh": {
-   "description": "What a fresh instance is created with: its instance id, and optionally a retention -- the most verified claims it keeps.",
+   "description": "What a fresh instance is created with: its instance id, optionally a retention -- the most verified claims it keeps -- and optionally an admissions bound -- the most admissions it keeps.",
    "type": "object",
    "additionalProperties": false,
    "required": [
@@ -658,6 +661,9 @@
      "$ref": "#/$defs/instance_id"
     },
     "retention": {
+     "$ref": "#/$defs/u64"
+    },
+    "admissions_bound": {
      "$ref": "#/$defs/u64"
     }
    }

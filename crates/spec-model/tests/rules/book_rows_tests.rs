@@ -41,6 +41,7 @@ fn holding(epochs: &[u64], revoked: &[u64]) -> InstanceState {
             })
             .collect(),
         admissions: vec![],
+        admissions_bound: None,
         revoked: revoked.to_vec(),
         retention: None,
         verified: Vec::new(),

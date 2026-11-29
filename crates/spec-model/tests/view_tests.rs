@@ -29,6 +29,7 @@ fn fresh() -> InstanceState {
         authorities: vec![],
         epochs: vec![],
         admissions: vec![],
+        admissions_bound: None,
         revoked: vec![],
         retention: None,
         verified: Vec::new(),
@@ -244,6 +245,24 @@ fn checkpoint_of_books_with_a_retention_shows_the_claims_kept_in_order() {
             {"epoch": "1", "claim": {"kind": "7", "digest": "ab", "slot": "3"}, "signers": ["1", "2"]},
             {"epoch": "1", "claim": {"kind": "7", "digest": "cd"}, "signers": ["3"]},
         ]})
+    );
+}
+
+#[test]
+fn checkpoint_of_books_with_an_admissions_bound_shows_it_beside_the_admissions() {
+    // Arrange
+    let state = InstanceState {
+        admissions_bound: Some(0),
+        ..fresh()
+    };
+
+    // Act
+    let checkpoint = View::checkpoint(&state);
+
+    // Assert
+    assert_eq!(
+        (&checkpoint["admissions"], &checkpoint["admissions_bound"]),
+        (&json!([]), &json!("0"))
     );
 }
 

@@ -1,0 +1,308 @@
+{
+  "description": "The admissions bound and the retention bound two books apart: under a bound of 1 and a retention of 2, the second of two credentials is kept, and both of two claims.",
+  "rows": [
+    "epoch-founded",
+    "claim-held",
+    "newcomer-admitted"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      },
+      "retention": "2",
+      "admissions_bound": "1"
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "1",
+                  "scheme": "1",
+                  "bytes": "a170616472696e6f0100000000000000070000000000000001aa"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "ClaimHeld": {
+            "signers": [
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "PresentCredential": {
+          "newcomer": "4",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a4"
+            }
+          ],
+          "epoch": "1",
+          "warrant": {
+            "root": {
+              "Chain": {}
+            },
+            "rule": {
+              "AnyMember": {}
+            },
+            "evidence": {
+              "Individual": {
+                "signatures": [
+                  {
+                    "signer": "1",
+                    "scheme": "1",
+                    "bytes": "a170616472696e6f0300000000000000010000000000000004000000000000000100000000000000010000000000000001a4"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "NewcomerAdmitted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "PresentCredential": {
+          "newcomer": "5",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a5"
+            }
+          ],
+          "epoch": "1",
+          "warrant": {
+            "root": {
+              "Chain": {}
+            },
+            "rule": {
+              "AnyMember": {}
+            },
+            "evidence": {
+              "Individual": {
+                "signatures": [
+                  {
+                    "signer": "1",
+                    "scheme": "1",
+                    "bytes": "a170616472696e6f0300000000000000010000000000000005000000000000000100000000000000010000000000000001a5"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "4",
+        "output": {
+          "NewcomerAdmitted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "bb"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "2",
+                  "scheme": "1",
+                  "bytes": "a270616472696e6f0100000000000000070000000000000001bb"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "5",
+        "output": {
+          "ClaimHeld": {
+            "signers": [
+              "2"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [
+      {
+        "newcomer": "5",
+        "epoch": "1",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "a5"
+          }
+        ],
+        "backing": {
+          "root": {
+            "Chain": {}
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "signers": [
+            "1"
+          ]
+        },
+        "answer": {
+          "Admitted": {}
+        }
+      }
+    ],
+    "admissions_bound": "1",
+    "revoked": [],
+    "verified": {
+      "retention": "2",
+      "claims": [
+        {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "signers": [
+            "1"
+          ]
+        },
+        {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "bb"
+          },
+          "signers": [
+            "2"
+          ]
+        }
+      ]
+    },
+    "next_receipt": "7"
+  }
+}

@@ -11,16 +11,18 @@ use crate::registry::transcript::Transcript;
 use crate::registry::verified_book::VerifiedBook;
 
 // The books written out (§15), each in canonical order: the instance id, the
-// authorities by id, every epoch's record ascending, every admission in the
-// order presented, the members revoked ascending, the verified claims' book
-// when the instance has a retention, the transcripts' group keys by epoch, and
-// the next receipt's number.
+// authorities by id, every epoch's record ascending, every admission held in
+// the order presented and the bound they are kept under, when the instance is
+// given one, the members revoked ascending, the verified claims' book when the
+// instance has a retention, the transcripts' group keys by epoch, and the next
+// receipt's number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Checkpoint {
     pub instance: InstanceId,
     pub authorities: Vec<Member>,
     pub epochs: Vec<EpochRecord>,
     pub admissions: Vec<Admission>,
+    pub admissions_bound: Option<u64>,
     pub revoked: Vec<u64>,
     pub verified: Option<VerifiedBook>,
     pub transcripts: Vec<Transcript>,

@@ -19,12 +19,12 @@ use crate::value_reader::ValueReader;
 // The change a row makes to the books (§8 to §12), applied to the books given:
 // an authority trusted; an epoch held, founded or certified with its warrant's
 // backing and its group key, taking a transcript's (§10); a transcript's group
-// key held for its epoch; a credential recorded after those before it, admitted, or refused
-// with the failure its evidence met (§11); a member revoked; a claim held,
-// kept under the instance's retention (§13). Every other row
-// changes nothing -- a rejection, a query, any other command's failure. The
-// books keep what the command gave, in its order: the view writes the
-// canonical order (§1).
+// key held for its epoch; a credential recorded after those before it,
+// admitted, or refused with the failure its evidence met, under the instance's
+// admissions bound (§11); a member revoked; a claim held, kept under the
+// instance's retention (§13). Every other row changes nothing -- a rejection,
+// a query, any other command's failure. The books keep what the command gave,
+// in its order: the view writes the canonical order (§1).
 pub struct Changes;
 
 impl Changes {
@@ -53,13 +53,13 @@ impl Changes {
                 call.number("epoch"),
                 ValueReader::group_key(&output["TranscriptRecorded"]["group_key"]),
             )),
-            ("newcomer-admitted", _) => after
-                .admissions
-                .push(Self::admission(call, CredentialAnswer::Admitted)),
-            (_, Some(failure)) => after.admissions.push(Self::admission(
-                call,
-                CredentialAnswer::Refused(failure.clone()),
-            )),
+            ("newcomer-admitted", _) => {
+                after.admissions = Self::recorded(call, state, CredentialAnswer::Admitted);
+            }
+            (_, Some(failure)) => {
+                after.admissions =
+                    Self::recorded(call, state, CredentialAnswer::Refused(failure.clone()));
+            }
             ("member-revoked", _) => after.revoked.push(call.number("member")),
             ("claim-held", _) => after.verified = Self::kept(call, state),
             _ => {}
@@ -107,10 +107,16 @@ impl Changes {
         if !kept.contains(&claim) {
             kept.push(claim);
         }
-        let excess = kept
+        Self::latest(kept, retention)
+    }
+
+    // The last of a book's entries, as many as the most it keeps (§5): the
+    // oldest forgotten.
+    fn latest<T>(mut book: Vec<T>, most: u64) -> Vec<T> {
+        let excess = book
             .len()
-            .saturating_sub(usize::try_from(retention).unwrap_or(usize::MAX));
-        kept.split_off(excess)
+            .saturating_sub(usize::try_from(most).unwrap_or(usize::MAX));
+        book.split_off(excess)
     }
 
     fn record(call: &Call, state: &InstanceState, certification: Certification) -> EpochRecord {
@@ -119,6 +125,18 @@ impl Changes {
             members: call.holders(),
             group_key: GroupKeys::effective(call, state),
             certification,
+        }
+    }
+
+    // The admissions once a credential is recorded (§5, §11): it added after
+    // those before it, the oldest forgotten past the instance's admissions
+    // bound, when it has one.
+    fn recorded(call: &Call, state: &InstanceState, answer: CredentialAnswer) -> Vec<Admission> {
+        let mut admissions = state.admissions.clone();
+        admissions.push(Self::admission(call, answer));
+        match state.admissions_bound {
+            Some(bound) => Self::latest(admissions, bound),
+            None => admissions,
         }
     }
 }

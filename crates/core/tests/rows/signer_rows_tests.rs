@@ -18,6 +18,7 @@ fn books(revoked: &[u64]) -> Books {
             incarnation: 1,
         },
         None,
+        None,
     );
     books.trust(holder(7));
     books.hold(EpochRecord {

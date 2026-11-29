@@ -1,0 +1,283 @@
+{
+  "description": "A forged credential is refused and recorded like any other, so at the bound it pushes the oldest admission out, genuine as that was: the book never holds more than its bound.",
+  "rows": [
+    "epoch-founded",
+    "newcomer-admitted",
+    "signature-invalid"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      },
+      "admissions_bound": "2"
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "PresentCredential": {
+          "newcomer": "4",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a4"
+            }
+          ],
+          "epoch": "1",
+          "warrant": {
+            "root": {
+              "Chain": {}
+            },
+            "rule": {
+              "AnyMember": {}
+            },
+            "evidence": {
+              "Individual": {
+                "signatures": [
+                  {
+                    "signer": "1",
+                    "scheme": "1",
+                    "bytes": "a170616472696e6f0300000000000000010000000000000004000000000000000100000000000000010000000000000001a4"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "NewcomerAdmitted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "PresentCredential": {
+          "newcomer": "5",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a5"
+            }
+          ],
+          "epoch": "1",
+          "warrant": {
+            "root": {
+              "Chain": {}
+            },
+            "rule": {
+              "AnyMember": {}
+            },
+            "evidence": {
+              "Individual": {
+                "signatures": [
+                  {
+                    "signer": "1",
+                    "scheme": "1",
+                    "bytes": "a170616472696e6f0300000000000000010000000000000005000000000000000100000000000000010000000000000001a5"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "NewcomerAdmitted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "PresentCredential": {
+          "newcomer": "6",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a6"
+            }
+          ],
+          "epoch": "1",
+          "warrant": {
+            "root": {
+              "Chain": {}
+            },
+            "rule": {
+              "AnyMember": {}
+            },
+            "evidence": {
+              "Individual": {
+                "signatures": [
+                  {
+                    "signer": "1",
+                    "scheme": "1",
+                    "bytes": "a1ff616472696e6f0300000000000000010000000000000006000000000000000100000000000000010000000000000001a6"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "4",
+        "output": {
+          "EvidenceFailed": {
+            "SignatureInvalid": {
+              "signer": "1"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [
+      {
+        "newcomer": "5",
+        "epoch": "1",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "a5"
+          }
+        ],
+        "backing": {
+          "root": {
+            "Chain": {}
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "signers": [
+            "1"
+          ]
+        },
+        "answer": {
+          "Admitted": {}
+        }
+      },
+      {
+        "newcomer": "6",
+        "epoch": "1",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "a6"
+          }
+        ],
+        "backing": {
+          "root": {
+            "Chain": {}
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "signers": [
+            "1"
+          ]
+        },
+        "answer": {
+          "Refused": {
+            "SignatureInvalid": {
+              "signer": "1"
+            }
+          }
+        }
+      }
+    ],
+    "admissions_bound": "2",
+    "revoked": [],
+    "next_receipt": "6"
+  }
+}

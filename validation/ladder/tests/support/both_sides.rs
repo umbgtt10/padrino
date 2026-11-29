@@ -12,32 +12,30 @@ use padrino_spec_model::origin::Origin;
 use padrino_spec_model::table::decision_table::DecisionTable;
 use padrino_toy_scheme::toy_capabilities::ToyCapabilities;
 use serde_json::Value;
-use serde_json::json;
 
 const SCHEMES: [u64; 2] = [1, 2];
 
-// The crate and the model side by side, created fresh alike -- keeping up to
-// three verified claims -- and injected with the toy scheme for schemes 1 and 2: each command given to both, in the
-// specification's JSON, and both answers returned -- the crate's receipt as
-// the specification writes it, and the model's answer, its row beside it.
+// The crate and the model side by side, created alike from the origin given
+// and injected with the toy scheme for schemes 1 and 2: each command given to
+// both, in the specification's JSON, and both answers returned -- the crate's
+// receipt as the specification writes it, and the model's answer, its row
+// beside it.
 pub struct BothSides {
     padrino: Padrino,
     model: Model,
 }
 
 impl BothSides {
-    pub fn new() -> Self {
-        let origin =
-            json!({"Fresh": {"instance": {"node": "1", "incarnation": "1"}, "retention": "3"}});
+    pub fn new(origin: &Value) -> Self {
         Self {
             padrino: Padrino::new(
-                SpecReader::origin(&origin),
+                SpecReader::origin(origin),
                 ToyCapabilities::singles(&SCHEMES),
                 Box::new(NoOpObserver),
             ),
             model: Model::new(
                 MATRIX.with(DecisionTable::from_value),
-                Origin::state(&origin),
+                Origin::state(origin),
                 SCHEMES.to_vec(),
             ),
         }

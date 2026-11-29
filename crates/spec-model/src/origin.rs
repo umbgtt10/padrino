@@ -8,8 +8,9 @@ use crate::records::instance_state::InstanceState;
 use crate::value_reader::ValueReader;
 
 // Where an instance comes from, in this version fresh (§2): with its instance
-// id, trusting no authority, holding no epoch, having recorded no admission and
-// revoked no member, its first receipt number 1.
+// id, and the retention and the admissions bound it is given, if any, trusting
+// no authority, holding no epoch, having recorded no admission and revoked no
+// member, its first receipt number 1.
 pub struct Origin;
 
 impl Origin {
@@ -22,6 +23,9 @@ impl Origin {
             authorities: Vec::new(),
             epochs: Vec::new(),
             admissions: Vec::new(),
+            admissions_bound: value["Fresh"]
+                .get("admissions_bound")
+                .map(ValueReader::number),
             revoked: Vec::new(),
             retention: value["Fresh"].get("retention").map(ValueReader::number),
             verified: Vec::new(),

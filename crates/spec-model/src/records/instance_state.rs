@@ -11,8 +11,9 @@ use crate::records::verified_claim::VerifiedClaim;
 
 // What an instance is (§2, §5): its id, the authorities it trusts -- each an id
 // and its keys, as a member is -- its epochs, its admissions in the order
-// presented, the members revoked, and the number its next receipt takes. The
-// lists are held in no particular order; the view writes them canonically.
+// presented and the bound they are kept under, the members revoked, and the
+// number its next receipt takes. The lists are held in no particular order;
+// the view writes them canonically.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstanceState {
     pub node: u64,
@@ -20,6 +21,7 @@ pub struct InstanceState {
     pub authorities: Vec<Member>,
     pub epochs: Vec<EpochRecord>,
     pub admissions: Vec<Admission>,
+    pub admissions_bound: Option<u64>,
     pub revoked: Vec<u64>,
     pub retention: Option<u64>,
     pub verified: Vec<VerifiedClaim>,

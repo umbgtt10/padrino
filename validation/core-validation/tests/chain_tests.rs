@@ -29,6 +29,7 @@ fn node() -> Padrino {
                 incarnation: 1,
             },
             retention: None,
+            admissions_bound: None,
         }),
         ToyCapabilities::singles(&[1]),
         Box::new(NoOpObserver),

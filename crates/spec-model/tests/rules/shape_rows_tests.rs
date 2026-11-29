@@ -34,6 +34,7 @@ fn books(group_key: Option<GroupKey>) -> InstanceState {
             certification: Certification::Founded,
         }],
         admissions: vec![],
+        admissions_bound: None,
         revoked: vec![],
         retention: None,
         verified: Vec::new(),

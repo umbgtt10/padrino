@@ -25,7 +25,10 @@ impl Padrino {
     pub fn new(origin: Origin, capabilities: Capabilities, observer: Box<dyn Observer>) -> Self {
         let Origin::Fresh(fresh) = origin;
         Self {
-            clerk: Clerk::new(Books::new(fresh.instance, fresh.retention), capabilities),
+            clerk: Clerk::new(
+                Books::new(fresh.instance, fresh.retention, fresh.admissions_bound),
+                capabilities,
+            ),
             observer,
         }
     }
