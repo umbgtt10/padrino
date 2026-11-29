@@ -22,6 +22,10 @@ its siblings. The design so far is in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 It **verifies and never signs**. Keys stay where they belong: with the node, or in a board's secure element.
 
+Its targets, in order: a crash-tolerant protocol first, then IBFT, HotStuff, and HoneyBadger BFT -- and any
+protocol that must trust what it cannot see. One question serves them all: does this claim hold, given this
+evidence, checked against this epoch's signers, by this rule?
+
 ---
 
 ## The name
