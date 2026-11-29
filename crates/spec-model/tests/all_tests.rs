@@ -3,10 +3,12 @@
 
 mod call_tests;
 mod encoding_tests;
+mod model_tests;
 mod numbers_tests;
 mod origin_tests;
 mod rules;
 mod statement_tests;
+mod support;
 mod table;
 mod toy_scheme_tests;
 mod value_reader_tests;
