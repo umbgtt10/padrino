@@ -35,6 +35,11 @@ impl Situations {
             &[(1, 1, true)],
         );
         let top = json!({"FoundEpoch": {"epoch": MatrixWords::number(u64::MAX), "members": MatrixWords::members(&[1])}});
+        let keyed = |scheme: u64| {
+            json!({"FoundEpoch": {
+                "epoch": "1", "members": MatrixWords::members(&[1, 2]), "group_key": MatrixWords::group_key(scheme),
+            }})
+        };
         let in_slot_9 = |digest: &str| {
             Signing::signed(
                 json!({"VerifyClaim": {
@@ -64,6 +69,16 @@ impl Situations {
                 "an equivocation kept",
                 vec![found, in_slot_9("aa"), in_slot_9("bb")],
             ),
+            ("a group key held", vec![keyed(1)]),
+            (
+                "a group key held, a member revoked",
+                vec![keyed(1), json!({"RevokeMember": {"member": "2"}})],
+            ),
+            (
+                "a group key in a scheme its members hold no key in",
+                vec![keyed(2)],
+            ),
+            ("a group key in a scheme not injected", vec![keyed(3)]),
         ]
     }
 
@@ -88,6 +103,25 @@ impl Situations {
                     .map(move |signers| (rule.clone(), signers.clone()))
             })
             .collect()
+    }
+
+    // Evidence of the other shapes, over the statement given: an aggregate of
+    // members 1 and 2, forged, of a stranger, of the member some situations
+    // revoke, in a scheme not injected and in one no member holds a key in,
+    // of no signer and of a signer twice; a threshold signature, and forged.
+    pub fn shaped(statement: &[u8]) -> Vec<Value> {
+        vec![
+            MatrixWords::aggregate(1, &[2, 1], true, statement),
+            MatrixWords::aggregate(1, &[1, 2], false, statement),
+            MatrixWords::aggregate(1, &[1, 9], true, statement),
+            MatrixWords::aggregate(1, &[2], true, statement),
+            MatrixWords::aggregate(3, &[1], true, statement),
+            MatrixWords::aggregate(2, &[1], true, statement),
+            MatrixWords::aggregate(1, &[], true, statement),
+            MatrixWords::aggregate(1, &[1, 1], true, statement),
+            MatrixWords::threshold(true, statement),
+            MatrixWords::threshold(false, statement),
+        ]
     }
 
     pub fn evidence() -> Vec<Signers> {

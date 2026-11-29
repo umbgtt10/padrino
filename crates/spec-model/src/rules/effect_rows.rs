@@ -15,8 +15,10 @@ use crate::view::View;
 // The rows that say what happened, last of a command's (§8 to §15): given a
 // row, what its output carries, or nothing for a row that is not one of them.
 // A row a change follows carries nothing; a claim held carries the signers
-// behind its evidence, ascending (§7); a query, what it shows of the books it
-// is given.
+// behind its evidence, ascending (§7) -- none behind a threshold signature;
+// shares combined, the threshold signature of the statement under the epoch's
+// group key, in the toy scheme (§17); a query, what it shows of the books it is
+// given.
 pub struct EffectRows;
 
 impl EffectRows {
@@ -25,20 +27,19 @@ impl EffectRows {
         match row {
             "authority-trusted" | "epoch-founded" | "epoch-certified" | "newcomer-admitted"
             | "member-revoked" => Some(json!({})),
-            "claim-held" => {
-                let signers: Vec<u64> = call
-                    .signatures()
-                    .iter()
-                    .map(|signature| signature.signer)
-                    .collect();
-                Some(json!({"signers": Encoding::numbers(&signers)}))
-            }
+            "claim-held" => Some(json!({"signers": Encoding::numbers(&call.named_signers())})),
             "epoch-shown" => state
                 .epochs
                 .iter()
                 .find(|record| record.epoch == call.number("epoch"))
                 .map(|record| json!({"record": View::epoch_record(record)})),
             "books-shown" => Some(json!({"checkpoint": View::checkpoint(state)})),
+            "shares-combined" => state
+                .epochs
+                .iter()
+                .find(|record| record.epoch == call.number("epoch"))
+                .and_then(|record| record.group_key.as_ref())
+                .map(|key| json!({"signature": Encoding::bytes(&[key.bytes.as_slice(), &call.statement()].concat())})),
             "equivocations-shown" => {
                 Some(json!({"equivocations": Self::equivocations(call, state)}))
             }

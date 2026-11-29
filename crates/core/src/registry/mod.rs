@@ -10,5 +10,6 @@ pub mod clerk;
 pub mod credential_answer;
 pub mod epoch_record;
 pub mod equivocation;
+pub mod group_key;
 pub mod verified_book;
 pub mod verified_claim;

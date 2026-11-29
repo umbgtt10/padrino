@@ -43,6 +43,7 @@ impl Chain {
         Command::FoundEpoch {
             epoch: 1,
             members: Self::holders(&Self::members_of(1)),
+            group_key: None,
         }
     }
 
@@ -93,7 +94,7 @@ impl Chain {
     // set is the chain's own.
     fn link(&self, epoch: u64, ids: &[u64], signers: &[u64], genuine: bool) -> ChainLink {
         let members = Self::holders(ids);
-        let statement = Statement::epoch_set(epoch, &members);
+        let statement = Statement::epoch_set(epoch, &members, None);
         let signatures = signers
             .iter()
             .map(|signer| Signature {

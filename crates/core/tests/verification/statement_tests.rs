@@ -3,6 +3,7 @@
 
 use padrino::key::Key;
 use padrino::member::Member;
+use padrino::registry::group_key::GroupKey;
 use padrino::verification::statement::Statement;
 use padrino::warrants::claim::Claim;
 
@@ -100,6 +101,34 @@ fn credential_writes_the_epoch_the_newcomer_and_its_keys_by_scheme() {
 }
 
 #[test]
+fn epoch_set_with_a_group_key_writes_it_after_the_members() {
+    // Arrange
+    let group = GroupKey {
+        scheme: 1,
+        bytes: vec![0x9a],
+        threshold: 2,
+    };
+
+    // Act
+    let statement = Statement::epoch_set(2, &[], Some(&group));
+
+    // Assert
+    assert_eq!(
+        statement,
+        hex(&[
+            PREFIX,
+            "02",
+            "0000000000000002",
+            "0000000000000000",
+            "0000000000000001",
+            "0000000000000001",
+            "9a",
+            "0000000000000002"
+        ])
+    );
+}
+
+#[test]
 fn epoch_set_writes_its_members_by_id_and_their_keys_by_scheme() {
     // Arrange
     let members = [
@@ -114,7 +143,7 @@ fn epoch_set_writes_its_members_by_id_and_their_keys_by_scheme() {
     ];
 
     // Act
-    let statement = Statement::epoch_set(4, &members);
+    let statement = Statement::epoch_set(4, &members, None);
 
     // Assert
     assert_eq!(

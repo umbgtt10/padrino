@@ -1,6 +1,6 @@
 # padrino — the specification
 
-**Version 0.3.0.** The four parts of this specification are versioned together: this prose, the data model in
+**Version 0.4.0.** The four parts of this specification are versioned together: this prose, the data model in
 [`schema.json`](schema.json), the decision table in [`matrix.json`](matrix.json) and the conformance vectors in
 [`vectors/`](vectors/). It is normative; the `padrino` crate is one implementation of it, and where the two disagree
 the specification is right ([`P0-ADR-SpecificationIsNormativeCrateIsReference`](../docs/ADRs/P0-ADR-SpecificationIsNormativeCrateIsReference.md)).
@@ -14,7 +14,12 @@ and the toy scheme the vectors are signed in.
 **What 0.3.0 adds:** the rules `AtLeast { signers }` and `Named { signer }` and their failures, so an epoch's change, a
 credential or a claim may be warranted by a quorum or by one signer named; a claim's optional slot; the verified
 claims' book, kept with a retention the deployment states, a claim's evidence seen twice verified once; and the
-equivocation query, `ShowEquivocations`. Every vector of 0.2.0 is answered alike. What later versions add is §16.
+equivocation query, `ShowEquivocations`. Every vector of 0.2.0 is answered alike.
+
+**What 0.4.0 adds:** the evidence `Aggregate`, one signature over many signers' keys, and `Threshold`, one signature
+under an epoch's group key; an epoch's optional group key, bound into its set's statement; shares checked and combined,
+`CombineShares`; and the capabilities for aggregates and threshold signatures. Every vector of 0.2.0 and 0.3.0 is
+answered alike. What later versions add is §16.
 
 ## 1. Conventions
 
@@ -92,10 +97,16 @@ signature** is a scheme and bytes.
 **An instance is injected with capabilities**, each for one scheme
 ([`P0-ADR-CryptographyIsInjectedByCapability`](../docs/ADRs/P0-ADR-CryptographyIsInjectedByCapability.md)):
 - **single signatures**: given a key's bytes, a statement and a signature's bytes, whether the signature verifies;
-- **batches**: given several of those, whether each verifies -- the answer single signatures would give it.
+- **batches**: given several of those, whether each verifies -- the answer single signatures would give it;
+- **aggregates**, from 0.4.0: given several keys' bytes, in ascending order of their signers, a statement and an
+  aggregate signature's bytes, whether it verifies;
+- **threshold signatures**, from 0.4.0: given a group key's bytes, a statement and a signature's bytes, whether it
+  verifies; given a member's key, a statement and a share's bytes, whether the share verifies; and given a group key's
+  bytes, a statement and shares, in ascending order of their signers, the threshold signature they combine to.
 
-**A scheme is injected** when a capability of either kind is injected for it. Evidence in a scheme that is not
-injected fails (§7). padrino checks the signatures of one scheme in a piece of evidence as one batch when batches
+**A scheme is injected for a shape of evidence** when a capability it needs is injected for it: an individual
+signature's, single signatures or batches; an aggregate's, aggregates; a threshold signature's or a share's, threshold
+signatures. Evidence in a scheme not injected for its shape fails (§7). padrino checks the signatures of one scheme in a piece of evidence as one batch when batches
 are injected for that scheme, and one by one otherwise; **the answer is the same however they are checked**
 ([`P1-ADR-BatchesAnswerAsSingles`](../docs/ADRs/P1-ADR-BatchesAnswerAsSingles.md)). Given two capabilities of one kind
 for one scheme, the first is used.
@@ -108,6 +119,8 @@ for one scheme, the first is used.
 **The epochs** are signer sets, each with its record:
 - **the epoch**, a u64;
 - **its members**: each an id and its keys, distinct, in ascending order;
+- **its group key**, from 0.4.0, when it has one: a scheme, bytes and a threshold -- the fewest members whose shares
+  combine to a signature under it;
 - **its certification**: `Founded`, or `Certified` with the root, the rule and the signers that certified it.
 
 The epochs held are consecutive: **the latest** is the highest; a founded epoch is the first, and each certified
@@ -142,7 +155,7 @@ names it:
 | statement | byte | then |
 |---|---|---|
 | a claim's | `01` | its kind, as a u64; its digest, as bytes; its slot, as a u64, written only when the claim has one |
-| an epoch's set | `02` | the epoch, as a u64; its members |
+| an epoch's set | `02` | the epoch, as a u64; its members; its group key, written only when it has one: its scheme, as a u64, its bytes, as bytes, and its threshold, as a u64 |
 | a credential's | `03` | the epoch it is presented in, as a u64; the newcomer, as a u64; the newcomer's keys |
 
 For example, the statement of the claim of kind 7 and digest `abcd` is
@@ -150,8 +163,12 @@ For example, the statement of the claim of kind 7 and digest `abcd` is
 
 ## 7. Evidence, rules and warrants
 
-**Evidence** is signatures, in one of the shapes this specification names. 0.2.0 names one:
-- **`Individual { signatures }`**: signatures each made by one signer, each a signer's id, a scheme and bytes.
+**Evidence** is signatures, in one of the shapes this specification names. 0.4.0 names three:
+- **`Individual { signatures }`**: signatures each made by one signer, each a signer's id, a scheme and bytes;
+- **`Aggregate { scheme, signers, signature }`**: one signature in `scheme`, aggregated over the keys the signers hold
+  in it;
+- **`Threshold { signature }`**: one signature under the group key of the epoch the set is, in its scheme. It names no
+  signer.
 
 **A rule** is what evidence must show once every signature in it is genuine. 0.3.0 names three:
 - **`AnyMember`**: at least one signature;
@@ -170,8 +187,10 @@ A claim's evidence (§13) is checked against the members of the epoch it names.
 
 | row | situation | output |
 |---|---|---|
-| `no-signatures` | the evidence holds no signature | `CommandRejected(NoSignatures)` |
+| `no-signatures` | the evidence holds no signature, or aggregates no signer | `CommandRejected(NoSignatures)` |
 | `repeated-signer` | the evidence names a signer more than once | `CommandRejected(RepeatedSigner { signer })`, the lowest such signer |
+
+A threshold signature names no signer, so neither row applies to it.
 
 **The evidence itself** is checked after the books, against the signer set and the statement (§6), in this order
 ([`P1-ADR-EvidenceHoldsWhollyOrNotAtAll`](../docs/ADRs/P1-ADR-EvidenceHoldsWhollyOrNotAtAll.md)):
@@ -180,15 +199,21 @@ A claim's evidence (§13) is checked against the members of the epoch it names.
 |---|---|---|
 | `unknown-signer` | a signer is not in the set | `EvidenceFailed(UnknownSigner { signer })`, the lowest such signer |
 | `signer-revoked` | the set is an epoch's, and a signer is revoked | `EvidenceFailed(SignerRevoked { signer })`, the lowest such signer |
-| `scheme-not-injected` | a signature is in a scheme not injected | `EvidenceFailed(SchemeNotInjected { scheme })`, the lowest such scheme |
+| `no-group-key` | the evidence is a threshold signature, and the set is not an epoch's that has a group key | `EvidenceFailed(NoGroupKey)` |
+| `scheme-not-injected` | a signature is in a scheme not injected for its shape -- a threshold signature in its group key's | `EvidenceFailed(SchemeNotInjected { scheme })`, the lowest such scheme |
 | `key-not-held` | a signer holds no key in its signature's scheme | `EvidenceFailed(KeyNotHeld { signer })`, the lowest such signer |
-| `signature-invalid` | a signature does not verify, under its signer's key in its scheme, over the statement | `EvidenceFailed(SignatureInvalid { signer })`, the lowest such signer |
+| `signature-invalid` | an individual signature does not verify, under its signer's key in its scheme, over the statement | `EvidenceFailed(SignatureInvalid { signer })`, the lowest such signer |
+| `aggregate-invalid` | the aggregate does not verify, under its signers' keys in its scheme, over the statement | `EvidenceFailed(AggregateInvalid)` |
 | `rule-not-met` | the rule is `AtLeast { signers }`, and fewer signers are behind the evidence | `EvidenceFailed(RuleNotMet { signers })`, the number behind it |
 | `named-signer-absent` | the rule is `Named { signer }`, and the evidence does not name it | `EvidenceFailed(NamedSignerAbsent { signer })`, the signer named |
+| `threshold-invalid` | the threshold signature does not verify, under the group key, over the statement | `EvidenceFailed(ThresholdInvalid)` |
 
 **Evidence holds** when none of these applies. Under `AnyMember` its rule is then met, the evidence holding a
 signature; under `AtLeast { signers }` with `signers` 0 or 1, likewise. **The signers behind it** are every signer the
-evidence names, in ascending order.
+evidence names, in ascending order -- none, for a threshold signature. **Behind a threshold signature** stand as many
+signers as its group key's threshold: `AtLeast { signers }` is met when `signers` is no more than it, and
+`RuleNotMet` carries it; `Named` is never met. A threshold signature's rule is asked before it is verified, as its
+group key says what it can show.
 
 ## 8. `TrustAuthority`
 
@@ -204,7 +229,8 @@ evidence names, in ascending order.
 
 ## 9. `FoundEpoch`
 
-**Carries:** `epoch`; `members`, each an id and its keys. The protocol's word: the first epoch of a chain.
+**Carries:** `epoch`; `members`, each an id and its keys; from 0.4.0, optionally `group_key`, a scheme, bytes and a
+threshold. The protocol's word: the first epoch of a chain.
 
 | row | situation | output |
 |---|---|---|
@@ -215,11 +241,12 @@ evidence names, in ascending order.
 | `revoked-member` | a member is revoked | `CommandRejected(RevokedMember { member })`, the lowest such member |
 | `epoch-founded` | otherwise | `EpochFounded` |
 
-**Founded:** the epoch is held, with its members and the certification `Founded`.
+**Founded:** the epoch is held, with its members, its group key when given, and the certification `Founded`.
 
 ## 10. `CertifyEpoch`
 
-**Carries:** `epoch`; `members`; `warrant`. The statement is the epoch's set (§6): `epoch` and `members`.
+**Carries:** `epoch`; `members`; from 0.4.0, optionally `group_key`; `warrant`. The statement is the epoch's set (§6):
+`epoch`, `members` and the group key when given, so a warrant covers the key it brings.
 
 | row | situation | output |
 |---|---|---|
@@ -231,10 +258,11 @@ evidence names, in ascending order.
 | `epoch-not-next` | an epoch is held, and `epoch` is not one more than the latest | `CommandRejected(NotTheNextEpoch { latest })`, the latest |
 | `no-preceding-epoch` | no epoch is held, and the warrant's root is `Chain` | `CommandRejected(NoPrecedingEpoch)` |
 | `revoked-member` | a member is revoked | `CommandRejected(RevokedMember { member })`, the lowest such member |
-| `unknown-signer` ... `named-signer-absent` | §7, against the authorities or the latest epoch's members, as the root says | `EvidenceFailed(...)` |
+| `unknown-signer` ... `threshold-invalid` | §7, against the authorities or the latest epoch's members, as the root says | `EvidenceFailed(...)` |
 | `epoch-certified` | otherwise | `EpochCertified` |
 
-**Certified:** the epoch is held, with its members and the certification `Certified`, carrying the warrant's root,
+**Certified:** the epoch is held, with its members, its group key when given, and the certification `Certified`,
+carrying the warrant's root,
 its rule and the signers behind the evidence. Under the root `Chain`, the epoch before is the latest, so the first
 certified epoch of a chain follows its founding; under `Authority`, the first epoch the books hold may be
 certified, at any number. At the top of u64 no epoch follows the latest: a certification is refused as not the next
@@ -254,7 +282,7 @@ the newcomer ([`P1-ADR-AnAdmissionIsRecordedNotGranted`](../docs/ADRs/P1-ADR-AnA
 | `epoch-not-held` | `epoch` is not held | `CommandRejected(EpochNotHeld)` |
 | `revoked-member` | `newcomer` is revoked | `CommandRejected(RevokedMember { member })`, the newcomer |
 | `already-a-member` | `newcomer` is a member of `epoch` | `CommandRejected(AlreadyAMember)` |
-| `unknown-signer` ... `named-signer-absent` | §7, against the authorities or the members of `epoch`, as the root says | `EvidenceFailed(...)`, **recorded** |
+| `unknown-signer` ... `threshold-invalid` | §7, against the authorities or the members of `epoch`, as the root says | `EvidenceFailed(...)`, **recorded** |
 | `newcomer-admitted` | otherwise | `NewcomerAdmitted`, **recorded** |
 
 **Recorded:** an admission is added to the books, after those before it: the newcomer; the epoch; its keys, in
@@ -288,15 +316,15 @@ interprets the kind, the digest or the slot ([`P1-ADR-AClaimIsAKindAndADigest`](
 | `no-signatures` | §7 | `CommandRejected(NoSignatures)` |
 | `repeated-signer` | §7 | `CommandRejected(RepeatedSigner { signer })` |
 | `epoch-not-held` | `epoch` is not held | `CommandRejected(EpochNotHeld)` |
-| `unknown-signer` ... `named-signer-absent` | §7, against the members of `epoch` | `EvidenceFailed(...)` |
-| `claim-held` | otherwise | `ClaimHeld { signers }`, the signers behind the evidence |
+| `unknown-signer` ... `threshold-invalid` | §7, against the members of `epoch` | `EvidenceFailed(...)` |
+| `claim-held` | otherwise | `ClaimHeld { signers }`, the signers behind the evidence -- none for a threshold signature |
 
 **Kept:** a claim held is added to the verified claims (§5), when the instance has a retention and they hold none of
 the same epoch, claim and signers. Nothing else changes but the receipt number.
 
 **A claim's evidence seen twice is verified once.** Evidence identical, signature for signature, to the evidence a
 claim kept was held on -- the same epoch, the same claim -- need not be verified again: its signatures verified, and the
-`signature-invalid` row cannot apply to it. Every other row still does. The answer is the same either way; only the
+`signature-invalid`, `aggregate-invalid` and `threshold-invalid` rows cannot apply to it. Every other row still does. The answer is the same either way; only the
 capabilities are spared.
 
 **`ShowEquivocations` carries:** `kind`; `slot`. It asks the verified claims kept, and **changes nothing** but the
@@ -310,6 +338,27 @@ receipt number.
 epochs: the signer, and those digests, each once, in ascending order of their bytes. They are listed in ascending
 order of signer; with no retention, or no such signer, the list is empty. A claim with no slot is never compared.
 What an equivocation means, and what to do with the signer, are the protocol's.
+
+**`CombineShares` carries**, from 0.4.0: `epoch`; `claim`; `shares`, each a signer and the bytes of its share of a
+signature over the claim's statement, in the scheme of the epoch's group key. **Changes nothing** but the receipt
+number.
+
+| row | situation | output |
+|---|---|---|
+| `no-signatures` | `shares` is empty | `CommandRejected(NoSignatures)` |
+| `repeated-signer` | `shares` name a signer more than once | `CommandRejected(RepeatedSigner { signer })`, the lowest such signer |
+| `epoch-not-held` | `epoch` is not held | `CommandRejected(EpochNotHeld)` |
+| `unknown-signer` | a signer is not a member of `epoch` | `EvidenceFailed(UnknownSigner { signer })`, the lowest such signer |
+| `signer-revoked` | a signer is revoked | `EvidenceFailed(SignerRevoked { signer })`, the lowest such signer |
+| `no-group-key` | `epoch` has no group key | `EvidenceFailed(NoGroupKey)` |
+| `scheme-not-injected` | no threshold signatures are injected for the group key's scheme | `EvidenceFailed(SchemeNotInjected { scheme })`, that scheme |
+| `key-not-held` | a signer holds no key in the group key's scheme | `EvidenceFailed(KeyNotHeld { signer })`, the lowest such signer |
+| `signature-invalid` | a share does not verify, under its signer's key in that scheme, over the claim's statement | `EvidenceFailed(SignatureInvalid { signer })`, the lowest such signer |
+| `rule-not-met` | the shares are fewer than the group key's threshold | `EvidenceFailed(RuleNotMet { signers })`, their number |
+| `shares-combined` | otherwise | `SharesCombined { signature }`, the threshold signature the shares combine to |
+
+The signature is the capability's combination of shares each verified; whoever presents it as `Threshold` evidence has
+it checked there.
 
 ## 14. `ShowEpoch`
 
@@ -337,7 +386,6 @@ number is one more than the number of the receipt that carries it.
 
 The order of building is [`IMPLEMENTATION-PLAN.md`](../docs/IMPLEMENTATION-PLAN.md). Each later version only adds.
 
-- **0.4.0:** the evidence `Aggregate` and `Threshold`; shares checked and combined; an epoch's optional group key.
 - **0.5.0 and on:** the common coin's shares; key-generation transcripts; decryption shares.
 - **When a protocol asks:** restoring from a checkpoint; a bound on the admissions; a revocation's warrant; ceasing to
   trust an authority.
@@ -347,7 +395,11 @@ The order of building is [`IMPLEMENTATION-PLAN.md`](../docs/IMPLEMENTATION-PLAN.
 **The toy scheme.** A key is any bytes. The signature of a statement under a key is the key's bytes followed by the
 statement's bytes; a signature verifies under a key over a statement exactly when it is that signature
 ([`P1-ADR-ConformanceOnAToyScheme`](../docs/ADRs/P1-ADR-ConformanceOnAToyScheme.md)). It is no cryptography: anyone can
-forge it, and it is injected only where conformance is the point.
+forge it, and it is injected only where conformance is the point. From 0.4.0: an aggregate over several keys is the
+toy signatures of the statement under each key, in ascending order of their signers, one after another; a threshold
+signature under a group key is the group key's bytes followed by the statement's; a share under a member's key is the
+member's toy signature; and shares combine, whoever made them, to the threshold signature of the statement under the
+group key. The toy scheme is injected for every shape.
 
 **A vector is an origin, steps, and a final state.** The origin is fresh, with an instance id and, from 0.3.0, a
 retention when the vector keeps verified claims. Its instance is

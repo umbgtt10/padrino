@@ -1,0 +1,138 @@
+{
+  "description": "An aggregate that does not verify under its signers' keys fails, naming no signer.",
+  "rows": [
+    "epoch-founded",
+    "aggregate-invalid"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Aggregate": {
+              "scheme": "1",
+              "signers": [
+                "1",
+                "2"
+              ],
+              "signature": "00"
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "EvidenceFailed": {
+            "AggregateInvalid": {}
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "4"
+  }
+}

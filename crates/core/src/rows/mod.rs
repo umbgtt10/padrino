@@ -6,4 +6,6 @@ pub mod evidence_rows;
 pub mod form_rows;
 pub mod repeats;
 pub mod rule_rows;
+pub mod share_rows;
+pub mod signer_rows;
 pub mod signer_set;

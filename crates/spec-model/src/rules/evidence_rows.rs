@@ -3,24 +3,25 @@
 
 use alloc::vec::Vec;
 use serde_json::Value;
+use serde_json::json;
 
 use crate::call::Call;
 use crate::encoding::Encoding;
 use crate::records::instance_state::InstanceState;
-use crate::records::member::Member;
-use crate::statement::Statement;
-use crate::subject::Subject;
+use crate::records::shape::Shape;
+use crate::rules::signer_sets::SignerSets;
 use crate::toy_scheme::ToyScheme;
-use crate::value_reader::ValueReader;
 
-// The rows the evidence answers, after the books (§7): given a row, what its
-// failure carries when it applies, or nothing -- for a row that is not about
-// the evidence, nothing, and nothing of the command read. Each is the lowest
-// signer or scheme at fault, the signatures checked against the signer set the
-// command's root names -- the authorities, or an epoch's members: for a
-// certification the epoch before it, for a credential or a claim the epoch it
-// names -- and over the statement its subject writes (§6), in the toy scheme,
-// the one the vectors are signed in.
+// The rows the evidence's signers answer, after the books (§7, §13): given a
+// row, what its failure carries when it applies, or nothing -- for a row that
+// is not one of these, nothing, and nothing of the command read. Each names the
+// lowest signer or scheme at fault, the evidence checked against the signer set
+// its root names (SignerSets): a signer outside the set; a signer revoked, when
+// the set is an epoch's; a threshold signature or shares with no group key to
+// be under; a scheme not injected -- an individual signature's own, an
+// aggregate's, a group key's; a signer holding no key in its signature's
+// scheme; and an individual signature or a share that does not verify, in the
+// toy scheme, over the command's statement (§6).
 pub struct EvidenceRows;
 
 impl EvidenceRows {
@@ -32,129 +33,84 @@ impl EvidenceRows {
         injected: &[u64],
     ) -> Option<Value> {
         let name = match row {
-            "rule-not-met" | "named-signer-absent" => return Self::ruled(row, call),
+            "no-group-key" => "",
             "scheme-not-injected" => "scheme",
             "unknown-signer" | "signer-revoked" | "key-not-held" | "signature-invalid" => "signer",
             _ => return None,
         };
-        let (set, an_epoch_s) = Self::signer_set(call, state);
-        let signatures = call.signatures();
-        let holder = |signer: u64| set.iter().find(|member| member.id == signer);
+        let shape = call.shape();
+        let (set, an_epoch_s, group) = SignerSets::of(call, state);
+        let group_scheme = group.as_ref().map_or(0, |key| key.scheme);
+        // Every signature the evidence names: its signer, its scheme, its bytes.
+        let named: Vec<(u64, u64, Vec<u8>)> = match &shape {
+            Shape::Individual(signatures) => signatures
+                .iter()
+                .map(|signature| (signature.signer, signature.scheme, signature.bytes.clone()))
+                .collect(),
+            Shape::Aggregate {
+                scheme, signers, ..
+            } => signers
+                .iter()
+                .map(|signer| (*signer, *scheme, Vec::new()))
+                .collect(),
+            Shape::Threshold(_) => Vec::new(),
+            Shape::Shares(shares) => shares
+                .iter()
+                .map(|(signer, bytes)| (*signer, group_scheme, bytes.clone()))
+                .collect(),
+        };
+        let key = |signer: u64, scheme: u64| {
+            set.iter()
+                .find(|member| member.id == signer)
+                .and_then(|member| member.keys.iter().find(|key| key.scheme == scheme))
+        };
         let lowest = match row {
-            "unknown-signer" => signatures
+            "no-group-key" => {
+                let needs = matches!(shape, Shape::Threshold(_) | Shape::Shares(_));
+                return (needs && group.is_none()).then(|| json!({}));
+            }
+            "unknown-signer" => named
                 .iter()
-                .map(|signature| signature.signer)
-                .filter(|signer| holder(*signer).is_none())
+                .map(|(signer, _, _)| *signer)
+                .filter(|signer| !set.iter().any(|member| member.id == *signer))
                 .min(),
-            "signer-revoked" => signatures
+            "signer-revoked" => named
                 .iter()
-                .map(|signature| signature.signer)
+                .map(|(signer, _, _)| *signer)
                 .filter(|signer| an_epoch_s && state.revoked.contains(signer))
                 .min(),
-            "scheme-not-injected" => signatures
+            "scheme-not-injected" => {
+                let schemes: Vec<u64> = match &shape {
+                    Shape::Individual(_) | Shape::Aggregate { .. } => {
+                        named.iter().map(|(_, scheme, _)| *scheme).collect()
+                    }
+                    Shape::Threshold(_) | Shape::Shares(_) => Vec::from([group_scheme]),
+                };
+                schemes
+                    .into_iter()
+                    .filter(|scheme| !injected.contains(scheme))
+                    .min()
+            }
+            "key-not-held" => named
                 .iter()
-                .map(|signature| signature.scheme)
-                .filter(|scheme| !injected.contains(scheme))
-                .min(),
-            "key-not-held" => signatures
-                .iter()
-                .filter(|signature| {
-                    holder(signature.signer).is_some_and(|member| {
-                        !member.keys.iter().any(|key| key.scheme == signature.scheme)
-                    })
-                })
-                .map(|signature| signature.signer)
+                .filter(|(signer, scheme, _)| key(*signer, *scheme).is_none())
+                .map(|(signer, _, _)| *signer)
                 .min(),
             _ => {
-                let statement = Self::statement(call);
-                signatures
+                let individual = matches!(shape, Shape::Individual(_) | Shape::Shares(_));
+                let statement = call.statement();
+                named
                     .iter()
-                    .filter(|signature| {
-                        holder(signature.signer)
-                            .and_then(|member| {
-                                member
-                                    .keys
-                                    .iter()
-                                    .find(|key| key.scheme == signature.scheme)
-                            })
-                            .is_some_and(|key| {
-                                !ToyScheme::verifies(&key.bytes, &statement, &signature.bytes)
+                    .filter(|(signer, scheme, bytes)| {
+                        individual
+                            && key(*signer, *scheme).is_some_and(|key| {
+                                !ToyScheme::verifies(&key.bytes, &statement, bytes)
                             })
                     })
-                    .map(|signature| signature.signer)
+                    .map(|(signer, _, _)| *signer)
                     .min()
             }
         };
         lowest.map(|lowest| Encoding::variant(name, Encoding::number(lowest)))
-    }
-
-    // What the rule decides, once every signature is genuine (§7): a quorum
-    // short, carrying the number behind the evidence, or a signer named and
-    // absent, carrying it -- each only of its own rule.
-    fn ruled(row: &str, call: &Call) -> Option<Value> {
-        let signers: Vec<u64> = call
-            .signatures()
-            .iter()
-            .map(|signature| signature.signer)
-            .collect();
-        let (rule, carried) = ValueReader::variant(call.rule());
-        match (row, rule) {
-            ("rule-not-met", "AtLeast") => {
-                let quorum = ValueReader::number(&carried["signers"]);
-                (u64::try_from(signers.len()).expect("a count") < quorum)
-                    .then(|| Encoding::variant("signers", Encoding::number(signers.len() as u64)))
-            }
-            ("named-signer-absent", "Named") => {
-                let named = ValueReader::number(&carried["signer"]);
-                (!signers.contains(&named))
-                    .then(|| Encoding::variant("signer", Encoding::number(named)))
-            }
-            _ => None,
-        }
-    }
-
-    // The signers the evidence is checked against, and whether they are an
-    // epoch's, which is what makes a revocation count.
-    fn signer_set(call: &Call, state: &InstanceState) -> (Vec<Member>, bool) {
-        if call.root() == Some("Authority") {
-            return (state.authorities.clone(), false);
-        }
-        let named = call.number("epoch");
-        let epoch = match call.name() {
-            "CertifyEpoch" => named.checked_sub(1),
-            _ => Some(named),
-        };
-        let members = state
-            .epochs
-            .iter()
-            .filter(|record| Some(record.epoch) == epoch)
-            .flat_map(|record| record.members.iter().cloned())
-            .collect();
-        (members, true)
-    }
-
-    fn statement(call: &Call) -> Vec<u8> {
-        match call.name() {
-            "CertifyEpoch" => Statement::of(&Subject::EpochSet {
-                epoch: call.number("epoch"),
-                members: &call.holders(),
-            }),
-            "PresentCredential" => {
-                let holders = call.holders();
-                Statement::of(&Subject::Credential {
-                    epoch: call.number("epoch"),
-                    newcomer: call.number("newcomer"),
-                    keys: &holders[0].keys,
-                })
-            }
-            _ => {
-                let (kind, digest, slot) = call.claim();
-                Statement::of(&Subject::Claim {
-                    kind,
-                    digest: &digest,
-                    slot,
-                })
-            }
-        }
     }
 }

@@ -38,6 +38,17 @@ fn process_of_verify_claim_in_every_situation_agrees_and_decides_every_row() {
         for (rule, signers) in Situations::ruled() {
             commands.push(claim(epoch, &rule, &signers, None));
         }
+        for rule in [
+            json!({"AnyMember": {}}),
+            json!({"AtLeast": {"signers": "3"}}),
+            json!({"Named": {"signer": "1"}}),
+        ] {
+            let template = claim(epoch, &rule, &[], None);
+            let statement = Signing::statement(&template);
+            for evidence in Situations::shaped(&statement) {
+                commands.push(Signing::evidenced(template.clone(), evidence));
+            }
+        }
     }
 
     // Act

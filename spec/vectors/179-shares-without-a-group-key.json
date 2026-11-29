@@ -1,0 +1,135 @@
+{
+  "description": "Shares in an epoch with no group key fail.",
+  "rows": [
+    "epoch-founded",
+    "no-group-key"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "CombineShares": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "shares": [
+            {
+              "signer": "1",
+              "bytes": "a170616472696e6f0100000000000000070000000000000001aa"
+            },
+            {
+              "signer": "2",
+              "bytes": "a270616472696e6f0100000000000000070000000000000001aa"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "EvidenceFailed": {
+            "NoGroupKey": {}
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "4"
+  }
+}

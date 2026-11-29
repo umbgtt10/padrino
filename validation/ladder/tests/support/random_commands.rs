@@ -3,6 +3,8 @@
 
 use crate::support::matrix_words::MatrixWords;
 use crate::support::signing::Signing;
+use crate::support::situations::Signers;
+use crate::support::situations::Situations;
 use proptest::collection::vec;
 use proptest::prelude::Just;
 use proptest::prelude::Strategy;
@@ -12,6 +14,14 @@ use proptest::sample::select;
 use proptest::sample::subsequence;
 use serde_json::Value;
 use serde_json::json;
+
+// The evidence a command is given: individual signatures by the signers
+// listed, or the shape Situations offers at the place given.
+#[derive(Debug, Clone)]
+enum Evidenced {
+    Signed(Signers),
+    Shaped(usize),
+}
 
 // Random commands over a small world, in the specification's JSON: ids 1 to 4,
 // the authority 7 and the stranger 9; epochs 0 to 4; schemes 1 and 2 injected
@@ -37,46 +47,101 @@ impl RandomCommands {
                     "authority": MatrixWords::number(authority), "keys": MatrixWords::keys(authority, &schemes),
                 }})
             }),
-            2 => (Self::epoch(), Self::ids()).prop_map(|(epoch, members)| {
-                json!({"FoundEpoch": {"epoch": MatrixWords::number(epoch), "members": MatrixWords::members(&members)}})
+            2 => (Self::epoch(), Self::ids(), Self::group_key()).prop_map(|(epoch, members, group_key)| {
+                let mut founding = json!({"FoundEpoch": {"epoch": MatrixWords::number(epoch), "members": MatrixWords::members(&members)}});
+                if let Some(key) = group_key {
+                    founding["FoundEpoch"]["group_key"] = key;
+                }
+                founding
             }),
-            4 => (Self::epoch(), Self::ids(), Self::root(), Self::rule(), Self::signers()).prop_map(
-                |(epoch, members, root, rule, signers)| {
-                    Signing::signed(
+            4 => (Self::epoch(), Self::ids(), Self::root(), Self::rule(), Self::evidence()).prop_map(
+                |(epoch, members, root, rule, evidence)| {
+                    Self::evidenced(
                         json!({"CertifyEpoch": {
                             "epoch": MatrixWords::number(epoch), "members": MatrixWords::members(&members),
                             "warrant": MatrixWords::warrant_under(root, &rule),
                         }}),
-                        &signers,
+                        evidence,
                     )
                 }
             ),
-            3 => (Self::id(), Self::schemes(), Self::epoch(), Self::root(), Self::rule(), Self::signers()).prop_map(
-                |(newcomer, schemes, epoch, root, rule, signers)| {
-                    Signing::signed(
+            3 => (Self::id(), Self::schemes(), Self::epoch(), Self::root(), Self::rule(), Self::evidence()).prop_map(
+                |(newcomer, schemes, epoch, root, rule, evidence)| {
+                    Self::evidenced(
                         json!({"PresentCredential": {
                             "newcomer": MatrixWords::number(newcomer), "keys": MatrixWords::keys(newcomer, &schemes),
                             "epoch": MatrixWords::number(epoch), "warrant": MatrixWords::warrant_under(root, &rule),
                         }}),
-                        &signers,
+                        evidence,
                     )
                 }
             ),
             2 => select(vec![1, 2, 3, 4, 9]).prop_map(|member| json!({"RevokeMember": {"member": MatrixWords::number(member)}})),
-            4 => (Self::epoch(), Self::claim(), Self::rule(), Self::signers()).prop_map(|(epoch, claim, rule, signers)| {
-                Signing::signed(
+            4 => (Self::epoch(), Self::claim(), Self::rule(), Self::evidence()).prop_map(|(epoch, claim, rule, evidence)| {
+                Self::evidenced(
                     json!({"VerifyClaim": {
                         "epoch": MatrixWords::number(epoch), "claim": claim,
                         "rule": rule, "evidence": {"Individual": {"signatures": []}},
                     }}),
-                    &signers,
+                    evidence,
                 )
             }),
+            2 => (Self::epoch(), Self::claim(), Self::shares()).prop_map(
+                |(epoch, claim, shares)| {
+                    let template = json!({"CombineShares": {"epoch": MatrixWords::number(epoch), "claim": claim, "shares": []}});
+                    let statement = Signing::statement(&template);
+                    let mut combination = template;
+                    combination["CombineShares"]["shares"] = shares
+                        .iter()
+                        .map(|(signer, genuine)| MatrixWords::share(*signer, 1, *genuine, &statement))
+                        .collect();
+                    combination
+                }
+            ),
             1 => (select(vec![7, 8]), 0..3_u64).prop_map(|(kind, slot)| {
                 json!({"ShowEquivocations": {"kind": MatrixWords::number(kind), "slot": MatrixWords::number(slot)}})
             }),
             1 => Self::epoch().prop_map(|epoch| json!({"ShowEpoch": {"epoch": MatrixWords::number(epoch)}})),
             1 => Just(json!({"ShowBooks": {}})),
+        ]
+    }
+
+    // Evidence mostly of individual signatures, now and then of another shape:
+    // an aggregate or a threshold signature, genuine or not, as Situations
+    // offers them.
+    fn evidence() -> impl Strategy<Value = Evidenced> {
+        prop_oneof![
+            4 => Self::signers().prop_map(Evidenced::Signed),
+            2 => (0..10_usize).prop_map(Evidenced::Shaped),
+        ]
+    }
+
+    fn evidenced(template: Value, evidence: Evidenced) -> Value {
+        match evidence {
+            Evidenced::Signed(signers) => Signing::signed(template, &signers),
+            Evidenced::Shaped(shape) => {
+                let statement = Signing::statement(&template);
+                let shaped = Situations::shaped(&statement).swap_remove(shape);
+                Signing::evidenced(template, shaped)
+            }
+        }
+    }
+
+    // Shares mostly from distinct members, each genuine; else any signers,
+    // genuine or not.
+    fn shares() -> impl Strategy<Value = Vec<(u64, bool)>> {
+        prop_oneof![
+            3 => subsequence(vec![1, 2, 3, 4], 1..=3).prop_map(|signers| signers.into_iter().map(|signer| (signer, true)).collect()),
+            1 => vec((select(vec![1, 2, 3, 4, 9]), any::<bool>()), 0..4),
+        ]
+    }
+
+    // Mostly none; else bytes 9a and threshold 2, in scheme 1, 2 or 3.
+    fn group_key() -> impl Strategy<Value = Option<Value>> {
+        prop_oneof![
+            2 => Just(None),
+            2 => Just(Some(MatrixWords::group_key(1))),
+            1 => select(vec![2, 3]).prop_map(|scheme| Some(MatrixWords::group_key(scheme))),
         ]
     }
 

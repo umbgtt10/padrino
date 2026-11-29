@@ -107,7 +107,7 @@ fn process_of_every_vector_answers_its_receipts_and_its_final_state() {
         .collect();
 
     // Assert
-    assert_eq!(vectors.len(), 157);
+    assert_eq!(vectors.len(), 187);
     assert!(found.is_empty(), "{found:#?}");
 }
 

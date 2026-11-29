@@ -35,6 +35,7 @@ fn holding(epochs: &[u64], revoked: &[u64]) -> InstanceState {
                     id: 2,
                     keys: vec![],
                 }],
+                group_key: None,
                 certification: Certification::Founded,
             })
             .collect(),

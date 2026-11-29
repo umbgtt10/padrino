@@ -212,7 +212,7 @@ fn unchanged(before: &Checkpoint) -> Checkpoint {
 #[test]
 fn sequence_of_random_commands_decides_by_every_row_of_the_matrix() {
     // Arrange & Act
-    let rows = decided(256);
+    let rows = decided(1024);
 
     // Assert
     let missing: Vec<String> = MatrixRun::all_rows().difference(&rows).cloned().collect();

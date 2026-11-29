@@ -24,4 +24,16 @@ impl RuleRows {
             _ => Ok(()),
         }
     }
+
+    // A rule asked of a threshold signature, behind which stand as many
+    // signers as its group key's threshold, none of them named.
+    pub fn met_by_threshold(rule: Rule, threshold: u64) -> Result<(), Failure> {
+        match rule {
+            Rule::AtLeast { signers } if threshold < signers => {
+                Err(Failure::RuleNotMet { signers: threshold })
+            }
+            Rule::Named { signer } => Err(Failure::NamedSignerAbsent { signer }),
+            _ => Ok(()),
+        }
+    }
 }

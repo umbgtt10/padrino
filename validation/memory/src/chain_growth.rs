@@ -56,6 +56,7 @@ impl<'a> ChainGrowth<'a> {
         let _ = padrino.process(Command::FoundEpoch {
             epoch: 1,
             members: Self::members_of(1),
+            group_key: None,
         });
         let founded = self.counter.live();
         for epoch in 2..=epochs {
@@ -84,10 +85,11 @@ impl<'a> ChainGrowth<'a> {
     // genuinely, or with bytes no key made.
     fn certification(epoch: u64, genuine: bool) -> Command {
         let members = Self::members_of(epoch);
-        let statement = Statement::epoch_set(epoch, &members);
+        let statement = Statement::epoch_set(epoch, &members, None);
         Command::CertifyEpoch {
             epoch,
             members,
+            group_key: None,
             warrant: Warrant {
                 root: Root::Chain,
                 rule: Rule::AnyMember,

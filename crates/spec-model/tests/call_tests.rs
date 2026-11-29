@@ -2,9 +2,13 @@
 // SPDX-License-Identifier: MIT
 
 use padrino_spec_model::call::Call;
+use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::key::Key;
 use padrino_spec_model::records::member::Member;
+use padrino_spec_model::records::shape::Shape;
 use padrino_spec_model::records::signature::Signature;
+use padrino_spec_model::statement::Statement;
+use padrino_spec_model::subject::Subject;
 use serde_json::Value;
 use serde_json::json;
 
@@ -56,6 +60,29 @@ fn claim_of_a_verification_is_its_kind_and_digest_and_no_slot() {
 
     // Assert
     assert_eq!(claim, (7, vec![0xab, 0xcd], None));
+}
+
+#[test]
+fn group_key_of_a_founding_with_one_is_it_and_of_another_none() {
+    // Arrange
+    let with = json!({"FoundEpoch": {"epoch": "1", "members": [], "group_key": {"scheme": "1", "bytes": "9a", "threshold": "2"}}});
+    let without = json!({"FoundEpoch": {"epoch": "1", "members": []}});
+
+    // Act
+    let keys = [&with, &without].map(|command| Call::from_value(command).group_key());
+
+    // Assert
+    assert_eq!(
+        keys,
+        [
+            Some(GroupKey {
+                scheme: 1,
+                bytes: vec![0x9a],
+                threshold: 2
+            }),
+            None
+        ]
+    );
 }
 
 #[test]
@@ -136,6 +163,24 @@ fn name_of_a_command_is_its_variant_s() {
 }
 
 #[test]
+fn named_signers_of_each_shape_are_the_signers_it_names() {
+    // Arrange
+    let aggregate = json!({"VerifyClaim": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "rule": {"AnyMember": {}},
+                                           "evidence": {"Aggregate": {"scheme": "1", "signers": ["3", "2"], "signature": ""}}}});
+    let threshold = json!({"VerifyClaim": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "rule": {"AnyMember": {}},
+                                           "evidence": {"Threshold": {"signature": "9a"}}}});
+    let shares = json!({"CombineShares": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "shares": [{"signer": "4", "bytes": ""}]}});
+    let individual = verification();
+
+    // Act
+    let named = [&aggregate, &threshold, &shares, &individual]
+        .map(|command| Call::from_value(command).named_signers());
+
+    // Assert
+    assert_eq!(named, [vec![3, 2], vec![], vec![4], vec![3]]);
+}
+
+#[test]
 fn number_of_a_field_is_its_u64() {
     // Arrange
     let command = json!({"RevokeMember": {"member": "12"}});
@@ -186,31 +231,91 @@ fn rule_of_a_command_is_its_warrant_s_or_its_own() {
 }
 
 #[test]
-fn signatures_of_a_command_are_its_evidence_s_wherever_it_is() {
+fn shape_of_each_evidence_is_what_it_carries() {
+    // Arrange
+    let aggregate = json!({"VerifyClaim": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "rule": {"AnyMember": {}},
+                                           "evidence": {"Aggregate": {"scheme": "1", "signers": ["3"], "signature": "ab"}}}});
+    let threshold = json!({"VerifyClaim": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "rule": {"AnyMember": {}},
+                                           "evidence": {"Threshold": {"signature": "9a"}}}});
+    let shares = json!({"CombineShares": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "shares": [{"signer": "4", "bytes": "cd"}]}});
+
+    // Act
+    let shapes = [&aggregate, &threshold, &shares].map(|command| Call::from_value(command).shape());
+
+    // Assert
+    assert_eq!(
+        shapes,
+        [
+            Shape::Aggregate {
+                scheme: 1,
+                signers: vec![3],
+                signature: vec![0xab]
+            },
+            Shape::Threshold(vec![0x9a]),
+            Shape::Shares(vec![(4, vec![0xcd])]),
+        ]
+    );
+}
+
+#[test]
+fn shape_of_individual_evidence_is_its_signatures_wherever_it_is() {
     // Arrange
     let warranted = certification();
     let claimed = verification();
 
     // Act
-    let signatures = [
-        Call::from_value(&warranted).signatures(),
-        Call::from_value(&claimed).signatures(),
+    let shapes = [
+        Call::from_value(&warranted).shape(),
+        Call::from_value(&claimed).shape(),
     ];
 
     // Assert
     assert_eq!(
-        signatures,
+        shapes,
         [
-            vec![Signature {
+            Shape::Individual(vec![Signature {
                 signer: 1,
                 scheme: 1,
                 bytes: vec![0x01, 0x02],
-            }],
-            vec![Signature {
+            }]),
+            Shape::Individual(vec![Signature {
                 signer: 3,
                 scheme: 2,
                 bytes: vec![0xff],
-            }],
+            }]),
+        ]
+    );
+}
+
+#[test]
+fn statement_of_each_command_is_its_subject_s() {
+    // Arrange
+    let certification = json!({"CertifyEpoch": {"epoch": "2", "members": [], "group_key": {"scheme": "1", "bytes": "9a", "threshold": "2"},
+                                                "warrant": {"root": {"Chain": {}}, "rule": {"AnyMember": {}}, "evidence": {"Threshold": {"signature": ""}}}}});
+    let shares = json!({"CombineShares": {"epoch": "1", "claim": {"kind": "7", "digest": "ab"}, "shares": []}});
+    let group = GroupKey {
+        scheme: 1,
+        bytes: vec![0x9a],
+        threshold: 2,
+    };
+
+    // Act
+    let statements = [&certification, &shares].map(|command| Call::from_value(command).statement());
+
+    // Assert
+    assert_eq!(
+        statements,
+        [
+            Statement::of(&Subject::EpochSet {
+                epoch: 2,
+                members: &[],
+                group_key: Some(&group)
+            }),
+            Statement::of(&Subject::Claim {
+                kind: 7,
+                digest: &[0xab],
+                slot: None
+            }),
         ]
     );
 }

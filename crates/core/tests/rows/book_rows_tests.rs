@@ -25,6 +25,7 @@ fn founded(epoch: u64, ids: &[u64]) -> EpochRecord {
     EpochRecord {
         epoch,
         members: members(ids),
+        group_key: None,
         certification: Certification::Founded,
     }
 }

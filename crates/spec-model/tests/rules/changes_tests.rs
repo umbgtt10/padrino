@@ -7,6 +7,7 @@ use padrino_spec_model::records::backing::Backing;
 use padrino_spec_model::records::certification::Certification;
 use padrino_spec_model::records::credential_answer::CredentialAnswer;
 use padrino_spec_model::records::epoch_record::EpochRecord;
+use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::instance_state::InstanceState;
 use padrino_spec_model::records::key::Key;
 use padrino_spec_model::records::member::Member;
@@ -46,6 +47,7 @@ fn books() -> InstanceState {
                 id: 2,
                 keys: vec![],
             }],
+            group_key: None,
             certification: Certification::Founded,
         }],
         admissions: vec![],
@@ -259,6 +261,7 @@ fn applied_of_epoch_certified_holds_the_epoch_with_the_warrant_s_backing() {
                 id: 3,
                 keys: vec![],
             }],
+            group_key: None,
             certification: Certification::Certified(Backing {
                 root: String::from("Chain"),
                 rule: json!({"AnyMember": {}}),
@@ -294,8 +297,53 @@ fn applied_of_epoch_founded_holds_the_epoch_founded() {
                 id: 3,
                 keys: vec![],
             }],
+            group_key: None,
             certification: Certification::Founded,
         }]
+    );
+}
+
+#[test]
+fn applied_of_epoch_founded_with_a_group_key_holds_it_and_a_threshold_backs_no_signer() {
+    // Arrange
+    let founding = json!({"FoundEpoch": {"epoch": "4", "members": [], "group_key": {"scheme": "1", "bytes": "9a", "threshold": "2"}}});
+    let certification = json!({"CertifyEpoch": {"epoch": "2", "members": [],
+        "warrant": {"root": {"Chain": {}}, "rule": {"AnyMember": {}}, "evidence": {"Threshold": {"signature": ""}}}}});
+    let empty = InstanceState {
+        epochs: vec![],
+        ..books()
+    };
+
+    // Act
+    let founded = Changes::applied(
+        "epoch-founded",
+        &json!({"EpochFounded": {}}),
+        &Call::from_value(&founding),
+        &empty,
+    );
+    let certified = Changes::applied(
+        "epoch-certified",
+        &json!({"EpochCertified": {}}),
+        &Call::from_value(&certification),
+        &books(),
+    );
+
+    // Assert
+    assert_eq!(
+        founded.epochs[0].group_key,
+        Some(GroupKey {
+            scheme: 1,
+            bytes: vec![0x9a],
+            threshold: 2
+        })
+    );
+    assert_eq!(
+        certified.epochs[1].certification,
+        Certification::Certified(Backing {
+            root: String::from("Chain"),
+            rule: json!({"AnyMember": {}}),
+            signers: vec![],
+        })
     );
 }
 

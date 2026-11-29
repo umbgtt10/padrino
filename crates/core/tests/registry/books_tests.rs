@@ -16,6 +16,7 @@ use padrino::registry::equivocation::Equivocation;
 use padrino::registry::verified_book::VerifiedBook;
 use padrino::registry::verified_claim::VerifiedClaim;
 use padrino::warrants::claim::Claim;
+use padrino::warrants::evidence::Evidence;
 use padrino::warrants::root::Root;
 use padrino::warrants::rule::Rule;
 use padrino::warrants::signature::Signature;
@@ -43,6 +44,7 @@ fn certified(epoch: u64, signers: &[u64]) -> EpochRecord {
     EpochRecord {
         epoch,
         members: vec![member(1, &[])],
+        group_key: None,
         certification: Certification::Certified(Backing {
             root: Root::Authority,
             rule: Rule::AnyMember,
@@ -55,8 +57,13 @@ fn founded(epoch: u64, members: Vec<Member>) -> EpochRecord {
     EpochRecord {
         epoch,
         members,
+        group_key: None,
         certification: Certification::Founded,
     }
+}
+
+fn individually(signatures: Vec<Signature>) -> Evidence {
+    Evidence::Individual { signatures }
 }
 
 // A claim kept in epoch 1, of the kind, digest and slot given.
@@ -205,7 +212,7 @@ fn equivocations_of_a_kind_and_slot_name_each_signer_behind_two_digests() {
         (0xaa, Some(9), &[3]),
         (0xbb, Some(9), &[3]),
     ] {
-        books.keep(kept(7, digest, slot, signers), &[]);
+        books.keep(kept(7, digest, slot, signers), &individually(vec![]));
     }
 
     // Act
@@ -259,10 +266,10 @@ fn keep_under_a_retention_keeps_each_claim_once_forgetting_the_oldest() {
     let mut books = Books::new(INSTANCE, Some(2));
 
     // Act
-    books.keep(kept(7, 0xaa, Some(1), &[1]), &[]);
-    books.keep(kept(7, 0xbb, Some(2), &[1]), &[]);
-    books.keep(kept(7, 0xbb, Some(2), &[1]), &[]);
-    books.keep(kept(7, 0xcc, Some(3), &[1]), &[]);
+    books.keep(kept(7, 0xaa, Some(1), &[1]), &individually(vec![]));
+    books.keep(kept(7, 0xbb, Some(2), &[1]), &individually(vec![]));
+    books.keep(kept(7, 0xbb, Some(2), &[1]), &individually(vec![]));
+    books.keep(kept(7, 0xcc, Some(3), &[1]), &individually(vec![]));
 
     // Assert
     assert_eq!(
@@ -280,7 +287,7 @@ fn keep_without_a_retention_keeps_nothing_and_shows_no_book() {
     let mut books = Books::new(INSTANCE, None);
 
     // Act
-    books.keep(kept(7, 0xaa, Some(1), &[1]), &[]);
+    books.keep(kept(7, 0xaa, Some(1), &[1]), &individually(vec![]));
 
     // Assert
     assert_eq!(books.checkpoint().verified, None);
@@ -305,14 +312,14 @@ fn latest_of_the_books_is_the_highest_epoch_held_or_none() {
 fn seen_holds_of_the_evidence_a_claim_kept_was_held_on_alone() {
     // Arrange
     let mut books = Books::new(INSTANCE, Some(2));
-    let held_on = [signed(1, 0x01)];
+    let held_on = individually(vec![signed(1, 0x01)]);
     books.keep(kept(7, 0xaa, Some(1), &[1]), &held_on);
     let claim = kept(7, 0xaa, Some(1), &[1]).claim;
 
     // Act
     let seen = [
         books.seen(1, &claim, &held_on),
-        books.seen(1, &claim, &[signed(1, 0x02)]),
+        books.seen(1, &claim, &individually(vec![signed(1, 0x02)])),
         books.seen(2, &claim, &held_on),
         books.seen(1, &kept(7, 0xbb, Some(1), &[1]).claim, &held_on),
     ];

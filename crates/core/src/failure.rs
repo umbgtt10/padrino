@@ -14,4 +14,7 @@ pub enum Failure {
     SignatureInvalid { signer: u64 },
     RuleNotMet { signers: u64 },
     NamedSignerAbsent { signer: u64 },
+    NoGroupKey,
+    AggregateInvalid,
+    ThresholdInvalid,
 }

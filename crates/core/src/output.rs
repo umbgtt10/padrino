@@ -24,6 +24,7 @@ pub enum Output {
     EpochShown { record: EpochRecord },
     BooksShown { checkpoint: Checkpoint },
     EquivocationsShown { equivocations: Vec<Equivocation> },
+    SharesCombined { signature: Vec<u8> },
     EvidenceFailed(Failure),
     CommandRejected(Rejection),
 }

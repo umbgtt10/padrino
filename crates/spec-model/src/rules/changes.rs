@@ -69,11 +69,7 @@ impl Changes {
         Backing {
             root: String::from(call.root().expect("a warranted command names its root")),
             rule: call.rule().clone(),
-            signers: call
-                .signatures()
-                .iter()
-                .map(|signature| signature.signer)
-                .collect(),
+            signers: call.named_signers(),
         }
     }
 
@@ -86,11 +82,7 @@ impl Changes {
             return kept;
         };
         let (kind, digest, slot) = call.claim();
-        let mut signers: Vec<u64> = call
-            .signatures()
-            .iter()
-            .map(|signature| signature.signer)
-            .collect();
+        let mut signers = call.named_signers();
         signers.sort_unstable();
         let claim = VerifiedClaim {
             epoch: call.number("epoch"),
@@ -112,6 +104,7 @@ impl Changes {
         EpochRecord {
             epoch: call.number("epoch"),
             members: call.holders(),
+            group_key: call.group_key(),
             certification,
         }
     }

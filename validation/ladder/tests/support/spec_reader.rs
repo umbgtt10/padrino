@@ -7,10 +7,12 @@ use padrino::instance_id::InstanceId;
 use padrino::key::Key;
 use padrino::member::Member;
 use padrino::origin::Origin;
+use padrino::registry::group_key::GroupKey;
 use padrino::warrants::claim::Claim;
 use padrino::warrants::evidence::Evidence;
 use padrino::warrants::root::Root;
 use padrino::warrants::rule::Rule;
+use padrino::warrants::share::Share;
 use padrino::warrants::signature::Signature;
 use padrino::warrants::warrant::Warrant;
 use serde_json::Value;
@@ -30,10 +32,12 @@ impl SpecReader {
             "FoundEpoch" => Command::FoundEpoch {
                 epoch: Self::number(&payload["epoch"]),
                 members: Self::members(&payload["members"]),
+                group_key: payload.get("group_key").map(Self::group_key),
             },
             "CertifyEpoch" => Command::CertifyEpoch {
                 epoch: Self::number(&payload["epoch"]),
                 members: Self::members(&payload["members"]),
+                group_key: payload.get("group_key").map(Self::group_key),
                 warrant: Self::warrant(&payload["warrant"]),
             },
             "PresentCredential" => Command::PresentCredential {
@@ -47,23 +51,29 @@ impl SpecReader {
             },
             "VerifyClaim" => Command::VerifyClaim {
                 epoch: Self::number(&payload["epoch"]),
-                claim: Claim {
-                    kind: Self::number(&payload["claim"]["kind"]),
-                    digest: Self::bytes(&payload["claim"]["digest"]),
-                    slot: payload["claim"].get("slot").map(Self::number),
-                },
+                claim: Self::claim(&payload["claim"]),
                 rule: Self::rule(&payload["rule"]),
                 evidence: Self::evidence(&payload["evidence"]),
             },
             "ShowEpoch" => Command::ShowEpoch {
                 epoch: Self::number(&payload["epoch"]),
             },
+            "CombineShares" => Command::CombineShares {
+                epoch: Self::number(&payload["epoch"]),
+                claim: Self::claim(&payload["claim"]),
+                shares: Self::list(&payload["shares"])
+                    .map(|share| Share {
+                        signer: Self::number(&share["signer"]),
+                        bytes: Self::bytes(&share["bytes"]),
+                    })
+                    .collect(),
+            },
             "ShowEquivocations" => Command::ShowEquivocations {
                 kind: Self::number(&payload["kind"]),
                 slot: Self::number(&payload["slot"]),
             },
             "ShowBooks" => Command::ShowBooks,
-            other => panic!("{other}: not a command of 0.3.0"),
+            other => panic!("{other}: not a command of 0.4.0"),
         }
     }
 
@@ -86,16 +96,41 @@ impl SpecReader {
             .collect()
     }
 
+    fn claim(value: &Value) -> Claim {
+        Claim {
+            kind: Self::number(&value["kind"]),
+            digest: Self::bytes(&value["digest"]),
+            slot: value.get("slot").map(Self::number),
+        }
+    }
+
     fn evidence(value: &Value) -> Evidence {
-        let (_, individual) = Self::variant(value);
-        Evidence::Individual {
-            signatures: Self::list(&individual["signatures"])
-                .map(|signature| Signature {
-                    signer: Self::number(&signature["signer"]),
-                    scheme: Self::number(&signature["scheme"]),
-                    bytes: Self::bytes(&signature["bytes"]),
-                })
-                .collect(),
+        match Self::variant(value) {
+            ("Aggregate", carried) => Evidence::Aggregate {
+                scheme: Self::number(&carried["scheme"]),
+                signers: Self::list(&carried["signers"]).map(Self::number).collect(),
+                signature: Self::bytes(&carried["signature"]),
+            },
+            ("Threshold", carried) => Evidence::Threshold {
+                signature: Self::bytes(&carried["signature"]),
+            },
+            (_, individual) => Evidence::Individual {
+                signatures: Self::list(&individual["signatures"])
+                    .map(|signature| Signature {
+                        signer: Self::number(&signature["signer"]),
+                        scheme: Self::number(&signature["scheme"]),
+                        bytes: Self::bytes(&signature["bytes"]),
+                    })
+                    .collect(),
+            },
+        }
+    }
+
+    fn group_key(value: &Value) -> GroupKey {
+        GroupKey {
+            scheme: Self::number(&value["scheme"]),
+            bytes: Self::bytes(&value["bytes"]),
+            threshold: Self::number(&value["threshold"]),
         }
     }
 

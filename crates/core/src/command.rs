@@ -5,9 +5,11 @@ use alloc::vec::Vec;
 
 use crate::key::Key;
 use crate::member::Member;
+use crate::registry::group_key::GroupKey;
 use crate::warrants::claim::Claim;
 use crate::warrants::evidence::Evidence;
 use crate::warrants::rule::Rule;
+use crate::warrants::share::Share;
 use crate::warrants::warrant::Warrant;
 
 // Every call (§3, §8 to §15): imperative, each answered by a receipt.
@@ -20,10 +22,12 @@ pub enum Command {
     FoundEpoch {
         epoch: u64,
         members: Vec<Member>,
+        group_key: Option<GroupKey>,
     },
     CertifyEpoch {
         epoch: u64,
         members: Vec<Member>,
+        group_key: Option<GroupKey>,
         warrant: Warrant,
     },
     PresentCredential {
@@ -47,6 +51,11 @@ pub enum Command {
     ShowEquivocations {
         kind: u64,
         slot: u64,
+    },
+    CombineShares {
+        epoch: u64,
+        claim: Claim,
+        shares: Vec<Share>,
     },
     ShowBooks,
 }

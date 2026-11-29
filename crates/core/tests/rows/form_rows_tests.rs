@@ -6,6 +6,7 @@ use padrino::member::Member;
 use padrino::rejection::Rejection;
 use padrino::rows::form_rows::FormRows;
 use padrino::warrants::evidence::Evidence;
+use padrino::warrants::share::Share;
 use padrino::warrants::signature::Signature;
 
 fn keys(schemes: &[u64]) -> Vec<Key> {
@@ -36,6 +37,40 @@ fn signed_by(signers: &[u64]) -> Evidence {
             })
             .collect(),
     }
+}
+
+#[test]
+fn evidence_aggregating_no_signer_or_one_twice_is_rejected() {
+    // Arrange
+    let aggregate = |signers: Vec<u64>| Evidence::Aggregate {
+        scheme: 1,
+        signers,
+        signature: vec![],
+    };
+
+    // Act
+    let forms = [
+        FormRows::evidence(&aggregate(vec![])),
+        FormRows::evidence(&aggregate(vec![4, 2, 4])),
+    ];
+
+    // Assert
+    assert_eq!(
+        forms,
+        [
+            Err(Rejection::NoSignatures),
+            Err(Rejection::RepeatedSigner { signer: 4 })
+        ]
+    );
+}
+
+#[test]
+fn evidence_of_a_threshold_signature_is_well_formed() {
+    // Arrange & Act
+    let form = FormRows::evidence(&Evidence::Threshold { signature: vec![] });
+
+    // Assert
+    assert_eq!(form, Ok(()));
 }
 
 #[test]
@@ -122,4 +157,30 @@ fn members_repeating_schemes_are_rejected_naming_the_lowest_scheme_any_repeats()
 
     // Assert
     assert_eq!(form, Err(Rejection::RepeatedScheme { scheme: 2 }));
+}
+
+#[test]
+fn shares_of_none_or_repeating_a_signer_are_rejected_and_of_distinct_signers_well_formed() {
+    // Arrange
+    let share = |signer: u64| Share {
+        signer,
+        bytes: vec![],
+    };
+
+    // Act
+    let forms = [
+        FormRows::shares(&[]),
+        FormRows::shares(&[share(3), share(2), share(3)]),
+        FormRows::shares(&[share(3), share(2)]),
+    ];
+
+    // Assert
+    assert_eq!(
+        forms,
+        [
+            Err(Rejection::NoSignatures),
+            Err(Rejection::RepeatedSigner { signer: 3 }),
+            Ok(())
+        ]
+    );
 }

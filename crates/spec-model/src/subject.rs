@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+use crate::records::group_key::GroupKey;
 use crate::records::key::Key;
 use crate::records::member::Member;
 
@@ -15,6 +16,7 @@ pub enum Subject<'a> {
     EpochSet {
         epoch: u64,
         members: &'a [Member],
+        group_key: Option<&'a GroupKey>,
     },
     Credential {
         epoch: u64,

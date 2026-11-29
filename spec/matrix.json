@@ -1,5 +1,5 @@
 {
- "version": "0.3.0",
+ "version": "0.4.0",
  "rows": [
   {
    "id": "no-members",
@@ -38,9 +38,10 @@
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
-    "VerifyClaim"
+    "VerifyClaim",
+    "CombineShares"
    ],
-   "situation": "the evidence holds no signature",
+   "situation": "the evidence holds no signature or aggregates no signer, or a combination holds no share",
    "output": "CommandRejected",
    "rejection": "NoSignatures"
   },
@@ -49,7 +50,8 @@
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
-    "VerifyClaim"
+    "VerifyClaim",
+    "CombineShares"
    ],
    "situation": "the evidence names a signer more than once",
    "output": "CommandRejected",
@@ -96,7 +98,8 @@
    "commands": [
     "PresentCredential",
     "VerifyClaim",
-    "ShowEpoch"
+    "ShowEpoch",
+    "CombineShares"
    ],
    "situation": "`epoch` is not held",
    "output": "CommandRejected",
@@ -136,7 +139,8 @@
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
-    "VerifyClaim"
+    "VerifyClaim",
+    "CombineShares"
    ],
    "situation": "a signer is not in the set the evidence is checked against",
    "output": "EvidenceFailed",
@@ -147,18 +151,32 @@
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
-    "VerifyClaim"
+    "VerifyClaim",
+    "CombineShares"
    ],
    "situation": "the set is an epoch's, and a signer is revoked",
    "output": "EvidenceFailed",
    "failure": "SignerRevoked"
   },
   {
+   "id": "no-group-key",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim",
+    "CombineShares"
+   ],
+   "situation": "a threshold signature or shares, and the set is not an epoch's that has a group key",
+   "output": "EvidenceFailed",
+   "failure": "NoGroupKey"
+  },
+  {
    "id": "scheme-not-injected",
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
-    "VerifyClaim"
+    "VerifyClaim",
+    "CombineShares"
    ],
    "situation": "a signature is in a scheme not injected",
    "output": "EvidenceFailed",
@@ -169,7 +187,8 @@
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
-    "VerifyClaim"
+    "VerifyClaim",
+    "CombineShares"
    ],
    "situation": "a signer holds no key in its signature's scheme",
    "output": "EvidenceFailed",
@@ -180,18 +199,31 @@
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
-    "VerifyClaim"
+    "VerifyClaim",
+    "CombineShares"
    ],
    "situation": "a signature does not verify, under its signer's key in its scheme, over the statement",
    "output": "EvidenceFailed",
    "failure": "SignatureInvalid"
   },
   {
-   "id": "rule-not-met",
+   "id": "aggregate-invalid",
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim"
+   ],
+   "situation": "the aggregate does not verify, under its signers' keys in its scheme, over the statement",
+   "output": "EvidenceFailed",
+   "failure": "AggregateInvalid"
+  },
+  {
+   "id": "rule-not-met",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim",
+    "CombineShares"
    ],
    "situation": "the rule is `AtLeast { signers }`, and fewer signers are behind the evidence",
    "output": "EvidenceFailed",
@@ -207,6 +239,17 @@
    "situation": "the rule is `Named { signer }`, and the evidence does not name it",
    "output": "EvidenceFailed",
    "failure": "NamedSignerAbsent"
+  },
+  {
+   "id": "threshold-invalid",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "the threshold signature does not verify, under the group key, over the statement",
+   "output": "EvidenceFailed",
+   "failure": "ThresholdInvalid"
   },
   {
    "id": "authority-trusted",
@@ -255,6 +298,14 @@
    ],
    "situation": "otherwise: the claim holds, and the answer names its signers",
    "output": "ClaimHeld"
+  },
+  {
+   "id": "shares-combined",
+   "commands": [
+    "CombineShares"
+   ],
+   "situation": "otherwise: the shares, each verified and as many as the group key's threshold, combined",
+   "output": "SharesCombined"
   },
   {
    "id": "epoch-shown",

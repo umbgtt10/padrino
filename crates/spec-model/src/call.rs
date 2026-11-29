@@ -5,8 +5,12 @@ use alloc::vec;
 use alloc::vec::Vec;
 use serde_json::Value;
 
+use crate::records::group_key::GroupKey;
 use crate::records::member::Member;
+use crate::records::shape::Shape;
 use crate::records::signature::Signature;
+use crate::statement::Statement;
+use crate::subject::Subject;
 use crate::value_reader::ValueReader;
 
 // A command, read in the specification's encoding: its name and what it
@@ -34,6 +38,16 @@ impl<'a> Call<'a> {
             ValueReader::bytes(&claim["digest"]),
             claim.get("slot").map(ValueReader::number),
         )
+    }
+
+    // The group key a founding or a certification brings, if any (§9, §10).
+    #[must_use]
+    pub fn group_key(&self) -> Option<GroupKey> {
+        self.payload.get("group_key").map(|key| GroupKey {
+            scheme: ValueReader::number(&key["scheme"]),
+            bytes: ValueReader::bytes(&key["bytes"]),
+            threshold: ValueReader::number(&key["threshold"]),
+        })
     }
 
     // The holders the command gives keys for: its members, or the one holder
@@ -64,6 +78,21 @@ impl<'a> Call<'a> {
         self.name
     }
 
+    // The signers the evidence names, in the order given: an individual
+    // signature's, an aggregate's, a share's; a threshold signature names none.
+    #[must_use]
+    pub fn named_signers(&self) -> Vec<u64> {
+        match self.shape() {
+            Shape::Individual(signatures) => signatures
+                .iter()
+                .map(|signature| signature.signer)
+                .collect(),
+            Shape::Aggregate { signers, .. } => signers,
+            Shape::Threshold(_) => Vec::new(),
+            Shape::Shares(shares) => shares.iter().map(|(signer, _)| *signer).collect(),
+        }
+    }
+
     #[must_use]
     pub fn number(&self, field: &str) -> u64 {
         ValueReader::number(&self.payload[field])
@@ -85,20 +114,71 @@ impl<'a> Call<'a> {
             .map_or(&self.payload["rule"], |warrant| &warrant["rule"])
     }
 
-    // The evidence's signatures: the warrant's, or the claim's.
+    // The evidence in its shape (§7), or the shares a combination is asked of
+    // (§13).
     #[must_use]
-    pub fn signatures(&self) -> Vec<Signature> {
+    pub fn shape(&self) -> Shape {
+        if self.name == "CombineShares" {
+            return Shape::Shares(
+                ValueReader::list(&self.payload["shares"])
+                    .map(|share| {
+                        (
+                            ValueReader::number(&share["signer"]),
+                            ValueReader::bytes(&share["bytes"]),
+                        )
+                    })
+                    .collect(),
+            );
+        }
         let evidence = self
             .payload
             .get("warrant")
             .map_or(&self.payload["evidence"], |warrant| &warrant["evidence"]);
-        let (_, individual) = ValueReader::variant(evidence);
-        ValueReader::list(&individual["signatures"])
-            .map(|signature| Signature {
-                signer: ValueReader::number(&signature["signer"]),
-                scheme: ValueReader::number(&signature["scheme"]),
-                bytes: ValueReader::bytes(&signature["bytes"]),
-            })
-            .collect()
+        let (shape, carried) = ValueReader::variant(evidence);
+        match shape {
+            "Aggregate" => Shape::Aggregate {
+                scheme: ValueReader::number(&carried["scheme"]),
+                signers: ValueReader::list(&carried["signers"])
+                    .map(ValueReader::number)
+                    .collect(),
+                signature: ValueReader::bytes(&carried["signature"]),
+            },
+            "Threshold" => Shape::Threshold(ValueReader::bytes(&carried["signature"])),
+            _ => Shape::Individual(
+                ValueReader::list(&carried["signatures"])
+                    .map(|signature| Signature {
+                        signer: ValueReader::number(&signature["signer"]),
+                        scheme: ValueReader::number(&signature["scheme"]),
+                        bytes: ValueReader::bytes(&signature["bytes"]),
+                    })
+                    .collect(),
+            ),
+        }
+    }
+
+    // The statement the command's evidence covers (§6): an epoch's set, with
+    // the group key it brings; a credential's; or a claim's.
+    #[must_use]
+    pub fn statement(&self) -> Vec<u8> {
+        match self.name {
+            "CertifyEpoch" => Statement::of(&Subject::EpochSet {
+                epoch: self.number("epoch"),
+                members: &self.holders(),
+                group_key: self.group_key().as_ref(),
+            }),
+            "PresentCredential" => Statement::of(&Subject::Credential {
+                epoch: self.number("epoch"),
+                newcomer: self.number("newcomer"),
+                keys: &self.holders()[0].keys,
+            }),
+            _ => {
+                let (kind, digest, slot) = self.claim();
+                Statement::of(&Subject::Claim {
+                    kind,
+                    digest: &digest,
+                    slot,
+                })
+            }
+        }
     }
 }

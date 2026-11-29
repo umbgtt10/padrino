@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 
 use crate::key::Key;
 use crate::member::Member;
+use crate::registry::group_key::GroupKey;
 use crate::warrants::claim::Claim;
 
 const PREFIX: &[u8] = b"padrino";
@@ -16,7 +17,8 @@ const CREDENTIAL: u8 = 0x03;
 // statement, then its parts -- a u64 as eight bytes, most significant first;
 // bytes as their number, then themselves; keys by scheme and members by id, each
 // list as its number, then each entry's scheme or id followed by the rest of it.
-// A claim's slot, when it has one, follows its digest.
+// A claim's slot, when it has one, follows its digest; an epoch's group key,
+// its scheme, bytes and threshold, follows its members.
 pub struct Statement;
 
 impl Statement {
@@ -39,15 +41,23 @@ impl Statement {
     }
 
     #[must_use]
-    pub fn epoch_set(epoch: u64, members: &[Member]) -> Vec<u8> {
+    pub fn epoch_set(epoch: u64, members: &[Member], group_key: Option<&GroupKey>) -> Vec<u8> {
         let members = Self::listed(
             members,
             |member| member.id,
             |member| Self::keys(&member.keys),
         );
+        let group_key = group_key.into_iter().flat_map(|key| {
+            key.scheme
+                .to_be_bytes()
+                .into_iter()
+                .chain(Self::counted(&key.bytes))
+                .chain(key.threshold.to_be_bytes())
+        });
         Self::named(EPOCH_SET)
             .chain(epoch.to_be_bytes())
             .chain(members)
+            .chain(group_key)
             .collect()
     }
 

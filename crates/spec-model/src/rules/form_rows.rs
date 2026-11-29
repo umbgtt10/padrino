@@ -8,6 +8,7 @@ use serde_json::json;
 use crate::call::Call;
 use crate::encoding::Encoding;
 use crate::numbers::Numbers;
+use crate::records::shape::Shape;
 
 // The rows a command's own form answers, before the books (§7, §8 to §13):
 // given a row, what its rejection carries when it applies, or nothing -- for a
@@ -20,7 +21,10 @@ impl FormRows {
     pub fn answer(row: &str, call: &Call) -> Option<Value> {
         match row {
             "no-members" => call.holders().is_empty().then(|| json!({})),
-            "no-signatures" => call.signatures().is_empty().then(|| json!({})),
+            // A threshold signature names no signer, and is never empty.
+            "no-signatures" => (!matches!(call.shape(), Shape::Threshold(_))
+                && call.named_signers().is_empty())
+            .then(|| json!({})),
             "repeated-member" => {
                 let ids: Vec<u64> = call.holders().iter().map(|holder| holder.id).collect();
                 Self::carried("member", Numbers::lowest_repeated(&ids))
@@ -37,12 +41,7 @@ impl FormRows {
                     .min(),
             ),
             "repeated-signer" => {
-                let signers: Vec<u64> = call
-                    .signatures()
-                    .iter()
-                    .map(|signature| signature.signer)
-                    .collect();
-                Self::carried("signer", Numbers::lowest_repeated(&signers))
+                Self::carried("signer", Numbers::lowest_repeated(&call.named_signers()))
             }
             _ => None,
         }

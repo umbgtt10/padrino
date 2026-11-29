@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "urn:padrino:spec:0.3.0:schema",
- "title": "padrino 0.3.0 -- the data model",
+ "$id": "urn:padrino:spec:0.4.0:schema",
+ "title": "padrino 0.4.0 -- the data model",
  "description": "Every command, receipt, output, rejection, failure and the checkpoint, and the forms of a conformance vector, of the decision table and of the released vectors. Normative with SPEC.md.",
  "$ref": "#/$defs/vector",
  "$defs": {
@@ -74,6 +74,27 @@
     }
    }
   },
+  "group_key": {
+   "description": "An epoch's group key: its scheme, its bytes, and its threshold -- the fewest members whose shares combine to a signature under it.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "scheme",
+    "bytes",
+    "threshold"
+   ],
+   "properties": {
+    "scheme": {
+     "$ref": "#/$defs/u64"
+    },
+    "bytes": {
+     "$ref": "#/$defs/bytes"
+    },
+    "threshold": {
+     "$ref": "#/$defs/u64"
+    }
+   }
+  },
   "authority": {
    "description": "An authority the instance trusts: its id and its keys, at most one a scheme.",
    "type": "object",
@@ -115,8 +136,25 @@
     }
    }
   },
+  "share": {
+   "description": "A member's share of a threshold signature: its signer and its bytes.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "signer",
+    "bytes"
+   ],
+   "properties": {
+    "signer": {
+     "$ref": "#/$defs/u64"
+    },
+    "bytes": {
+     "$ref": "#/$defs/bytes"
+    }
+   }
+  },
   "evidence": {
-   "description": "Signatures, in one of the shapes this version names: individual signatures, one a signer.",
+   "description": "Signatures in one of the specification's shapes: individual signatures, an aggregate over several signers' keys, or a threshold signature under an epoch's group key.",
    "oneOf": [
     {
      "type": "object",
@@ -137,6 +175,59 @@
          "items": {
           "$ref": "#/$defs/signature"
          }
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Aggregate"
+     ],
+     "properties": {
+      "Aggregate": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "scheme",
+        "signers",
+        "signature"
+       ],
+       "properties": {
+        "scheme": {
+         "$ref": "#/$defs/u64"
+        },
+        "signers": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/u64"
+         }
+        },
+        "signature": {
+         "$ref": "#/$defs/bytes"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Threshold"
+     ],
+     "properties": {
+      "Threshold": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signature"
+       ],
+       "properties": {
+        "signature": {
+         "$ref": "#/$defs/bytes"
         }
        }
       }
@@ -294,8 +385,7 @@
      "items": {
       "$ref": "#/$defs/u64"
      },
-     "uniqueItems": true,
-     "minItems": 1
+     "uniqueItems": true
     }
    }
   },
@@ -347,6 +437,9 @@
       "$ref": "#/$defs/member"
      },
      "minItems": 1
+    },
+    "group_key": {
+     "$ref": "#/$defs/group_key"
     },
     "certification": {
      "$ref": "#/$defs/certification"
@@ -435,8 +528,7 @@
      "items": {
       "$ref": "#/$defs/u64"
      },
-     "uniqueItems": true,
-     "minItems": 1
+     "uniqueItems": true
     }
    }
   },
@@ -618,6 +710,9 @@
          "items": {
           "$ref": "#/$defs/member"
          }
+        },
+        "group_key": {
+         "$ref": "#/$defs/group_key"
         }
        }
       }
@@ -647,6 +742,9 @@
          "items": {
           "$ref": "#/$defs/member"
          }
+        },
+        "group_key": {
+         "$ref": "#/$defs/group_key"
         },
         "warrant": {
          "$ref": "#/$defs/warrant"
@@ -786,6 +884,38 @@
         },
         "slot": {
          "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "CombineShares"
+     ],
+     "properties": {
+      "CombineShares": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "epoch",
+        "claim",
+        "shares"
+       ],
+       "properties": {
+        "epoch": {
+         "$ref": "#/$defs/u64"
+        },
+        "claim": {
+         "$ref": "#/$defs/claim"
+        },
+        "shares": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/share"
+         }
         }
        }
       }
@@ -1160,6 +1290,42 @@
        }
       }
      }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "AggregateInvalid"
+     ],
+     "properties": {
+      "AggregateInvalid": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "NoGroupKey"
+     ],
+     "properties": {
+      "NoGroupKey": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ThresholdInvalid"
+     ],
+     "properties": {
+      "ThresholdInvalid": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
     }
    ]
   },
@@ -1245,8 +1411,7 @@
          "items": {
           "$ref": "#/$defs/u64"
          },
-         "uniqueItems": true,
-         "minItems": 1
+         "uniqueItems": true
         }
        }
       }
@@ -1313,6 +1478,27 @@
          "items": {
           "$ref": "#/$defs/equivocation"
          }
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "SharesCombined"
+     ],
+     "properties": {
+      "SharesCombined": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signature"
+       ],
+       "properties": {
+        "signature": {
+         "$ref": "#/$defs/bytes"
         }
        }
       }

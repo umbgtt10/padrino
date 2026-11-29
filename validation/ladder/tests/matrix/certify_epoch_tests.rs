@@ -52,6 +52,24 @@ fn process_of_certify_epoch_in_every_situation_agrees_and_decides_every_row() {
         }
     }
 
+    for epoch in 1..=2 {
+        for root in ["Authority", "Chain"] {
+            for group_key in [None, Some(MatrixWords::group_key(1))] {
+                let mut template = json!({"CertifyEpoch": {
+                    "epoch": MatrixWords::number(epoch), "members": MatrixWords::members(&[3]),
+                    "warrant": MatrixWords::warrant(root),
+                }});
+                if let Some(key) = group_key {
+                    template["CertifyEpoch"]["group_key"] = key;
+                }
+                let statement = Signing::statement(&template);
+                for evidence in Situations::shaped(&statement) {
+                    commands.push(Signing::evidenced(template.clone(), evidence));
+                }
+            }
+        }
+    }
+
     // Act
     let run = MatrixRun::of(&Situations::all(), &commands);
 

@@ -35,12 +35,19 @@ impl Padrino {
         let number = self.clerk.count_call();
         let output = match &command {
             Command::TrustAuthority { authority, keys } => self.clerk.trust(*authority, keys),
-            Command::FoundEpoch { epoch, members } => self.clerk.found(*epoch, members),
+            Command::FoundEpoch {
+                epoch,
+                members,
+                group_key,
+            } => self.clerk.found(*epoch, members, group_key.as_ref()),
             Command::CertifyEpoch {
                 epoch,
                 members,
+                group_key,
                 warrant,
-            } => self.clerk.certify(*epoch, members, warrant),
+            } => self
+                .clerk
+                .certify(*epoch, members, group_key.as_ref(), warrant),
             Command::PresentCredential {
                 newcomer,
                 keys,
@@ -58,6 +65,11 @@ impl Padrino {
             Command::ShowEquivocations { kind, slot } => {
                 self.clerk.show_equivocations(*kind, *slot)
             }
+            Command::CombineShares {
+                epoch,
+                claim,
+                shares,
+            } => self.clerk.combine(*epoch, claim, shares),
             Command::ShowBooks => self.clerk.show_books(),
         };
         let receipt = Receipt { number, output };

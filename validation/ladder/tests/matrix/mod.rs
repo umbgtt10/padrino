@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 pub mod certify_epoch_tests;
+pub mod combine_shares_tests;
 pub mod found_epoch_tests;
 pub mod present_credential_tests;
 pub mod query_tests;

@@ -67,4 +67,49 @@ impl MatrixWords {
     pub fn warrant_under(root: &str, rule: &Value) -> Value {
         json!({"root": {root: {}}, "rule": rule, "evidence": {"Individual": {"signatures": []}}})
     }
+
+    // An aggregate over the signers' keys in the scheme: genuine, the toy
+    // signatures under each in ascending order of signer, or forged.
+    pub fn aggregate(scheme: u64, signers: &[u64], genuine: bool, statement: &[u8]) -> Value {
+        let mut ascending = signers.to_vec();
+        ascending.sort_unstable();
+        let bytes: Vec<u8> = if genuine {
+            ascending
+                .iter()
+                .flat_map(|signer| {
+                    ToyScheme::signature(&Self::key_bytes(*signer, scheme), statement)
+                })
+                .collect()
+        } else {
+            vec![0x00]
+        };
+        let named: Vec<Value> = signers.iter().map(|signer| Self::number(*signer)).collect();
+        json!({"Aggregate": {"scheme": Self::number(scheme), "signers": named, "signature": Self::bytes(&bytes)}})
+    }
+
+    // A group key of threshold 2, its bytes 9a, in the scheme given.
+    pub fn group_key(scheme: u64) -> Value {
+        json!({"scheme": Self::number(scheme), "bytes": "9a", "threshold": "2"})
+    }
+
+    // A member's share of the statement under its key in the scheme: genuine,
+    // or forged.
+    pub fn share(signer: u64, scheme: u64, genuine: bool, statement: &[u8]) -> Value {
+        let bytes = if genuine {
+            ToyScheme::signature(&Self::key_bytes(signer, scheme), statement)
+        } else {
+            Vec::new()
+        };
+        json!({"signer": Self::number(signer), "bytes": Self::bytes(&bytes)})
+    }
+
+    // A threshold signature under the group key of bytes 9a: genuine, or forged.
+    pub fn threshold(genuine: bool, statement: &[u8]) -> Value {
+        let bytes = if genuine {
+            ToyScheme::signature(&[0x9a], statement)
+        } else {
+            vec![0x00]
+        };
+        json!({"Threshold": {"signature": Self::bytes(&bytes)}})
+    }
 }

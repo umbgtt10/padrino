@@ -5,20 +5,28 @@ use alloc::vec::Vec;
 
 use crate::failure::Failure;
 use crate::registry::books::Books;
+use crate::registry::epoch_record::EpochRecord;
+use crate::rows::rule_rows::RuleRows;
+use crate::rows::signer_rows::SignerRows;
 use crate::rows::signer_set::SignerSet;
 use crate::verification::capabilities::Capabilities;
 use crate::verification::keyed_signature::KeyedSignature;
 use crate::verification::verifier::Verifier;
 use crate::warrants::evidence::Evidence;
+use crate::warrants::rule::Rule;
 use crate::warrants::signature::Signature;
 
 // What the evidence itself decides, after the books (§7), in the matrix's
-// order -- a signer outside the set, a signer revoked when the set is an
-// epoch's, a scheme not injected, a key not held in a signature's scheme, a
-// signature that does not verify -- each naming the lowest signer or scheme at
-// fault. Evidence holding answers the signers behind it, ascending. Nothing is
-// verified until every earlier row has passed, and evidence seen before -- held
-// on by a claim kept -- is not verified again (§13).
+// order, each shape its own way. Individual signatures and an aggregate: a
+// signer outside the set, a signer revoked when the set is an epoch's, a
+// scheme not injected for the shape, a key not held, a signature or the
+// aggregate not verifying -- then the rule, over the signers behind it. A
+// threshold signature: no group key to be under, its scheme not injected, the
+// rule against the group key's threshold, then the signature itself. Evidence
+// holding answers the signers behind it, ascending -- none behind a threshold
+// signature. Nothing is verified until every earlier row has passed, and
+// evidence seen before -- held on by a claim kept -- is not verified again
+// (§13).
 pub struct EvidenceRows<'a> {
     books: &'a Books,
     capabilities: &'a Capabilities,
@@ -36,35 +44,91 @@ impl<'a> EvidenceRows<'a> {
     pub fn check(
         &self,
         evidence: &Evidence,
+        rule: Rule,
         set: SignerSet,
         statement: &[u8],
         seen: bool,
     ) -> Result<Vec<u64>, Failure> {
-        let Evidence::Individual { signatures } = evidence;
-        let (members, an_epoch_s) = match set {
-            SignerSet::Authorities => (self.books.authorities(), false),
-            SignerSet::Epoch(record) => (record.members.as_slice(), true),
-        };
+        let signers = SignerRows::new(self.books, set);
         let verifier = Verifier::new(self.capabilities);
-        let holder = |signer: u64| members.iter().find(|member| member.id == signer);
-        let key = |signature: &Signature| {
-            holder(signature.signer).and_then(|member| {
-                member
-                    .keys
+        match evidence {
+            Evidence::Individual { signatures } => {
+                Self::individual(&signers, &verifier, signatures, statement, seen)?;
+                Self::ascending(signatures.iter().map(|signature| signature.signer), rule)
+            }
+            Evidence::Aggregate {
+                scheme,
+                signers: named,
+                signature,
+            } => {
+                signers.known(named)?;
+                signers.unrevoked(named)?;
+                let aggregates = verifier
+                    .aggregate(*scheme)
+                    .ok_or(Failure::SchemeNotInjected { scheme: *scheme })?;
+                let pairs: Vec<(u64, u64)> =
+                    named.iter().map(|signer| (*signer, *scheme)).collect();
+                signers.keyed(&pairs)?;
+                let mut ascending = named.clone();
+                ascending.sort_unstable();
+                let keys: Vec<&[u8]> = ascending
                     .iter()
-                    .find(|key| key.scheme == signature.scheme)
-            })
-        };
-        if let Some(signer) =
-            Self::lowest_signer(signatures, |signature| holder(signature.signer).is_none())
-        {
-            return Err(Failure::UnknownSigner { signer });
+                    .filter_map(|signer| {
+                        signers
+                            .key(*signer, *scheme)
+                            .map(|key| key.bytes.as_slice())
+                    })
+                    .collect();
+                if !seen && !aggregates.verifies(&keys, statement, signature) {
+                    return Err(Failure::AggregateInvalid);
+                }
+                Self::ascending(ascending.into_iter(), rule)
+            }
+            Evidence::Threshold { signature } => {
+                let SignerSet::Epoch(EpochRecord {
+                    group_key: Some(group),
+                    ..
+                }) = set
+                else {
+                    return Err(Failure::NoGroupKey);
+                };
+                let thresholds = verifier
+                    .threshold(group)
+                    .ok_or(Failure::SchemeNotInjected {
+                        scheme: group.scheme,
+                    })?;
+                RuleRows::met_by_threshold(rule, group.threshold)?;
+                if !seen && !thresholds.verifies(&group.bytes, statement, signature) {
+                    return Err(Failure::ThresholdInvalid);
+                }
+                Ok(Vec::new())
+            }
         }
-        if let Some(signer) = Self::lowest_signer(signatures, |signature| {
-            an_epoch_s && self.books.is_revoked(signature.signer)
-        }) {
-            return Err(Failure::SignerRevoked { signer });
-        }
+    }
+
+    // The signers behind the evidence, ascending, once its rule is met.
+    fn ascending(signers: impl Iterator<Item = u64>, rule: Rule) -> Result<Vec<u64>, Failure> {
+        let mut ascending: Vec<u64> = signers.collect();
+        ascending.sort_unstable();
+        RuleRows::met(rule, &ascending)?;
+        Ok(ascending)
+    }
+
+    // Individual signatures: their signers known and unrevoked, their schemes
+    // injected, their keys held, each verified -- unless seen before.
+    fn individual(
+        signers: &SignerRows,
+        verifier: &Verifier,
+        signatures: &[Signature],
+        statement: &[u8],
+        seen: bool,
+    ) -> Result<(), Failure> {
+        let named: Vec<u64> = signatures
+            .iter()
+            .map(|signature| signature.signer)
+            .collect();
+        signers.known(&named)?;
+        signers.unrevoked(&named)?;
         if let Some(scheme) = signatures
             .iter()
             .map(|signature| signature.scheme)
@@ -73,40 +137,27 @@ impl<'a> EvidenceRows<'a> {
         {
             return Err(Failure::SchemeNotInjected { scheme });
         }
-        if let Some(signer) = Self::lowest_signer(signatures, |signature| key(signature).is_none())
-        {
-            return Err(Failure::KeyNotHeld { signer });
-        }
+        let pairs: Vec<(u64, u64)> = signatures
+            .iter()
+            .map(|signature| (signature.signer, signature.scheme))
+            .collect();
+        signers.keyed(&pairs)?;
         let keyed: Vec<KeyedSignature> = signatures
             .iter()
             .filter_map(|signature| {
-                key(signature).map(|key| KeyedSignature {
-                    signer: signature.signer,
-                    scheme: signature.scheme,
-                    key: &key.bytes,
-                    bytes: &signature.bytes,
-                })
+                signers
+                    .key(signature.signer, signature.scheme)
+                    .map(|key| KeyedSignature {
+                        signer: signature.signer,
+                        scheme: signature.scheme,
+                        key: &key.bytes,
+                        bytes: &signature.bytes,
+                    })
             })
             .collect();
         if !seen && let Some(signer) = verifier.failing(statement, &keyed) {
             return Err(Failure::SignatureInvalid { signer });
         }
-        let mut signers: Vec<u64> = signatures
-            .iter()
-            .map(|signature| signature.signer)
-            .collect();
-        signers.sort_unstable();
-        Ok(signers)
-    }
-
-    fn lowest_signer(
-        signatures: &[Signature],
-        at_fault: impl Fn(&Signature) -> bool,
-    ) -> Option<u64> {
-        signatures
-            .iter()
-            .filter(|signature| at_fault(signature))
-            .map(|signature| signature.signer)
-            .min()
+        Ok(())
     }
 }

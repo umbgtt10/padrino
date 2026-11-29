@@ -34,9 +34,22 @@ impl Statement {
                     .chain(slot.map(Self::number))
                     .collect(),
             ),
-            Subject::EpochSet { epoch, members } => (
+            Subject::EpochSet {
+                epoch,
+                members,
+                group_key,
+            } => (
                 0x02,
-                vec![Self::number(*epoch), Self::list(&Listed::Members(members))],
+                [Self::number(*epoch), Self::list(&Listed::Members(members))]
+                    .into_iter()
+                    .chain(group_key.iter().flat_map(|key| {
+                        [
+                            Self::number(key.scheme),
+                            Self::bytes(&key.bytes),
+                            Self::number(key.threshold),
+                        ]
+                    }))
+                    .collect(),
             ),
             Subject::Credential {
                 epoch,

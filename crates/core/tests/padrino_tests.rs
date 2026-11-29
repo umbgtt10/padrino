@@ -6,6 +6,7 @@ use crate::support::recording_observer::RecordingObserver;
 use crate::support::toy_signature::ToySignature;
 use crate::support::toy_singles::ToySingles;
 use padrino::command::Command;
+use padrino::failure::Failure;
 use padrino::fresh::Fresh;
 use padrino::instance_id::InstanceId;
 use padrino::key::Key;
@@ -26,6 +27,7 @@ use padrino::warrants::claim::Claim;
 use padrino::warrants::evidence::Evidence;
 use padrino::warrants::root::Root;
 use padrino::warrants::rule::Rule;
+use padrino::warrants::share::Share;
 use padrino::warrants::signature::Signature;
 use padrino::warrants::warrant::Warrant;
 use std::cell::Cell;
@@ -66,6 +68,8 @@ fn instance(observer: Box<dyn Observer>) -> Padrino {
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
             batches: vec![],
+            aggregates: vec![],
+            thresholds: vec![],
         },
         observer,
     )
@@ -137,7 +141,7 @@ fn process_sends_each_command_to_what_it_says() {
         digest: vec![0xab],
         slot: None,
     };
-    let certified = Statement::epoch_set(2, &[holder(3)]);
+    let certified = Statement::epoch_set(2, &[holder(3)], None);
     let credential = Statement::credential(2, 4, &[]);
     let commands = vec![
         Command::TrustAuthority {
@@ -147,10 +151,12 @@ fn process_sends_each_command_to_what_it_says() {
         Command::FoundEpoch {
             epoch: 1,
             members: vec![holder(2)],
+            group_key: None,
         },
         Command::CertifyEpoch {
             epoch: 2,
             members: vec![holder(3)],
+            group_key: None,
             warrant: warrant(Root::Authority, evidence(7, &certified)),
         },
         Command::PresentCredential {
@@ -168,6 +174,14 @@ fn process_sends_each_command_to_what_it_says() {
         Command::RevokeMember { member: 3 },
         Command::ShowEpoch { epoch: 1 },
         Command::ShowEquivocations { kind: 7, slot: 0 },
+        Command::CombineShares {
+            epoch: 1,
+            claim: claim.clone(),
+            shares: vec![Share {
+                signer: 2,
+                bytes: vec![],
+            }],
+        },
     ];
 
     // Act
@@ -190,12 +204,14 @@ fn process_sends_each_command_to_what_it_says() {
                 record: EpochRecord {
                     epoch: 1,
                     members: vec![holder(2)],
+                    group_key: None,
                     certification: Certification::Founded,
                 }
             },
             Output::EquivocationsShown {
                 equivocations: vec![]
             },
+            Output::EvidenceFailed(Failure::NoGroupKey),
         ]
     );
 }

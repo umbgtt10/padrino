@@ -49,6 +49,16 @@ fn process_of_present_credential_in_every_situation_agrees_and_decides_every_row
         }
     }
 
+    for root in ["Authority", "Chain"] {
+        let template = json!({"PresentCredential": {
+            "newcomer": "4", "keys": MatrixWords::keys(4, &[1]), "epoch": "1", "warrant": MatrixWords::warrant(root),
+        }});
+        let statement = Signing::statement(&template);
+        for evidence in Situations::shaped(&statement) {
+            commands.push(Signing::evidenced(template.clone(), evidence));
+        }
+    }
+
     // Act
     let run = MatrixRun::of(&Situations::all(), &commands);
 

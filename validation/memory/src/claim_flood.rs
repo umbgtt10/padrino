@@ -58,6 +58,7 @@ impl<'a> ClaimFlood<'a> {
                     bytes: key.clone(),
                 }],
             }],
+            group_key: None,
         });
         let founded = self.counter.live();
         for slot in 0..claims {

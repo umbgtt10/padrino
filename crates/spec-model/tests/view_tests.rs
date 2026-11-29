@@ -6,6 +6,7 @@ use padrino_spec_model::records::backing::Backing;
 use padrino_spec_model::records::certification::Certification;
 use padrino_spec_model::records::credential_answer::CredentialAnswer;
 use padrino_spec_model::records::epoch_record::EpochRecord;
+use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::instance_state::InstanceState;
 use padrino_spec_model::records::key::Key;
 use padrino_spec_model::records::member::Member;
@@ -85,6 +86,7 @@ fn checkpoint_of_books_lists_each_in_canonical_order() {
                     id: 4,
                     keys: vec![],
                 }],
+                group_key: None,
                 certification: Certification::Certified(chain_backing(vec![2, 1])),
             },
             EpochRecord {
@@ -99,6 +101,7 @@ fn checkpoint_of_books_lists_each_in_canonical_order() {
                         keys: vec![key(1, &[0x01])],
                     },
                 ],
+                group_key: None,
                 certification: Certification::Founded,
             },
         ],
@@ -225,6 +228,7 @@ fn epoch_record_of_a_founded_epoch_is_its_epoch_members_and_founding() {
             id: 6,
             keys: vec![],
         }],
+        group_key: None,
         certification: Certification::Founded,
     };
 
@@ -236,5 +240,29 @@ fn epoch_record_of_a_founded_epoch_is_its_epoch_members_and_founding() {
         shown,
         json!({"epoch": "0", "members": [{"member": "6", "keys": []}],
                "certification": {"Founded": {}}})
+    );
+}
+
+#[test]
+fn epoch_record_of_an_epoch_with_a_group_key_shows_it() {
+    // Arrange
+    let record = EpochRecord {
+        epoch: 1,
+        members: vec![],
+        group_key: Some(GroupKey {
+            scheme: 1,
+            bytes: vec![0x9a],
+            threshold: 2,
+        }),
+        certification: Certification::Founded,
+    };
+
+    // Act
+    let shown = View::epoch_record(&record);
+
+    // Assert
+    assert_eq!(
+        shown["group_key"],
+        json!({"scheme": "1", "bytes": "9a", "threshold": "2"})
     );
 }

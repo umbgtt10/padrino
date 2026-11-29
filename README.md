@@ -185,19 +185,19 @@ let signed = |signer: u8, statement: &[u8]| Evidence::Individual {
 
 let mut padrino = Padrino::new(
     Origin::Fresh(Fresh { instance: InstanceId { node: 1, incarnation: 1 }, retention: None }),
-    Capabilities { singles: vec![Box::new(StandIn)], batches: vec![] },
+    Capabilities { singles: vec![Box::new(StandIn)], batches: vec![], aggregates: vec![], thresholds: vec![] },
     Box::new(NoOpObserver),
 );
 
 // Epoch 1 founded; epoch 2 certified by a member of epoch 1, over the set's statement.
-let _ = padrino.process(Command::FoundEpoch { epoch: 1, members: vec![member(1), member(2)] });
+let _ = padrino.process(Command::FoundEpoch { epoch: 1, members: vec![member(1), member(2)], group_key: None });
 let members = vec![member(2), member(3)];
 let warrant = Warrant {
     root: Root::Chain,
     rule: Rule::AnyMember,
-    evidence: signed(1, &Statement::epoch_set(2, &members)),
+    evidence: signed(1, &Statement::epoch_set(2, &members, None)),
 };
-let receipt = padrino.process(Command::CertifyEpoch { epoch: 2, members, warrant });
+let receipt = padrino.process(Command::CertifyEpoch { epoch: 2, members, group_key: None, warrant });
 assert_eq!(receipt.output, Output::EpochCertified);
 
 // A claim signed by a member of epoch 2 holds, and names its signers.

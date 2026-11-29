@@ -101,6 +101,9 @@ impl SpecWriter {
             Failure::NamedSignerAbsent { signer } => {
                 Self::named("NamedSignerAbsent", "signer", signer)
             }
+            Failure::NoGroupKey => Self::variant("NoGroupKey", json!({})),
+            Failure::AggregateInvalid => Self::variant("AggregateInvalid", json!({})),
+            Failure::ThresholdInvalid => Self::variant("ThresholdInvalid", json!({})),
         }
     }
 
@@ -161,6 +164,10 @@ impl SpecWriter {
                 "EquivocationsShown",
                 json!({"equivocations": equivocations.iter().map(Self::equivocation).collect::<Vec<Value>>()}),
             ),
+            Output::SharesCombined { signature } => Self::variant(
+                "SharesCombined",
+                json!({"signature": Self::bytes(signature)}),
+            ),
             Output::EvidenceFailed(failure) => {
                 Self::variant("EvidenceFailed", Self::failure(*failure))
             }
@@ -175,11 +182,19 @@ impl SpecWriter {
             Certification::Founded => Self::variant("Founded", json!({})),
             Certification::Certified(backing) => Self::variant("Certified", Self::backing(backing)),
         };
-        json!({
+        let mut written = json!({
             "epoch": Self::number(record.epoch),
             "members": Self::holders(&record.members, "member"),
             "certification": certification,
-        })
+        });
+        if let Some(key) = &record.group_key {
+            written["group_key"] = json!({
+                "scheme": Self::number(key.scheme),
+                "bytes": Self::bytes(&key.bytes),
+                "threshold": Self::number(key.threshold),
+            });
+        }
+        written
     }
 
     fn rejection(rejection: Rejection) -> Value {

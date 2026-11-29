@@ -55,11 +55,19 @@ impl View {
                 Encoding::variant("Certified", Self::backing(backing))
             }
         };
-        json!({
+        let mut shown = json!({
             "epoch": Encoding::number(record.epoch),
             "members": Encoding::holders(&record.members, "member"),
             "certification": certification,
-        })
+        });
+        if let Some(key) = &record.group_key {
+            shown["group_key"] = json!({
+                "scheme": Encoding::number(key.scheme),
+                "bytes": Encoding::bytes(&key.bytes),
+                "threshold": Encoding::number(key.threshold),
+            });
+        }
+        shown
     }
 
     fn admission(admission: &Admission) -> Value {

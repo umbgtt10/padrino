@@ -6,3 +6,5 @@ pub mod changes;
 pub mod effect_rows;
 pub mod evidence_rows;
 pub mod form_rows;
+pub mod shape_rows;
+pub mod signer_sets;

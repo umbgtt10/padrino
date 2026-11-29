@@ -4,6 +4,7 @@
 use padrino_spec_model::call::Call;
 use padrino_spec_model::records::certification::Certification;
 use padrino_spec_model::records::epoch_record::EpochRecord;
+use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::instance_state::InstanceState;
 use padrino_spec_model::records::key::Key;
 use padrino_spec_model::records::member::Member;
@@ -32,6 +33,7 @@ fn books() -> InstanceState {
                     bytes: vec![0x22],
                 }],
             }],
+            group_key: None,
             certification: Certification::Founded,
         }],
         admissions: vec![],
@@ -103,6 +105,19 @@ fn answer_of_claim_held_is_the_signers_behind_the_evidence_ascending() {
 
     // Assert
     assert_eq!(answer, Some(json!({"signers": ["2", "5"]})));
+}
+
+#[test]
+fn answer_of_claim_held_to_a_threshold_signature_names_no_signer() {
+    // Arrange
+    let command = json!({"VerifyClaim": {"epoch": "1", "claim": {"kind": "7", "digest": "abcd"}, "rule": {"AnyMember": {}},
+                                         "evidence": {"Threshold": {"signature": ""}}}});
+
+    // Act
+    let answer = EffectRows::answer("claim-held", &Call::from_value(&command), &books());
+
+    // Assert
+    assert_eq!(answer, Some(json!({"signers": []})));
 }
 
 #[test]
@@ -203,5 +218,31 @@ fn answer_of_equivocations_shown_lists_each_signer_behind_two_digests_of_the_kin
             {"signer": "1", "digests": ["aa", "bb"]},
             {"signer": "3", "digests": ["aa", "bb"]},
         ]}))
+    );
+}
+
+#[test]
+fn answer_of_shares_combined_is_the_threshold_signature_under_the_group_key() {
+    // Arrange
+    let state = InstanceState {
+        epochs: vec![EpochRecord {
+            group_key: Some(GroupKey {
+                scheme: 1,
+                bytes: vec![0x9a],
+                threshold: 2,
+            }),
+            ..books().epochs[0].clone()
+        }],
+        ..books()
+    };
+    let command = json!({"CombineShares": {"epoch": "1", "claim": {"kind": "7", "digest": "ab"}, "shares": []}});
+
+    // Act
+    let answer = EffectRows::answer("shares-combined", &Call::from_value(&command), &state);
+
+    // Assert
+    assert_eq!(
+        answer,
+        Some(json!({"signature": "9a70616472696e6f0100000000000000070000000000000001ab"}))
     );
 }

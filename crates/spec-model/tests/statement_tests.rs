@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::key::Key;
 use padrino_spec_model::records::member::Member;
 use padrino_spec_model::statement::Statement;
@@ -85,6 +86,32 @@ fn of_a_credential_writes_the_epoch_the_newcomer_and_its_keys_in_ascending_order
 }
 
 #[test]
+fn of_an_epoch_s_set_with_a_group_key_writes_it_after_the_members() {
+    // Arrange
+    let group = GroupKey {
+        scheme: 1,
+        bytes: vec![0x9a],
+        threshold: 2,
+    };
+    let subject = Subject::EpochSet {
+        epoch: 2,
+        members: &[],
+        group_key: Some(&group),
+    };
+
+    // Act
+    let statement = Statement::of(&subject);
+
+    // Assert
+    assert_eq!(
+        statement,
+        bytes(
+            "70616472696e6f0200000000000000020000000000000000000000000000000100000000000000019a0000000000000002"
+        )
+    );
+}
+
+#[test]
 fn of_an_epoch_s_set_writes_the_epoch_and_its_members_in_ascending_order_of_id() {
     // Arrange
     let members = [
@@ -102,6 +129,7 @@ fn of_an_epoch_s_set_writes_the_epoch_and_its_members_in_ascending_order_of_id()
     let statement = Statement::of(&Subject::EpochSet {
         epoch: 1,
         members: &members,
+        group_key: None,
     });
 
     // Assert

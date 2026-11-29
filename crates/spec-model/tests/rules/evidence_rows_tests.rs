@@ -5,6 +5,7 @@ use padrino_spec_model::call::Call;
 use padrino_spec_model::encoding::Encoding;
 use padrino_spec_model::records::certification::Certification;
 use padrino_spec_model::records::epoch_record::EpochRecord;
+use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::instance_state::InstanceState;
 use padrino_spec_model::records::key::Key;
 use padrino_spec_model::records::member::Member;
@@ -36,6 +37,7 @@ fn books(revoked: &[u64]) -> InstanceState {
                     bytes: vec![0x22],
                 }],
             }],
+            group_key: None,
             certification: Certification::Founded,
         }],
         admissions: vec![],
@@ -44,6 +46,13 @@ fn books(revoked: &[u64]) -> InstanceState {
         verified: Vec::new(),
         next_receipt: 1,
     }
+}
+
+fn claim_shaped(evidence: Value) -> Value {
+    json!({"VerifyClaim": {
+        "epoch": "1", "claim": {"kind": "7", "digest": "abcd"}, "rule": {"AnyMember": {}},
+        "evidence": evidence
+    }})
 }
 
 fn claim_signed(signatures: Value) -> Value {
@@ -122,61 +131,59 @@ fn answer_of_key_not_held_to_a_signature_in_a_scheme_its_signer_has_no_key_in() 
 }
 
 #[test]
-fn answer_of_named_signer_absent_is_the_signer_named_when_the_evidence_lacks_it() {
+fn answer_of_key_not_held_to_an_aggregate_s_signer_and_a_share_s() {
     // Arrange
-    let ruled = |rule: Value| {
-        json!({"VerifyClaim": {
-            "epoch": "1", "claim": {"kind": "7", "digest": "abcd"}, "rule": rule,
-            "evidence": {"Individual": {"signatures": [signature(1, 1, &[]), signature(2, 1, &[])]}},
-        }})
+    let state = InstanceState {
+        epochs: vec![EpochRecord {
+            group_key: Some(GroupKey {
+                scheme: 2,
+                bytes: vec![0x9a],
+                threshold: 1,
+            }),
+            ..books(&[]).epochs[0].clone()
+        }],
+        ..books(&[])
     };
-    let commands = [
-        ruled(json!({"Named": {"signer": "3"}})),
-        ruled(json!({"Named": {"signer": "2"}})),
-        ruled(json!({"AnyMember": {}})),
-    ];
+    let aggregate =
+        claim_shaped(json!({"Aggregate": {"scheme": "2", "signers": ["2"], "signature": ""}}));
+    let shares = json!({"CombineShares": {"epoch": "1", "claim": {"kind": "7", "digest": "abcd"}, "shares": [{"signer": "2", "bytes": ""}]}});
 
     // Act
-    let answers = commands.map(|command| {
+    let answers = [&aggregate, &shares].map(|command| {
         EvidenceRows::answer(
-            "named-signer-absent",
-            &Call::from_value(&command),
-            &books(&[]),
+            "key-not-held",
+            &Call::from_value(command),
+            &state,
             &INJECTED,
         )
     });
 
     // Assert
-    assert_eq!(answers, [Some(json!({"signer": "3"})), None, None]);
+    assert_eq!(
+        answers,
+        [Some(json!({"signer": "2"})), Some(json!({"signer": "2"}))]
+    );
 }
 
 #[test]
-fn answer_of_rule_not_met_is_the_number_behind_evidence_short_of_its_quorum() {
+fn answer_of_no_group_key_to_a_threshold_signature_or_shares_without_one() {
     // Arrange
-    let ruled = |rule: Value| {
-        json!({"VerifyClaim": {
-            "epoch": "1", "claim": {"kind": "7", "digest": "abcd"}, "rule": rule,
-            "evidence": {"Individual": {"signatures": [signature(1, 1, &[]), signature(2, 1, &[])]}},
-        }})
-    };
-    let commands = [
-        ruled(json!({"AtLeast": {"signers": "3"}})),
-        ruled(json!({"AtLeast": {"signers": "2"}})),
-        ruled(json!({"AnyMember": {}})),
-    ];
+    let threshold = claim_shaped(json!({"Threshold": {"signature": ""}}));
+    let shares = json!({"CombineShares": {"epoch": "1", "claim": {"kind": "7", "digest": "abcd"}, "shares": [{"signer": "2", "bytes": ""}]}});
+    let individual = claim_signed(json!([signature(2, 1, &[])]));
 
     // Act
-    let answers = commands.map(|command| {
+    let answers = [&threshold, &shares, &individual].map(|command| {
         EvidenceRows::answer(
-            "rule-not-met",
-            &Call::from_value(&command),
+            "no-group-key",
+            &Call::from_value(command),
             &books(&[]),
             &INJECTED,
         )
     });
 
     // Assert
-    assert_eq!(answers, [Some(json!({"signers": "2"})), None, None]);
+    assert_eq!(answers, [Some(json!({})), Some(json!({})), None]);
 }
 
 #[test]
@@ -206,6 +213,41 @@ fn answer_of_scheme_not_injected_is_the_lowest_scheme_not_injected() {
 }
 
 #[test]
+fn answer_of_scheme_not_injected_to_an_aggregate_and_to_a_group_key_s_scheme() {
+    // Arrange
+    let state = InstanceState {
+        epochs: vec![EpochRecord {
+            group_key: Some(GroupKey {
+                scheme: 4,
+                bytes: vec![0x9a],
+                threshold: 1,
+            }),
+            ..books(&[]).epochs[0].clone()
+        }],
+        ..books(&[])
+    };
+    let aggregate =
+        claim_shaped(json!({"Aggregate": {"scheme": "3", "signers": ["2"], "signature": ""}}));
+    let threshold = claim_shaped(json!({"Threshold": {"signature": ""}}));
+
+    // Act
+    let answers = [&aggregate, &threshold].map(|command| {
+        EvidenceRows::answer(
+            "scheme-not-injected",
+            &Call::from_value(command),
+            &state,
+            &INJECTED,
+        )
+    });
+
+    // Assert
+    assert_eq!(
+        answers,
+        [Some(json!({"scheme": "3"})), Some(json!({"scheme": "4"}))]
+    );
+}
+
+#[test]
 fn answer_of_signature_invalid_to_a_chain_certification_signs_the_epoch_set() {
     // Arrange
     let members = [Member {
@@ -215,10 +257,12 @@ fn answer_of_signature_invalid_to_a_chain_certification_signs_the_epoch_set() {
     let other_epoch = Statement::of(&Subject::EpochSet {
         epoch: 1,
         members: &members,
+        group_key: None,
     });
     let this_epoch = Statement::of(&Subject::EpochSet {
         epoch: 2,
         members: &members,
+        group_key: None,
     });
     let certification = |bytes: &[u8]| {
         json!({"CertifyEpoch": {
@@ -285,6 +329,42 @@ fn answer_of_signature_invalid_to_a_credential_under_the_authority_checks_the_au
 
     // Assert
     assert_eq!(answers, [Some(json!({"signer": "7"})), None]);
+}
+
+#[test]
+fn answer_of_signature_invalid_to_a_forged_share_and_a_genuine_one() {
+    // Arrange
+    let state = InstanceState {
+        epochs: vec![EpochRecord {
+            group_key: Some(GroupKey {
+                scheme: 1,
+                bytes: vec![0x9a],
+                threshold: 1,
+            }),
+            ..books(&[]).epochs[0].clone()
+        }],
+        ..books(&[])
+    };
+    let statement = Statement::of(&Subject::Claim {
+        kind: 7,
+        digest: &[0xab, 0xcd],
+        slot: None,
+    });
+    let share = |bytes: &[u8]| json!({"CombineShares": {"epoch": "1", "claim": {"kind": "7", "digest": "abcd"}, "shares": [{"signer": "2", "bytes": Encoding::bytes(bytes)}]}});
+    let commands = [share(&[]), share(&toy(&[0x22], &statement))];
+
+    // Act
+    let answers = commands.map(|command| {
+        EvidenceRows::answer(
+            "signature-invalid",
+            &Call::from_value(&command),
+            &state,
+            &INJECTED,
+        )
+    });
+
+    // Assert
+    assert_eq!(answers, [Some(json!({"signer": "2"})), None]);
 }
 
 #[test]
@@ -394,4 +474,22 @@ fn answer_of_unknown_signer_to_a_chain_certification_checks_the_epoch_before_it(
 
     // Assert
     assert_eq!(answer, Some(json!({"signer": "7"})));
+}
+
+#[test]
+fn answer_of_unknown_signer_to_an_aggregate_naming_a_stranger() {
+    // Arrange
+    let command =
+        claim_shaped(json!({"Aggregate": {"scheme": "1", "signers": ["2", "9"], "signature": ""}}));
+
+    // Act
+    let answer = EvidenceRows::answer(
+        "unknown-signer",
+        &Call::from_value(&command),
+        &books(&[]),
+        &INJECTED,
+    );
+
+    // Assert
+    assert_eq!(answer, Some(json!({"signer": "9"})));
 }

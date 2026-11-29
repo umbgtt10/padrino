@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+use crate::support::toy_groups::ToyGroups;
 use crate::support::toy_signature::ToySignature;
 use crate::support::toy_singles::ToySingles;
 use padrino::failure::Failure;
@@ -17,6 +18,7 @@ use padrino::registry::clerk::Clerk;
 use padrino::registry::credential_answer::CredentialAnswer;
 use padrino::registry::epoch_record::EpochRecord;
 use padrino::registry::equivocation::Equivocation;
+use padrino::registry::group_key::GroupKey;
 use padrino::registry::verified_book::VerifiedBook;
 use padrino::registry::verified_claim::VerifiedClaim;
 use padrino::rejection::Rejection;
@@ -26,6 +28,7 @@ use padrino::warrants::claim::Claim;
 use padrino::warrants::evidence::Evidence;
 use padrino::warrants::root::Root;
 use padrino::warrants::rule::Rule;
+use padrino::warrants::share::Share;
 use padrino::warrants::signature::Signature;
 use padrino::warrants::warrant::Warrant;
 use std::cell::Cell;
@@ -50,6 +53,8 @@ fn clerk() -> Clerk {
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
             batches: vec![],
+            aggregates: vec![],
+            thresholds: vec![],
         },
     )
 }
@@ -69,7 +74,7 @@ fn forged(signer: u64) -> Signature {
 // A clerk whose books hold epoch 1, founded with members 2 and 3.
 fn founded() -> Clerk {
     let mut clerk = clerk();
-    clerk.found(1, &[holder(2), holder(3)]);
+    clerk.found(1, &[holder(2), holder(3)], None);
     clerk
 }
 
@@ -82,6 +87,30 @@ fn genuine(signer: u64, statement: &[u8]) -> Signature {
 }
 
 // A holder with one key, in scheme 1, its bytes its id repeated.
+fn group() -> GroupKey {
+    GroupKey {
+        scheme: 1,
+        bytes: vec![0x9a],
+        threshold: 2,
+    }
+}
+
+// A clerk with the toy scheme for every shape in scheme 1, its books holding
+// epoch 1, founded with members 2 and 3 and the group key.
+fn grouped() -> Clerk {
+    let mut clerk = Clerk::new(
+        Books::new(INSTANCE, None),
+        Capabilities {
+            singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
+            batches: vec![],
+            aggregates: vec![Box::new(ToyGroups::new(1))],
+            thresholds: vec![Box::new(ToyGroups::new(1))],
+        },
+    );
+    let _ = clerk.found(1, &[holder(2), holder(3)], Some(&group()));
+    clerk
+}
+
 fn holder(id: u64) -> Member {
     Member {
         id,
@@ -101,9 +130,11 @@ fn keeping(retention: u64, asked: &Rc<Cell<usize>>) -> Clerk {
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::clone(asked)))],
             batches: vec![],
+            aggregates: vec![],
+            thresholds: vec![],
         },
     );
-    let _ = clerk.found(1, &[holder(2), holder(3)]);
+    let _ = clerk.found(1, &[holder(2), holder(3)], None);
     clerk
 }
 
@@ -125,7 +156,7 @@ fn certify_answers_its_form_before_the_books() {
     let mut clerk = founded();
 
     // Act
-    let output = clerk.certify(5, &[], &warrant(Root::Chain, vec![forged(2)]));
+    let output = clerk.certify(5, &[], None, &warrant(Root::Chain, vec![forged(2)]));
 
     // Assert
     assert_eq!(output, Output::CommandRejected(Rejection::NoMembers));
@@ -137,7 +168,12 @@ fn certify_answers_the_books_before_the_evidence() {
     let mut clerk = founded();
 
     // Act
-    let output = clerk.certify(5, &[holder(4)], &warrant(Root::Chain, vec![forged(9)]));
+    let output = clerk.certify(
+        5,
+        &[holder(4)],
+        None,
+        &warrant(Root::Chain, vec![forged(9)]),
+    );
 
     // Assert
     assert_eq!(
@@ -147,15 +183,26 @@ fn certify_answers_the_books_before_the_evidence() {
 }
 
 #[test]
-fn certify_holds_an_epoch_its_evidence_warrants_with_its_backing() {
+fn certify_by_a_threshold_signature_holds_the_epoch_and_its_group_key_backed_by_no_signer() {
     // Arrange
-    let mut clerk = founded();
+    let mut clerk = grouped();
     let members = [holder(4)];
-    let statement = Statement::epoch_set(2, &members);
-    let signatures = vec![genuine(3, &statement), genuine(2, &statement)];
+    let next = GroupKey {
+        scheme: 1,
+        bytes: vec![0x9b],
+        threshold: 1,
+    };
+    let statement = Statement::epoch_set(2, &members, Some(&next));
+    let warrant = Warrant {
+        root: Root::Chain,
+        rule: Rule::AnyMember,
+        evidence: Evidence::Threshold {
+            signature: ToySignature::of(&group().bytes, &statement),
+        },
+    };
 
     // Act
-    let output = clerk.certify(2, &members, &warrant(Root::Chain, signatures));
+    let output = clerk.certify(2, &members, Some(&next), &warrant);
 
     // Assert
     assert_eq!(output, Output::EpochCertified);
@@ -165,6 +212,37 @@ fn certify_holds_an_epoch_its_evidence_warrants_with_its_backing() {
             record: EpochRecord {
                 epoch: 2,
                 members: vec![holder(4)],
+                group_key: Some(next),
+                certification: Certification::Certified(Backing {
+                    root: Root::Chain,
+                    rule: Rule::AnyMember,
+                    signers: vec![],
+                }),
+            }
+        }
+    );
+}
+
+#[test]
+fn certify_holds_an_epoch_its_evidence_warrants_with_its_backing() {
+    // Arrange
+    let mut clerk = founded();
+    let members = [holder(4)];
+    let statement = Statement::epoch_set(2, &members, None);
+    let signatures = vec![genuine(3, &statement), genuine(2, &statement)];
+
+    // Act
+    let output = clerk.certify(2, &members, None, &warrant(Root::Chain, signatures));
+
+    // Assert
+    assert_eq!(output, Output::EpochCertified);
+    assert_eq!(
+        clerk.show_epoch(2),
+        Output::EpochShown {
+            record: EpochRecord {
+                epoch: 2,
+                members: vec![holder(4)],
+                group_key: None,
                 certification: Certification::Certified(Backing {
                     root: Root::Chain,
                     rule: Rule::AnyMember,
@@ -180,7 +258,7 @@ fn certify_holds_an_epoch_its_quorum_warrants_and_nothing_one_short() {
     // Arrange
     let (mut warranted, mut short) = (founded(), founded());
     let members = [holder(4)];
-    let statement = Statement::epoch_set(2, &members);
+    let statement = Statement::epoch_set(2, &members, None);
     let quorum = |signers: u64| Warrant {
         root: Root::Chain,
         rule: Rule::AtLeast { signers },
@@ -189,8 +267,8 @@ fn certify_holds_an_epoch_its_quorum_warrants_and_nothing_one_short() {
 
     // Act
     let outputs = [
-        warranted.certify(2, &members, &quorum(2)),
-        short.certify(2, &members, &quorum(3)),
+        warranted.certify(2, &members, None, &quorum(2)),
+        short.certify(2, &members, None, &quorum(3)),
     ];
 
     // Assert
@@ -213,7 +291,12 @@ fn certify_holds_nothing_when_the_evidence_fails() {
     let mut clerk = founded();
 
     // Act
-    let output = clerk.certify(2, &[holder(4)], &warrant(Root::Chain, vec![forged(2)]));
+    let output = clerk.certify(
+        2,
+        &[holder(4)],
+        None,
+        &warrant(Root::Chain, vec![forged(2)]),
+    );
 
     // Assert
     assert_eq!(
@@ -223,6 +306,55 @@ fn certify_holds_nothing_when_the_evidence_fails() {
     assert_eq!(
         clerk.show_epoch(2),
         Output::CommandRejected(Rejection::EpochNotHeld)
+    );
+}
+
+#[test]
+fn combine_answers_its_form_and_books_before_the_shares() {
+    // Arrange
+    let clerk = grouped();
+    let share = |signer: u64| Share {
+        signer,
+        bytes: vec![],
+    };
+
+    // Act
+    let outputs = [
+        clerk.combine(1, &claim(), &[]),
+        clerk.combine(1, &claim(), &[share(2), share(2)]),
+        clerk.combine(9, &claim(), &[share(2)]),
+    ];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::CommandRejected(Rejection::NoSignatures),
+            Output::CommandRejected(Rejection::RepeatedSigner { signer: 2 }),
+            Output::CommandRejected(Rejection::EpochNotHeld),
+        ]
+    );
+}
+
+#[test]
+fn combine_of_enough_genuine_shares_answers_the_signature_they_combine_to() {
+    // Arrange
+    let clerk = grouped();
+    let statement = Statement::claim(&claim());
+    let shares = [3, 2].map(|signer| Share {
+        signer,
+        bytes: ToySignature::of(&key_bytes(signer), &statement),
+    });
+
+    // Act
+    let output = clerk.combine(1, &claim(), &shares);
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::SharesCombined {
+            signature: ToySignature::of(&group().bytes, &statement)
+        }
     );
 }
 
@@ -244,7 +376,7 @@ fn found_answers_its_form_before_the_books() {
     let mut clerk = founded();
 
     // Act
-    let output = clerk.found(1, &[holder(4), holder(4)]);
+    let output = clerk.found(1, &[holder(4), holder(4)], None);
 
     // Assert
     assert_eq!(
@@ -259,7 +391,10 @@ fn found_holds_the_epoch_founded_once() {
     let mut clerk = clerk();
 
     // Act
-    let outputs = [clerk.found(1, &[holder(2)]), clerk.found(2, &[holder(2)])];
+    let outputs = [
+        clerk.found(1, &[holder(2)], None),
+        clerk.found(2, &[holder(2)], None),
+    ];
 
     // Assert
     assert_eq!(
@@ -275,10 +410,23 @@ fn found_holds_the_epoch_founded_once() {
             record: EpochRecord {
                 epoch: 1,
                 members: vec![holder(2)],
+                group_key: None,
                 certification: Certification::Founded,
             }
         }
     );
+}
+
+#[test]
+fn found_with_a_group_key_holds_it() {
+    // Arrange & Act
+    let clerk = grouped();
+
+    // Assert
+    let Output::EpochShown { record } = clerk.show_epoch(1) else {
+        panic!("the epoch shown");
+    };
+    assert_eq!(record.group_key, Some(group()));
 }
 
 #[test]
@@ -347,6 +495,31 @@ fn present_records_a_credential_whose_evidence_fails_as_refused() {
             answer: CredentialAnswer::Refused(Failure::UnknownSigner { signer: 5 }),
         }]
     );
+}
+
+#[test]
+fn present_records_an_aggregate_s_credential_backed_by_the_signers_it_names() {
+    // Arrange
+    let mut clerk = grouped();
+    let aggregate = Warrant {
+        root: Root::Chain,
+        rule: Rule::AnyMember,
+        evidence: Evidence::Aggregate {
+            scheme: 1,
+            signers: vec![3, 2],
+            signature: vec![0x00],
+        },
+    };
+
+    // Act
+    let output = clerk.present(4, &[], 1, &aggregate);
+
+    // Assert
+    assert_eq!(output, Output::EvidenceFailed(Failure::AggregateInvalid));
+    let Output::BooksShown { checkpoint } = clerk.show_books() else {
+        panic!("the books shown");
+    };
+    assert_eq!(checkpoint.admissions[0].backing.signers, [2, 3]);
 }
 
 #[test]

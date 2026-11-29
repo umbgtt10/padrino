@@ -85,6 +85,7 @@ impl ClusterSimulation {
             .process(Command::CertifyEpoch {
                 epoch: link.epoch,
                 members: link.members.clone(),
+                group_key: None,
                 warrant: link.warrant.clone(),
             })
             .output;

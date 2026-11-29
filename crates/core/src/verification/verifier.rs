@@ -4,6 +4,9 @@
 use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
+use crate::registry::group_key::GroupKey;
+use crate::traits::aggregate_signatures::AggregateSignatures;
+use crate::traits::threshold_signatures::ThresholdSignatures;
 use crate::verification::capabilities::Capabilities;
 use crate::verification::keyed_signature::KeyedSignature;
 use crate::verification::signature_check::SignatureCheck;
@@ -21,6 +24,16 @@ impl<'a> Verifier<'a> {
     #[must_use]
     pub fn new(capabilities: &'a Capabilities) -> Self {
         Self { capabilities }
+    }
+
+    // The first aggregate capability injected for the scheme.
+    #[must_use]
+    pub fn aggregate(&self, scheme: u64) -> Option<&'a dyn AggregateSignatures> {
+        self.capabilities
+            .aggregates
+            .iter()
+            .find(|aggregates| aggregates.scheme() == scheme)
+            .map(AsRef::as_ref)
     }
 
     // The lowest signer whose signature does not verify over the statement.
@@ -59,6 +72,16 @@ impl<'a> Verifier<'a> {
                 .batches
                 .iter()
                 .any(|batches| batches.scheme() == scheme)
+    }
+
+    // The first threshold capability injected for the group key's scheme.
+    #[must_use]
+    pub fn threshold(&self, group_key: &GroupKey) -> Option<&'a dyn ThresholdSignatures> {
+        self.capabilities
+            .thresholds
+            .iter()
+            .find(|thresholds| thresholds.scheme() == group_key.scheme)
+            .map(AsRef::as_ref)
     }
 
     fn verdicts(&self, scheme: u64, statement: &[u8], signatures: &[&KeyedSignature]) -> Vec<bool> {

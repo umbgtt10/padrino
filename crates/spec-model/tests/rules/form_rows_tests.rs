@@ -58,6 +58,24 @@ fn answer_of_no_members_to_a_command_without_members_carries_nothing() {
 }
 
 #[test]
+fn answer_of_no_signatures_to_an_aggregate_of_no_signers_and_never_to_a_threshold_signature() {
+    // Arrange
+    let shaped = |evidence: Value| json!({"VerifyClaim": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "rule": {"AnyMember": {}}, "evidence": evidence}});
+    let commands = [
+        shaped(json!({"Aggregate": {"scheme": "1", "signers": [], "signature": ""}})),
+        shaped(json!({"Threshold": {"signature": ""}})),
+        json!({"CombineShares": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "shares": []}}),
+    ];
+
+    // Act
+    let answers =
+        commands.map(|command| FormRows::answer("no-signatures", &Call::from_value(&command)));
+
+    // Assert
+    assert_eq!(answers, [Some(json!({})), None, Some(json!({}))]);
+}
+
+#[test]
 fn answer_of_no_signatures_to_evidence_without_signatures_carries_nothing_and_with_one_is_none() {
     // Arrange
     let none = verification(&[]);
@@ -112,6 +130,19 @@ fn answer_of_repeated_scheme_is_the_lowest_scheme_one_holder_names_more_than_onc
 
     // Assert
     assert_eq!(applies, [Some(json!({"scheme": "1"})), None]);
+}
+
+#[test]
+fn answer_of_repeated_signer_to_an_aggregate_naming_a_signer_twice() {
+    // Arrange
+    let command = json!({"VerifyClaim": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "rule": {"AnyMember": {}},
+                                         "evidence": {"Aggregate": {"scheme": "1", "signers": ["3", "3"], "signature": ""}}}});
+
+    // Act
+    let answer = FormRows::answer("repeated-signer", &Call::from_value(&command));
+
+    // Assert
+    assert_eq!(answer, Some(json!({"signer": "3"})));
 }
 
 #[test]
