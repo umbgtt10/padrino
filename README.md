@@ -84,8 +84,8 @@ Twelve commands, one entry point, `process(command) -> receipt`:
 | Command | Answered with | Meaning |
 |---|---|---|
 | `TrustAuthority { authority, keys }` | `AuthorityTrusted` | Trust an operator's root, from here on |
-| `FoundEpoch { epoch, members }` | `EpochFounded` | The first epoch of a chain |
-| `CertifyEpoch { epoch, members, warrant }` | `EpochCertified`, or `EvidenceFailed(failure)` | The next epoch, warranted by the authorities or by the epoch before |
+| `FoundEpoch { epoch, members, group_key }` | `EpochFounded` | The first epoch of a chain, with its group key if any |
+| `CertifyEpoch { epoch, members, group_key, warrant }` | `EpochCertified`, or `EvidenceFailed(failure)` | The next epoch, warranted by the authorities or by the epoch before |
 | `PresentCredential { newcomer, keys, epoch, warrant }` | `NewcomerAdmitted`, or `EvidenceFailed(failure)` -- either recorded | A newcomer's credential, checked and answered |
 | `RevokeMember { member }` | `MemberRevoked` | No longer trusted, in any epoch |
 | `VerifyClaim { epoch, claim, rule, evidence }` | `ClaimHeld { signers }`, or `EvidenceFailed(failure)` | Whether a claim holds against the epoch's members |

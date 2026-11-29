@@ -40,7 +40,8 @@ fresh instance that is shown the founding and every certification in order holds
 - A revocation does not edit an epoch's record; it is a book of its own, read beside it
   ([P1-ADR-ARevocationIsTheProtocolsWord](P1-ADR-ARevocationIsTheProtocolsWord.md)).
 - At the top of u64 no epoch follows: a certification there is refused as not the next epoch, naming the latest.
-- A group's key for an epoch arrives in 0.4.0 as an optional member of its record.
+- From 0.4.0 an epoch's record may hold a group key, bound into its set's statement; from 0.5.0 a transcript may
+  supply it.
 
 ## Enforcement
 

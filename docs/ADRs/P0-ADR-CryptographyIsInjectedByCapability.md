@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Priority:** P0 (axiom)
-- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice (the owner's word).
+- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice
+  (the owner's word).
 
 ## Context
 
@@ -17,8 +18,9 @@ cannot be: whether a signature verifies is behaviour.
 padrino names no scheme. Cryptography reaches it through capability traits, each a trait of its own, injected
 through the one constructor:
 - in 0.2.0, **single signatures** (`SingleSignatures`) and **batches** of them (`SignatureBatches`);
-- later, aggregates, threshold verification with shares checked and combined, key-generation transcripts and
-  digests, each when its release needs it.
+- from 0.4.0, **aggregates** (`AggregateSignatures`) and **threshold signatures** (`ThresholdSignatures`), shares
+  checked and combined;
+- from 0.5.0, **key generations** (`KeyGenerations`) and **decryption shares** (`DecryptionShares`).
 
 A key and a signature are opaque bytes tagged with a **scheme**, a number padrino never interprets. An adapter says
 which scheme it verifies; the deployment chooses the number. Evidence in a scheme no injected capability verifies is
@@ -31,7 +33,7 @@ answers for, so two deployments may number the same scheme differently, and padr
 scheme a number is.
 
 **A capability per trait lets a deployment inject only what it affords.** A microcontroller injects single
-signatures; a server adds batches; a HotStuff deployment adds aggregates later. Nothing a deployment did not inject
+signatures; a server adds batches; a HotStuff deployment adds aggregates. Nothing a deployment did not inject
 is reachable.
 
 **Verifying is synchronous.** Each capability answers in the call, so verifying and recording stay one step

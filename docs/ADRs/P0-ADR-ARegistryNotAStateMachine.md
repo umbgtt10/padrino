@@ -15,7 +15,9 @@ padrino is a registry. Its state is:
 - the authorities it trusts;
 - the epochs, each with its set and how it was established;
 - the admissions, each credential presented and its answer;
-- the members revoked.
+- the members revoked;
+- the verified claims, given a retention;
+- the group keys transcripts hold for the next epoch.
 
 It has no stage. Every output is a function of the command, the records the command reads, and what the injected
 capabilities answer.
@@ -36,8 +38,8 @@ specification, and a stage label would do no work in it.
 ## Consequences
 
 Tested by invariants and a decision table, not by transition coverage
-([P2-ADR-TestingLadder](P2-ADR-TestingLadder.md)). A command naming one epoch reads that epoch, the authorities and
-the revocations, and nothing else.
+([P2-ADR-TestingLadder](P2-ADR-TestingLadder.md)). A command naming one epoch reads that epoch, the authorities, the
+revocations, the transcripts and the verified claims, and nothing else.
 
 ## Enforcement
 

@@ -16,12 +16,17 @@ Evidence holds only if every signature in it is genuine; otherwise it fails, and
 in a fixed order, the lowest signer or scheme at fault:
 1. `UnknownSigner`: a signer not in the set the warrant names;
 2. `SignerRevoked`: a signer revoked, where the set is an epoch's;
-3. `SchemeNotInjected`: a signature in a scheme no capability verifies;
-4. `KeyNotHeld`: a signer holding no key in its signature's scheme;
-5. `SignatureInvalid`: a signature that does not verify over the statement.
+3. `NoGroupKey`: a threshold signature, or shares, with no group key to be under;
+4. `SchemeNotInjected`: a signature in a scheme not injected for its shape;
+5. `KeyNotHeld`: a signer holding no key in its signature's scheme;
+6. `SignatureInvalid`: a signature that does not verify over the statement;
+7. `AggregateInvalid`: an aggregate that does not verify under its signers' keys;
+8. then the rule: `RuleNotMet` and `NamedSignerAbsent` (0.3.0);
+9. `ThresholdInvalid`: a threshold signature that does not verify, asked after the rule, as the group key says what
+   the signature can show.
 
 Evidence with no signature, or naming a signer twice, is not evidence at all: the command is refused for its form.
-Once every signature is genuine, the rule decides; under `AnyMember`, the only rule of 0.2.0, it then holds, and the
+Once every signature is genuine, the rule decides; under `AnyMember` it then holds, and the
 answer names every signer, in ascending order.
 
 ## Forcing constraints / Evidence
@@ -43,8 +48,8 @@ rule. If a protocol asks, it arrives as a rule of its own, never a change to thi
 
 ## Consequences
 
-`RuleNotMet` -- too few signers -- cannot arise under `AnyMember` with non-empty evidence. It arrives with 0.3.0's
-`AtLeast` and `Named` rules, a row their own addition creates.
+`RuleNotMet` -- too few signers -- cannot arise under `AnyMember` with non-empty evidence. `RuleNotMet` and
+`NamedSignerAbsent` arrived with 0.3.0's `AtLeast` and `Named`, rows their own addition created.
 
 ## Enforcement
 

@@ -7,7 +7,7 @@
 ## Context
 
 The specification covers four targets from the start and the code grows as each needs it
-([`../DESIGN.md`](../DESIGN.md)): 0.2.0 checks individual signatures by one rule; later releases add three shapes of
+([`../DESIGN.md`](../DESIGN.md)): 0.2.0 checks individual signatures by one rule; later releases add two shapes of
 evidence, two rules, a group key, a verified-claims book and capabilities. If 0.2.0's shapes had to change for them,
 every log and vector of 0.2.0 would be lost.
 
@@ -30,17 +30,18 @@ Five guards keep the door open:
 |---|---|---|
 | 0.3.0, IBFT | rules `AtLeast { signers }` and `Named { signer }`, their failures; a claim's optional slot; a verified-claims book with an optional retention; an equivocation query | new values of `Rule`, an optional claim member, an optional checkpoint member, a command |
 | 0.4.0, HotStuff | evidence `Aggregate` and `Threshold`, shares checked and combined; an epoch's optional group key; capabilities for each | new values of `Evidence`, an optional set member, commands |
-| 0.5.0 and on, HoneyBadger BFT | coin shares, key-generation transcripts, decryption shares | new values, commands and capabilities |
+| 0.5.0, HoneyBadger BFT | key-generation transcripts, a group key held for the next epoch; decryption shares checked; the common coin as a threshold signature over a claim | commands, new rejections, failures and outputs, an optional checkpoint member, capabilities |
 
 None changes an answer 0.2.0 gives.
 
 ## Rejected alternatives
 
-**Building any of them now.** Rejected: nothing asks for them yet.
+**Building them all in 0.2.0.** Rejected: nothing asked for them yet; each came with the release whose protocol asks.
 
 ## Consequences
 
-The specification lists them in a "not yet" section, so a reader knows they are expected.
+Each arrived as an addition; every vector of 0.2.0 passes unchanged under 0.5.0. What no release has built yet, the
+specification lists in its "not yet" section.
 
 ## Enforcement
 

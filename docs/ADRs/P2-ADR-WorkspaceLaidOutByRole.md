@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Priority:** P2 (structural)
-- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice (the owner's word).
+- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice
+  (the owner's word).
 
 ## Context
 
@@ -30,13 +31,14 @@ scans it alone.
 
 ## Rejected alternatives
 
-**An adapter in the workspace**, an Ed25519 crate of its own or a feature of the crate. Rejected: which cryptography
-a deployment injects, and the crates and licences it comes with, are its implementer's choice, not padrino's; a feature
-would also be a scheme wired in ([P0-ADR-CryptographyIsInjectedByCapability](P0-ADR-CryptographyIsInjectedByCapability.md)).
+**An adapter in the workspace**, an Ed25519 crate of its own or a feature of the crate. Rejected: which cryptography a
+deployment injects, and the crates and licences it comes with, are its implementer's choice, not padrino's; a feature
+would also be a scheme wired in
+([P0-ADR-CryptographyIsInjectedByCapability](P0-ADR-CryptographyIsInjectedByCapability.md)).
 
 ## Consequences
 
-Packages reach the specification and the README two directories up. Only `padrino` is published in 0.2.0.
+Packages reach the specification and the README two directories up. Only `padrino` is published.
 
 ## Enforcement
 

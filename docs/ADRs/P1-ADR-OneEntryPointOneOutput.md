@@ -15,8 +15,9 @@ padrino has one entry point, `process(command)`, which takes `&mut self` and ret
 command -- a query, a refused command and evidence that failed included -- on a numbered receipt, and never panics.
 
 Three kinds of output:
-- **what happened:** `AuthorityTrusted`, `EpochFounded`, `EpochCertified`, `NewcomerAdmitted`, `MemberRevoked`,
-  `ClaimHeld { signers }`, and the queries' answers;
+- **what happened:** `AuthorityTrusted`, `EpochFounded`, `EpochCertified`, `TranscriptRecorded { group_key }`,
+  `NewcomerAdmitted`, `MemberRevoked`, `ClaimHeld { signers }`, `SharesCombined { signature }`,
+  `DecryptionSharesChecked { signers }`, and the queries' answers;
 - **`EvidenceFailed(failure)`:** the command was well formed and askable, and its evidence does not make it hold --
   the failure says why;
 - **`CommandRejected(rejection)`:** the command could not be asked: its form is wrong, or it contradicts the books.
@@ -45,13 +46,13 @@ names its signers, in ascending order, because they are what the protocol builds
 
 **The matrix is checked in a fixed order:**
 1. the command's form;
-2. the books: the epochs, the authorities, the revocations;
+2. the books: the epochs, the transcripts, the authorities, the revocations;
 3. the evidence, signature by signature;
 4. the effect.
 
 The first row that applies is the output.
 
-**Queries are commands:** `ShowEpoch` and `ShowBooks`, numbered and logged like the rest.
+**Queries are commands:** `ShowEpoch`, `ShowEquivocations` and `ShowBooks`, numbered and logged like the rest.
 
 ## Enforcement
 

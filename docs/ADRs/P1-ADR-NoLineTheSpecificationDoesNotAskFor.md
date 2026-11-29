@@ -17,7 +17,7 @@ under every tier together, and under the conformance vectors alone.
 ## Forcing constraints / Evidence
 
 **The vectors alone are the stronger measure.** A line they never reach is behaviour the specification does not
-state. The conformance tier runs every vector with single signatures alone and again with batches, so both ways of
+state. The conformance tier runs every vector with every shape without batches and again with batches, so both ways of
 checking are lines the vectors reach.
 
 ## Rejected alternatives

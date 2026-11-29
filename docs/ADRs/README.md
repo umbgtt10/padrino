@@ -40,7 +40,7 @@ Two ADRs settle, for release 0.2.0, items the design left proposed or open, and 
 | [P1-ADR-ARevocationIsTheProtocolsWord](P1-ADR-ARevocationIsTheProtocolsWord.md) | Accepted, for review | In 0.2.0 a revocation is the protocol's word, permanent and in every epoch; a warrant later, optional. |
 | [P1-ADR-MembersAreNumbers](P1-ADR-MembersAreNumbers.md) | Accepted, for review | Member and authority ids are u64 in 0.2.0: a statement must write them, which a value marker cannot. |
 | [P1-ADR-ConformanceOnAToyScheme](P1-ADR-ConformanceOnAToyScheme.md) | Accepted | The vectors run on a toy scheme any implementation can write; a real adapter, and its known-answer tests, are its implementer's. |
-| [P1-ADR-TheEvidenceShapesAreLeftOpen](P1-ADR-TheEvidenceShapesAreLeftOpen.md) | Accepted | Aggregates, thresholds, shares, rules and a group key later; five guards keep every 0.2.0 answer and vector valid. |
+| [P1-ADR-TheEvidenceShapesAreLeftOpen](P1-ADR-TheEvidenceShapesAreLeftOpen.md) | Accepted | Aggregates, thresholds, shares, rules and a group key, added in 0.3.0 to 0.5.0; five guards keep every 0.2.0 answer and vector valid. |
 | [P2-ADR-TestingLadder](P2-ADR-TestingLadder.md) | Accepted | Seven tiers -- unit, conformance, exhaustive matrix, property, cluster simulation, replay, memory. |
 | [P2-ADR-WorkspaceLaidOutByRole](P2-ADR-WorkspaceLaidOutByRole.md) | Accepted | `spec/`, `crates/`, `validation/`, `xtask/`, as the siblings. |
 

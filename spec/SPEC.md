@@ -2,8 +2,9 @@
 
 **Version 0.5.0.** The four parts of this specification are versioned together: this prose, the data model in
 [`schema.json`](schema.json), the decision table in [`matrix.json`](matrix.json) and the conformance vectors in
-[`vectors/`](vectors/). It is normative; the `padrino` crate is one implementation of it, and where the two disagree
-the specification is right ([`P0-ADR-SpecificationIsNormativeCrateIsReference`](../docs/ADRs/P0-ADR-SpecificationIsNormativeCrateIsReference.md)).
+[`vectors/`](vectors/). It is normative; the `padrino` crate is one implementation of it, and where the two disagree the
+specification is right
+([`P0-ADR-SpecificationIsNormativeCrateIsReference`](../docs/ADRs/P0-ADR-SpecificationIsNormativeCrateIsReference.md)).
 
 **What 0.2.0 covers:** an instance, created fresh with the capabilities it is injected with and the observer it
 reports every call to; the authorities it trusts; epochs from either root, founded and certified; admission, a
@@ -37,8 +38,8 @@ key's bytes, a signature's bytes, a claim's digest. Byte strings are compared by
 **Every value of an enumeration is an object with exactly one member**, named for the value: `{"ShowBooks": {}}`,
 `{"CommandRejected": {"RepeatedMember": {"member": "3"}}}`. A value that carries nothing carries the empty object.
 
-**Names are the vocabulary's** ([`DESIGN.md`](../docs/DESIGN.md), settled for release 0.2.0). Commands are imperative
-and outputs past participle.
+**Names are the vocabulary's** ([`DESIGN.md`](../docs/DESIGN.md), settled for release 0.2.0 and extended by each release
+since). Commands are imperative and outputs past participle.
 
 **Canonical order.** Wherever an answer or a statement lists them:
 - members, authorities, signers and revoked members come in ascending order of their ids;
@@ -57,10 +58,10 @@ every vector released here passes unchanged there
 
 ## 2. An instance
 
-**An instance is created fresh**, with an instance id, optionally a retention -- the most verified claims it keeps
-(§5) -- the capabilities it is injected with (§4), and an observer (§3). The instance id is a node and an incarnation; it tells one instance's receipts from another's. The caller
-guarantees that an incarnation never repeats for its node: a node that restarts is a new instance
-([`P1-ADR-TheLogIsTheRecord`](../docs/ADRs/P1-ADR-TheLogIsTheRecord.md)).
+**An instance is created fresh**, with an instance id, optionally a retention -- the most verified claims it keeps (§5)
+-- the capabilities it is injected with (§4), and an observer (§3). The instance id is a node and an incarnation; it
+tells one instance's receipts from another's. The caller guarantees that an incarnation never repeats for its node: a
+node that restarts is a new instance ([`P1-ADR-TheLogIsTheRecord`](../docs/ADRs/P1-ADR-TheLogIsTheRecord.md)).
 
 **A fresh instance** trusts no authority, holds no epoch, has recorded no admission, revoked no member and kept no
 verified claim, and its first receipt is number 1.
@@ -93,7 +94,8 @@ the receipt number, except that a credential's failure is recorded as its answer
 
 ## 4. Cryptography, injected
 
-padrino verifies and never signs ([`P0-ADR-PadrinoVerifiesNeverSigns`](../docs/ADRs/P0-ADR-PadrinoVerifiesNeverSigns.md)).
+padrino verifies and never signs
+([`P0-ADR-PadrinoVerifiesNeverSigns`](../docs/ADRs/P0-ADR-PadrinoVerifiesNeverSigns.md)).
 
 **A scheme is a u64** tagging a key or a signature with the scheme it is in. padrino never interprets it: the
 deployment chooses which number stands for which scheme. **A key** is a scheme and bytes, a public key; **a
@@ -115,7 +117,8 @@ signature** is a scheme and bytes.
 
 **A scheme is injected for a shape of evidence** when a capability it needs is injected for it: an individual
 signature's, single signatures or batches; an aggregate's, aggregates; a threshold signature's or a share's, threshold
-signatures; a transcript's, key generations; a decryption share's, decryption shares. Evidence in a scheme not injected for its shape fails (§7). padrino checks the signatures of one scheme in a piece of evidence as one batch when batches
+signatures; a transcript's, key generations; a decryption share's, decryption shares. Evidence in a scheme not injected
+for its shape fails (§7). padrino checks the signatures of one scheme in a piece of evidence as one batch when batches
 are injected for that scheme, and one by one otherwise; **the answer is the same however they are checked**
 ([`P1-ADR-BatchesAnswerAsSingles`](../docs/ADRs/P1-ADR-BatchesAnswerAsSingles.md)). Given two capabilities of one kind
 for one scheme, the first is used.
@@ -132,9 +135,10 @@ for one scheme, the first is used.
   combine to a signature under it;
 - **its certification**: `Founded`, or `Certified` with the root, the rule and the signers that certified it.
 
-The epochs held are consecutive: **the latest** is the highest; a founded epoch is the first, and each certified
-epoch is one more than the latest before it ([`P1-ADR-EverySignerSetBelongsToAnEpoch`](../docs/ADRs/P1-ADR-EverySignerSetBelongsToAnEpoch.md)).
-An epoch, once held, never changes.
+The epochs held are consecutive: **the latest** is the highest; a founded epoch is the first, and each certified epoch
+is one more than the latest before it
+([`P1-ADR-EverySignerSetBelongsToAnEpoch`](../docs/ADRs/P1-ADR-EverySignerSetBelongsToAnEpoch.md)). An epoch, once held,
+never changes.
 
 **The admissions** are the credentials presented, each with its answer, in the order presented (§11).
 
@@ -175,20 +179,21 @@ For example, the statement of the claim of kind 7 and digest `abcd` is
 
 ## 7. Evidence, rules and warrants
 
-**Evidence** is signatures, in one of the shapes this specification names. 0.4.0 names three:
+**Evidence** is signatures, in one of the shapes this specification names. It names three, the last two from 0.4.0:
 - **`Individual { signatures }`**: signatures each made by one signer, each a signer's id, a scheme and bytes;
 - **`Aggregate { scheme, signers, signature }`**: one signature in `scheme`, aggregated over the keys the signers hold
   in it;
 - **`Threshold { signature }`**: one signature under the group key of the epoch the set is, in its scheme. It names no
   signer.
 
-**A rule** is what evidence must show once every signature in it is genuine. 0.3.0 names three:
+**A rule** is what evidence must show once every signature in it is genuine. It names three, the last two from 0.3.0:
 - **`AnyMember`**: at least one signature;
 - **`AtLeast { signers }`**: at least `signers` signers behind the evidence -- a quorum;
 - **`Named { signer }`**: the evidence names `signer` among its signers.
 
 **A warrant** is a root, a rule and evidence: what certifies an epoch's set or a credential. **The root** names the
-signer set the evidence is checked against ([`P1-ADR-TwoTrustRootsInOneDeployment`](../docs/ADRs/P1-ADR-TwoTrustRootsInOneDeployment.md)):
+signer set the evidence is checked against
+([`P1-ADR-TwoTrustRootsInOneDeployment`](../docs/ADRs/P1-ADR-TwoTrustRootsInOneDeployment.md)):
 - **`Authority`**: the authorities;
 - **`Chain`**: an epoch's members -- for an epoch's certification, the epoch before it; for a credential, the epoch
   it is presented in.
@@ -255,7 +260,7 @@ threshold. The protocol's word: the first epoch of a chain.
 
 **Founded:** the epoch is held, with its members, its group key when given, and the certification `Founded`.
 
-## 10. `CertifyEpoch`
+## 10. `CertifyEpoch`, and `RecordTranscript`
 
 **Carries:** `epoch`; `members`; from 0.4.0, optionally `group_key`; `warrant`. The statement is the epoch's set (§6):
 `epoch`, `members` and the group key when given, so a warrant covers the key it brings.
@@ -277,10 +282,9 @@ threshold. The protocol's word: the first epoch of a chain.
 **The epoch's group key** is `group_key`, or, given none, the group key a transcript holds for `epoch`; the statement
 writes it.
 
-**Certified:** the epoch is held, with its members, its group key, and the certification `Certified`,
-carrying the warrant's root,
-its rule and the signers behind the evidence. Under the root `Chain`, the epoch before is the latest, so the first
-certified epoch of a chain follows its founding; under `Authority`, the first epoch the books hold may be
+**Certified:** the epoch is held, with its members, its group key, and the certification `Certified`, carrying the
+warrant's root, its rule and the signers behind the evidence. Under the root `Chain`, the epoch before is the latest, so
+the first certified epoch of a chain follows its founding; under `Authority`, the first epoch the books hold may be
 certified, at any number. At the top of u64 no epoch follows the latest: a certification is refused as not the next
 epoch. A transcript's group key held for the epoch is no longer held: the epoch has it.
 
@@ -336,11 +340,11 @@ recorded.
 **Revoked:** the member is revoked, in every epoch, from here on. Any id may be revoked, a member of an epoch or
 not. No epoch's record changes.
 
-## 13. `VerifyClaim`, and `ShowEquivocations`
+## 13. `VerifyClaim`, `ShowEquivocations`, `CombineShares` and `CheckDecryptionShares`
 
 **`VerifyClaim` carries:** `epoch`; `claim`, a kind, a digest and optionally a slot -- where in the protocol's run it
-was made, a height and a round, a view; `rule`; `evidence`. The statement is the claim's (§6). padrino never
-interprets the kind, the digest or the slot ([`P1-ADR-AClaimIsAKindAndADigest`](../docs/ADRs/P1-ADR-AClaimIsAKindAndADigest.md)).
+was made, a height and a round, a view; `rule`; `evidence`. The statement is the claim's (§6). padrino never interprets
+the kind, the digest or the slot ([`P1-ADR-AClaimIsAKindAndADigest`](../docs/ADRs/P1-ADR-AClaimIsAKindAndADigest.md)).
 
 | row | situation | output |
 |---|---|---|
@@ -353,10 +357,10 @@ interprets the kind, the digest or the slot ([`P1-ADR-AClaimIsAKindAndADigest`](
 **Kept:** a claim held is added to the verified claims (§5), when the instance has a retention and they hold none of
 the same epoch, claim and signers. Nothing else changes but the receipt number.
 
-**A claim's evidence seen twice is verified once.** Evidence identical, signature for signature, to the evidence a
-claim kept was held on -- the same epoch, the same claim -- need not be verified again: its signatures verified, and the
-`signature-invalid`, `aggregate-invalid` and `threshold-invalid` rows cannot apply to it. Every other row still does. The answer is the same either way; only the
-capabilities are spared.
+**A claim's evidence seen twice is verified once.** Evidence identical, signature for signature, to the evidence a claim
+kept was held on -- the same epoch, the same claim -- need not be verified again: its signatures verified, and the
+`signature-invalid`, `aggregate-invalid` and `threshold-invalid` rows cannot apply to it. Every other row still does.
+The answer is the same either way; only the capabilities are spared.
 
 **`ShowEquivocations` carries:** `kind`; `slot`. It asks the verified claims kept, and **changes nothing** but the
 receipt number.
@@ -430,10 +434,10 @@ receipt number; padrino never decrypts.
 |---|---|---|
 | `books-shown` | always | `BooksShown { checkpoint }` |
 
-**The checkpoint** is the instance id, the authorities, every epoch's record, every admission, the members revoked,
-each in canonical order, the verified claims with their retention when the instance has one, from 0.5.0 the
-transcripts' group keys when any is held, each with its epoch, ascending, and the next receipt's number. It describes the state after its own call: its next receipt
-number is one more than the number of the receipt that carries it.
+**The checkpoint** is the instance id, the authorities, every epoch's record, every admission, the members revoked, each
+in canonical order, the verified claims with their retention when the instance has one, from 0.5.0 the transcripts'
+group keys when any is held, each with its epoch, ascending, and the next receipt's number. It describes the state after
+its own call: its next receipt number is one more than the number of the receipt that carries it.
 
 ## 16. Not yet
 
@@ -457,9 +461,9 @@ none if it is anything else; and a decryption share under a member's key over a 
 by the ciphertext's. The toy scheme is injected for every shape.
 
 **A vector is an origin, steps, and a final state.** The origin is fresh, with an instance id and, from 0.3.0, a
-retention when the vector keeps verified claims. Its instance is
-injected with the toy scheme for schemes 1 and 2, and no other. Each step is a command and the receipt it must be
-answered with. The final state is the checkpoint a `ShowBooks` issued after the last step must answer.
+retention when the vector keeps verified claims. Its instance is injected with the toy scheme for schemes 1 and 2, and
+no other. Each step is a command and the receipt it must be answered with. The final state is the checkpoint a
+`ShowBooks` issued after the last step must answer.
 
 **Each vector names the rows of the matrix it exercises.** Every vector is valid against the schema's `vector`, the
 matrix against its `matrix`, and [`released.json`](released.json) against its `released`. Every row of the matrix
@@ -471,7 +475,7 @@ finds defective is withdrawn: `released.json` marks it with the version that wit
 unchanged, to `withdrawn/`, where no implementation is held to it.
 
 **An implementation conforms** when, created from each vector's origin and given each step's command in turn:
-1. injected with the toy scheme as single signatures only, and again as single signatures and batches, with an
+1. injected with the toy scheme for every shape but batches, and again with batches as well, with an
    observer that does nothing, it answers each step with the step's receipt, and the closing `ShowBooks` with the
    final state;
 2. created with an observer that keeps what it is told, it has reported each call with the receipt it answered, in

@@ -31,7 +31,7 @@ has a bug.
 | a registry, not a state machine | only a data model and one total function over a decision table |
 | cryptography injected | a toy scheme, so the vectors run with nothing real to stub |
 
-Nothing of padrino is built yet, so the specification can come first.
+Nothing of padrino was built before it, so the specification came first.
 
 ## Rejected alternatives
 

@@ -1,8 +1,8 @@
 # padrino — implementation plan
 
-**Status: written 2026-11-29, slice 1 under way.** The decisions are the ADRs in [`ADRs/`](ADRs/README.md); the
-purpose, the vocabulary and the commands are [`DESIGN.md`](DESIGN.md). This document says in what order padrino is
-built, and the rules that keep each step additive.
+**Status: written 2026-11-29; all four slices built and released that day, 0.2.0 to 0.5.0.** The decisions are the
+ADRs in [`ADRs/`](ADRs/README.md); the purpose, the vocabulary and the commands are [`DESIGN.md`](DESIGN.md). This
+document says in what order padrino is built, and the rules that keep each step additive.
 
 ## 1. Additivity
 
@@ -25,7 +25,8 @@ every slice to that ([`P1-ADR-TheEvidenceShapesAreLeftOpen`](ADRs/P1-ADR-TheEvid
    and digest; one found defective is withdrawn openly, never edited.
 6. **A command lands complete,** every situation it has, in one slice.
 
-In the crate, each command's rows sit in a file of their own under `rows/`, so a slice adds a file and a dispatch arm.
+In the crate, the rows sit under `rows/` by what they ask -- the form, the books, the evidence and its signers, the
+rule, the shares, a transcript -- so a slice adds a file or a method there, and a dispatch arm.
 
 ## 2. The slices
 
@@ -36,8 +37,10 @@ on 2026-11-29 the owner asked for every slice to be released, on GitHub and crat
 |---|---|---|---|
 | **1. Credentials** | 0.2.0 | everything listed below | the crash-tolerant protocol |
 | **2. Quorums** | 0.3.0 | the rules `AtLeast { signers }` and `Named { signer }` over individual signatures, their failures; epoch changes certified by a quorum; a claim's optional slot; the verified claims' book with a retention the deployment states, a certificate seen twice checked once; the equivocation query -- an accept-everything adapter, for measurements, being an implementer's | IBFT |
-| **3. Aggregates** | 0.4.0 | evidence `Aggregate { signers, signature }` and `Threshold { signature }`; shares checked and combined; an epoch's optional group key; the aggregate and threshold capabilities | HotStuff |
-| **4. Shares** | 0.5.0 and on | the common coin's shares; key-generation transcripts, the group key they yield recorded as the next epoch's; decryption shares checked | HoneyBadger BFT |
+| **3. Aggregates** | 0.4.0 | evidence `Aggregate { scheme, signers, signature }` and `Threshold { signature }`; shares checked and combined; an epoch's optional group key; the aggregate and threshold capabilities | HotStuff |
+| **4. Shares** | 0.5.0 | the common coin's shares; key-generation transcripts, the group key they yield held for the next epoch and taken by its certification; decryption shares checked; the key generation and decryption share capabilities | HoneyBadger BFT |
+
+All four are released, on GitHub and crates.io.
 
 **Slice 1, credentials, holds:**
 - A fresh instance (the instance id), the capabilities -- single signatures and batches -- the observer, receipts.

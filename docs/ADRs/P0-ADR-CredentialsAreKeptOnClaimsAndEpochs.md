@@ -13,12 +13,12 @@ serves that protocol only, and is written again by the next.
 
 ## Decision
 
-padrino knows claims, evidence, signer sets in epochs, rules and the books of epochs, admissions and revocations, and
-nothing else. One question serves every protocol: **does this claim hold, given this evidence, checked against this
-epoch's signers, by this rule?**
+padrino knows claims, evidence, signer sets in epochs, rules and the books of epochs, admissions, revocations, verified
+claims and transcripts, and nothing else. One question serves every protocol: **does this claim hold, given this
+evidence, checked against this epoch's signers, by this rule?**
 
-- A claim is a kind and a digest; the kind is a tag the protocol chooses and padrino never interprets
-  ([P1-ADR-AClaimIsAKindAndADigest](P1-ADR-AClaimIsAKindAndADigest.md)).
+- A claim is a kind and a digest and, from 0.3.0, optionally a slot; the kind is a tag the protocol chooses and padrino
+  never interprets ([P1-ADR-AClaimIsAKindAndADigest](P1-ADR-AClaimIsAKindAndADigest.md)).
 - Evidence is signatures, each tagged with its scheme, in one of the shapes the specification names.
 - A signer set is an epoch's ([P1-ADR-EverySignerSetBelongsToAnEpoch](P1-ADR-EverySignerSetBelongsToAnEpoch.md)), or
   the authorities the instance trusts ([P1-ADR-TwoTrustRootsInOneDeployment](P1-ADR-TwoTrustRootsInOneDeployment.md)).
@@ -34,7 +34,7 @@ epoch's signers, by this rule?**
 | IBFT | does this commit seal hold? | a claim: a kind and a digest, evidence, a rule over an epoch |
 | IBFT | is the next validator set the one the last one signed? | an epoch certified by a rule over the epoch before |
 | HotStuff | does this quorum certificate hold? | the same claim, its evidence an aggregate or a threshold signature |
-| HoneyBadger BFT | is this coin share genuine? | the same claim, its evidence shares |
+| HoneyBadger BFT | is this coin share genuine? | the same claim, its shares combined by `CombineShares` |
 
 The question is the same in every row; only the evidence's shape and the rule differ, and both are values.
 

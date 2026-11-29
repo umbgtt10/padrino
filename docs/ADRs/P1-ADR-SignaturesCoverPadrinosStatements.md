@@ -18,8 +18,8 @@ Every signature padrino verifies covers a **statement**, bytes padrino defines a
 
 | statement | fields |
 |---|---|
-| a claim | its kind, its digest |
-| an epoch's set | the epoch, its members -- each an id and its keys, each key a scheme and its bytes |
+| a claim | its kind, its digest, its slot when it has one (0.3.0) |
+| an epoch's set | the epoch, its members -- each an id and its keys, each key a scheme and its bytes -- its group key when it has one (0.4.0) |
 | a credential | the epoch it is presented in, the newcomer, the newcomer's keys |
 
 The protocol signs the statement with its own key; padrino writes it and checks the signature over it.

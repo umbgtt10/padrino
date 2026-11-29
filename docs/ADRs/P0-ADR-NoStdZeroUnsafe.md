@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Priority:** P0 (axiom)
-- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice (the owner's word).
+- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice
+  (the owner's word).
 
 ## Context
 

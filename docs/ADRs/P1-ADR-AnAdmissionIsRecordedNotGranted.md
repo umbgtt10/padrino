@@ -40,8 +40,8 @@ decides who joins.
 
 ## Consequences
 
-The admissions book grows with every credential presented, a forged one included. 0.2.0 sets no bound; a bound on
-the book arrives as an optional construction parameter, its absence the unbounded book of 0.2.0, when a deployment
+The admissions book grows with every credential presented, a forged one included. No release sets a bound yet; a bound
+on the book arrives as an optional construction parameter, its absence the unbounded book of 0.2.0, when a deployment
 facing untrusted newcomers asks ([`../IMPLEMENTATION-PLAN.md`](../IMPLEMENTATION-PLAN.md) §4).
 
 ## Enforcement

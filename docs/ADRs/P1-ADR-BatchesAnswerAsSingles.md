@@ -13,7 +13,8 @@ accelerator's queue -- and more expensive to get right: a batch that fails says 
 
 A `SignatureBatches` capability answers, for every signature in a batch, what `SingleSignatures` would answer for it
 alone. padrino checks the signatures of one scheme in a piece of evidence as one batch when a batch capability for
-that scheme is injected, and one by one otherwise. A scheme is injected when either capability is. The answer is the
+that scheme is injected, and one by one otherwise. A scheme is injected for individual signatures when either
+capability is. The answer is the
 same however the adapter checks them.
 
 ## Forcing constraints / Evidence
@@ -33,8 +34,8 @@ are still the singles' answers.
 
 ## Consequences
 
-The conformance tier runs every vector twice: with the toy scheme as single signatures alone, and as single
-signatures and batches, and both must answer alike. An implementer whose adapter offers both checks them alike on
+The conformance tier runs every vector twice: with the toy scheme for every shape without batches, and with
+batches as well, and both must answer alike. An implementer whose adapter offers both checks them alike on
 its scheme's known answers and on forgeries.
 
 ## Enforcement

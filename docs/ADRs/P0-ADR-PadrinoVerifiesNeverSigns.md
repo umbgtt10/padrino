@@ -54,7 +54,8 @@ The dependency runs one way: a protocol depends on padrino, never the reverse.
 
 ## Enforcement
 
-No capability trait has a method that takes a secret key or returns a signature. The crate's manifest has no
+No capability trait has a method that takes a secret key; the one that returns a signature,
+`ThresholdSignatures::combine`, makes it from shares already verified. The crate's manifest has no
 dependency; the cryptography arrives through the capabilities injected
 ([P0-ADR-CryptographyIsInjectedByCapability](P0-ADR-CryptographyIsInjectedByCapability.md)).
 

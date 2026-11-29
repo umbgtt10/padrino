@@ -12,7 +12,7 @@ coin of a round. padrino must neither understand them nor confuse one with anoth
 ## Decision
 
 A claim is a **kind**, a u64 the protocol chooses, and a **digest**, bytes, possibly empty. padrino never interprets
-either. Two claims are the same when both are.
+either. Two claims are the same when kind, digest and slot are.
 
 ## Forcing constraints / Evidence
 
@@ -31,8 +31,8 @@ are; padrino carries it into the statement as it is.
 
 ## Consequences
 
-A slot -- a height and a round, a view -- may join the claim in 0.3.0 as an optional member, for the equivocation
-query; a claim without one is written as now.
+A slot -- a height and a round, a view -- joined the claim in 0.3.0 as an optional member, for the equivocation
+query; a claim without one is written as in 0.2.0.
 
 ## Enforcement
 

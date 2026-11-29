@@ -1,8 +1,9 @@
 # padrino: the design
 
-Status: **design**. Nothing here is built yet. What is decided, what is proposed and what is still open are kept
-apart, so a proposal is never read as a decision. Rewritten on 2026-11-29, when the owner settled what padrino is
-for and where its edges are.
+Status: **built.** The four releases the order names, 0.2.0 to 0.5.0, were built and published on 2026-11-29, each
+settling what it needed below. What is decided, what is proposed and what is still open are kept apart, so a proposal
+is never read as a decision. Rewritten on 2026-11-29, when the owner settled what padrino is for and where its edges
+are.
 
 The same day, release 0.2.0's vocabulary, commands and outputs were settled to build it, adding to what is decided
 and contradicting none of it: [Settled for release 0.2.0](#settled-for-release-020). The decisions behind them are
@@ -22,7 +23,7 @@ padrino serves any consensus protocol that must trust something it cannot see. F
 | Raft | who may join, on whose word; a member removed, revoked; a server that lost its storage, back under a new identity; the keys behind its transports' certificates | first, release 0.2.0 |
 | IBFT | every message's signature; certificates of individual signatures, a quorum or one named signer; the validator set changed at a stated height, certified by the set before | next, release 0.3.0 |
 | HotStuff | quorum certificates as one aggregate or one threshold signature; votes combined into a certificate; timeout certificates; reconfiguration | later, release 0.4.0 |
-| HoneyBadger BFT | the common coin's shares; decryption shares; a fresh key generation on every change of the set | furthest, release 0.5.0 and on |
+| HoneyBadger BFT | the common coin's shares; decryption shares; a fresh key generation on every change of the set | furthest, release 0.5.0 |
 
 None is named in padrino. Each protocol translates for it at one integration point, as it does for the other three
 bookkeepers.
@@ -37,11 +38,13 @@ bookkeepers.
 
 - **A claim** is a kind and a digest: "this block at this height", "this server may join", "the coin of this round".
   The kind is a tag the protocol chooses and padrino never interprets, as faction never interprets a peer's id.
-- **Evidence** is signatures, in one of four shapes, each tagged with its scheme:
-  - individual signatures, one a signer;
-  - an aggregate: one signature, and which signers it stands for;
-  - a threshold signature: one signature under the group's key;
-  - shares: partial signatures, to be combined.
+- **Evidence** is signatures, in one of three shapes:
+  - individual signatures, one a signer, each tagged with its scheme;
+  - an aggregate: one signature in one scheme, and which signers it stands for;
+  - a threshold signature: one signature under the group's key, in that key's scheme.
+
+  Shares, partial signatures, are no shape of evidence: they are checked and combined into a threshold signature, as
+  settled for 0.4.0.
 - **The signer set** is the one padrino holds for an epoch: each member and its keys, and the group's key where the
   epoch has one.
 - **The rule** is the protocol's: at least k distinct signers -- a quorum, or F+1 -- one named signer, such as a
@@ -90,15 +93,15 @@ verified, and nothing reads a record half-made.
 ### Cryptography, injected by capability
 
 A deployment injects the capabilities it can afford, each a trait of its own: single signatures; batches; aggregates;
-threshold verification, with shares checked and combined; key-generation transcripts; digests. padrino names no
-scheme. Keys and signatures are opaque bytes tagged with a scheme identifier, and evidence in a scheme the deployment
-did not inject is refused, never guessed at. It is the first of the four bookkeepers with a behavioural dependency:
-the others are generic over values they never interpret.
+threshold signatures, with shares checked and combined; key generations, checking a transcript; decryption shares.
+padrino names no scheme. Keys and signatures are opaque bytes tagged with a scheme identifier, and evidence in a
+scheme the deployment did not inject is refused, never guessed at. It is the first of the four bookkeepers with a
+behavioural dependency: the others are generic over values they never interpret.
 
 ### The order
 
-- **padrino is built next,** at the owner's word of 2026-11-29. This supersedes the earlier "after the protocol it
-  first serves has its seven-board hardware cluster".
+- **padrino was built next,** at the owner's word of 2026-11-29, which superseded the earlier "after the protocol it
+  first serves has its seven-board hardware cluster"; the four releases below were built and published that day.
 - **The specification covers all four targets from the start,** so the model is never reshaped; **the code grows as
   each target needs it:**
   - **0.2.0, for Raft:** epochs from either root, admission, revocation, single signatures and their batches, the
@@ -108,7 +111,7 @@ the others are generic over values they never interpret.
     measurements that take verification out of the loop, being an implementer's;
   - **0.4.0, for HotStuff:** aggregates and threshold signatures, shares checked and combined, a group's key for
     each epoch;
-  - **0.5.0 and on, for HoneyBadger BFT:** the common coin's shares, key-generation transcripts, decryption shares.
+  - **0.5.0, for HoneyBadger BFT:** the common coin's shares, key-generation transcripts, decryption shares.
 
 ### What a microcontroller can afford is measured, not assumed
 
@@ -208,14 +211,14 @@ the members revoked, and the next receipt's number.
 
 | type | 0.2.0 | added later, never changed |
 |---|---|---|
-| evidence | `Individual { signatures }` | `Aggregate`, `Threshold` (0.4.0); shares (0.4.0, 0.5.0) |
+| evidence | `Individual { signatures }` | `Aggregate`, `Threshold` (0.4.0); shares are commands' own, `CombineShares` (0.4.0) and `CheckDecryptionShares` (0.5.0) |
 | rule | `AnyMember` | `AtLeast { signers }`, `Named { signer }` (0.3.0) |
 | root | `Authority`, `Chain` | -- |
-| failure | five | `RuleNotMet`, and the named signer's absence (0.3.0); the new shapes' own (0.4.0) |
+| failure | five | `RuleNotMet`, `NamedSignerAbsent` (0.3.0); `NoGroupKey`, `AggregateInvalid`, `ThresholdInvalid` (0.4.0); `TranscriptInvalid` (0.5.0) |
 | claim | kind, digest | an optional slot (0.3.0) |
 | an epoch's record | members, certification | an optional group key (0.4.0) |
-| checkpoint | five books and the next receipt | optional verified claims, with their retention (0.3.0) |
-| capabilities | single signatures, batches | aggregates, threshold verification, transcripts, digests |
+| checkpoint | five books and the next receipt | optional verified claims, with their retention (0.3.0); the transcripts held (0.5.0) |
+| capabilities | single signatures, batches | aggregates, threshold signatures (0.4.0); key generations, decryption shares (0.5.0) |
 
 ### What this settles of the sections below
 
@@ -314,7 +317,7 @@ Settled on 2026-11-29 to build release 0.5.0, HoneyBadger BFT's; for the owner's
 
 - **Laid out as the siblings are:** a specification first, with its model, vectors and conformance suite; a
   numbered receipt for every call, and an observer told each call and its answer; generic over the peer id, as
-  faction is since its phase 6.
+  faction is since its phase 6. Settled for 0.2.0: laid out so, but not generic -- member ids are u64.
 - **A slot is the claim's,** stated by the protocol beside its kind -- a height and a round, a view -- so that the
   equivocation query compares only claims of one slot. Settled for 0.3.0.
 - **The verified claims' retention is stated by the deployment,** as beggar's is, with no default. Settled for 0.3.0.

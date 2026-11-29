@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Priority:** P1 (derived)
-- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice (the owner's word).
+- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice
+  (the owner's word).
 
 ## Context
 
@@ -13,11 +14,12 @@ its scheme's standard says, and that is its implementer's to show.
 
 ## Decision
 
-**The model is tested apart from any real cryptography.** The specification defines a toy scheme: a key is any
-bytes, and the signature of a statement under a key is the key's bytes followed by the statement's bytes. A signature
-verifies exactly when it is that. Every vector's instance is created with the toy scheme injected under schemes 1 and
-2, and no other; an implementation conforms when it answers every vector alike with the toy scheme as single
-signatures alone, and as single signatures and batches.
+**The model is tested apart from any real cryptography.** The specification defines a toy scheme: a key is any bytes,
+and the signature of a statement under a key is the key's bytes followed by the statement's bytes. A signature verifies
+exactly when it is that. From 0.4.0 it also aggregates, signs under a group key and combines shares, and from 0.5.0
+reads transcripts and checks decryption shares (SPEC §17). Every vector's instance is created with the toy scheme
+injected under schemes 1 and 2, and no other; an implementation conforms when it answers every vector alike with the toy
+scheme for every shape without batches, and with batches as well.
 
 **A real adapter is its implementer's, and so are its tests.** padrino ships none: which cryptography a deployment
 injects is its implementer's choice (amended 2026-11-29). An implementer tests theirs against its scheme's published
