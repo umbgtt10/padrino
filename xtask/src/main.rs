@@ -24,6 +24,7 @@ const COVERAGE_REASON: &str = "every line is one the specification asks for";
 const CORE_PACKAGE: &str = "padrino";
 const CORE_VALIDATION_PACKAGE: &str = "padrino-core-validation";
 const LADDER_PACKAGE: &str = "padrino-ladder";
+const MEMORY_PACKAGE: &str = "padrino-memory";
 const TOY_SCHEME_PACKAGE: &str = "padrino-toy-scheme";
 const SPEC_MODEL_PACKAGE: &str = "padrino-spec-model";
 const XTASK_PACKAGE: &str = "xtask";
@@ -75,9 +76,9 @@ fn run_stage2() -> ExitCode {
     let parser = CrapReportParser::new();
 
     // The house rules reach xtask as well, so the crate that runs the gates is
-    // held to them too, and the validation packages: the ladder and the cluster
-    // simulation, whose tests are held to them as tests, and the toy scheme the
-    // tiers inject.
+    // held to them too, and the validation packages: the ladder, the cluster
+    // simulation and the memory tier, whose tests are held to them as tests,
+    // and the toy scheme the tiers inject.
     let stern = SternGate::new(
         &runner,
         manifest_path.clone(),
@@ -85,6 +86,7 @@ fn run_stage2() -> ExitCode {
             String::from(CORE_PACKAGE),
             String::from(CORE_VALIDATION_PACKAGE),
             String::from(LADDER_PACKAGE),
+            String::from(MEMORY_PACKAGE),
             String::from(SPEC_MODEL_PACKAGE),
             String::from(TOY_SCHEME_PACKAGE),
             String::from(XTASK_PACKAGE),

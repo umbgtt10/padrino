@@ -1,0 +1,22 @@
+# The testing ladder's memory tier (P2-ADR-TestingLadder, tier 7): a counting
+# allocator, and a chain grown on one instance and measured with it. It needs
+# std and the allocator's unsafe, so it is a package of its own, never the
+# crate's. Never published.
+[package]
+name = "padrino-memory"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+autotests = false
+
+[dependencies]
+padrino.workspace = true
+padrino-toy-scheme.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "all_tests"
+path = "tests/all_tests.rs"
