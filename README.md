@@ -1,7 +1,7 @@
 # padrino
 
-**A `no_std`, zero-`unsafe`, protocol-independent credentials bookkeeper. Nobody gets in without someone vouching
-for them.**
+**A `no_std`, zero-`unsafe`, protocol-independent credentials bookkeeper that verifies, never signs, and holds no
+secrets. Nobody gets in without someone vouching for them.**
 
 Every distributed protocol is asked to trust something it cannot see: a server asking to join, a validator's
 certificate, the signers behind a quorum certificate. Each protocol checks those inline, welded to one cryptographic
@@ -9,17 +9,15 @@ scheme, tested only through the protocol, and written again by the next one. The
 the set let in, a revoked key still trusted, a certificate checked over bytes nobody signed -- surface exactly when
 someone is trying to get in who should not.
 
-`padrino` takes the checking out: a **formally specified, fully tested registry** that keeps the books on who may
-join and on whose word, and checks every claim against the evidence it carries -- deciding nothing else. In Italian
-a *padrino* is both the family's godfather and the sponsor who vouches for you at a baptism: `padrino` takes both
-ways in, an operator's authority and a chain in which each epoch's members vouch for the next.
+`padrino` takes the checking out: a **formally specified registry, every line of it covered by the specification's
+vectors**, that keeps the books on who may join and on whose word, and checks every claim against the evidence it
+carries -- deciding nothing else. In Italian a *padrino* is both the family's godfather and the sponsor who vouches for
+you at a baptism: `padrino` takes both ways in, an operator's authority and a chain in which each epoch's members vouch
+for the next.
 
-**All four slices are built** (0.5.0, 2026-11-29): epochs from either root, admission, revocation, claims checked
-by single signatures and their batches; quorums and signers named, claims in a slot, the verified claims' book and
-the equivocation query; aggregate and threshold signatures, an epoch's group key, shares checked and combined;
-key-generation transcripts, the group key one yields taken by the next epoch, decryption shares checked, the common
-coin -- conformant to version 0.5.0 of the specification in [`spec/`](spec/SPEC.md). Version 0.5.0 is on
-[crates.io](https://crates.io/crates/padrino).
+**All four slices are built** (0.5.1, 2026-11-29): credentials, for crash-tolerant protocols; quorums, for IBFT;
+aggregates, for HotStuff; shares, for HoneyBadger BFT -- conformant to version 0.5.0 of the specification in
+[`spec/`](spec/SPEC.md). Version 0.5.1 is on [crates.io](https://crates.io/crates/padrino).
 
 ---
 
@@ -55,8 +53,10 @@ protocol's. `padrino` owns the books.
 - **Specified** — a normative, language-independent specification: prose, a JSON Schema, a decision table of 38
   rows and 206 conformance vectors. The crate is one implementation; an independent model of the specification is
   another.
-- **Verifiable** — every command in every situation is checked against the model over small sets of members, keys
-  and evidence, and the invariants after every call over random sequences. No untested paths exist.
+- **Verifiable** — every command in every situation is checked against the model over small sets of members, keys and
+  evidence, and the invariants after every call over random sequences. Every line, region and function of the crate and
+  of its model is covered, by every tier and by the conformance vectors alone, and every row of the decision table is
+  exercised by a vector.
 - **Crypto-agnostic** — every capability is a trait, from single signatures to decryption shares; a scheme is a
   number `padrino` never interprets. Evidence in a scheme nothing injected fails; it is never guessed at.
 - **Embeddable** — `no_std + alloc`, zero `unsafe`, built for `thumbv7em-none-eabihf` as for a server.
@@ -161,6 +161,18 @@ protocol's.
 A restarted node creates a fresh instance under a new incarnation, its books empty, and replays the chain it is
 sent. Every epoch is checked as it was the first time, so a node that restarts can lag and never hold a set the
 chain did not certify.
+
+### What each protocol calls
+
+No protocol is integrated yet, and Raft's integration comes first. The table is the intended use: what each of the four
+protocols in view would call.
+
+| Protocol | What it calls |
+|---|---|
+| Raft | `TrustAuthority` and `FoundEpoch`; `CertifyEpoch` as its configuration changes; `PresentCredential` for a server asking to join; `RevokeMember`; `ShowEpoch` for the keys behind a transport |
+| IBFT | `VerifyClaim` with `AtLeast` and a slot -- its height and round -- for every certificate; `CertifyEpoch` under the chain with `AtLeast` for a change of the validator set; `ShowEquivocations` |
+| HotStuff | `VerifyClaim` with `Aggregate` or `Threshold` evidence for its quorum certificates; `CombineShares` for votes combined into one |
+| HoneyBadger BFT | `RecordTranscript`, then `CertifyEpoch` taking its group key; `CombineShares` for the common coin; `CheckDecryptionShares` |
 
 ---
 
@@ -277,7 +289,7 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 | Crappy functions (CRAP score) | 0 |
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
 | `no_std` | Verified on `thumbv7em-none-eabihf`, the crate and its model |
-| Published | [crates.io](https://crates.io/crates/padrino) 0.5.0 |
+| Published | [crates.io](https://crates.io/crates/padrino) 0.5.1 |
 
 ---
 
@@ -381,17 +393,30 @@ library, `validation/` everything that checks it, and `xtask/` the gates.
 
 ## Siblings
 
-`padrino` is one of four bookkeepers a consensus protocol orchestrates, none aware of the others:
+`faction`, `beggar`, `padrino` and `cartel` are four bookkeepers a consensus protocol orchestrates, none aware of the
+others. The protocol sits in the middle and translates for each at one integration point:
 
-| Bookkeeper | Keeps |
-|---|---|
-| [`faction`](https://crates.io/crates/faction) | Membership: whether the cluster is ready, who joins and leaves, who still answers |
-| [`beggar`](https://crates.io/crates/beggar) | Recovery: which chunks of a transfer have moved, at both ends |
-| [`padrino`](https://crates.io/crates/padrino) | Credentials: who may join and on whose word, every claim checked against its evidence |
-| [`cartel`](https://crates.io/crates/cartel) | Consensus: who voted for what, and when a threshold is reached |
+```text
+                  +--------------------------------+
+   faction   <----+                                +---->   beggar
+   membership     |     the consensus protocol     |        recovery
+                  |     one integration point      |
+   padrino   <----+     for each bookkeeper        +---->   cartel
+   credentials    |                                |        consensus
+                  +--------------------------------+
+```
 
-All are `no_std`, protocol-independent and specified, each with one entry point and an observer; the protocol
-translates for each at one integration point.
+| Bookkeeper | Keeps | A call the protocol makes |
+|---|---|---|
+| [`faction`](https://crates.io/crates/faction) | Membership: whether the cluster is ready, who joins and leaves, who still answers | `ReadyObserved { peer_id, epoch }` -- a peer signalled readiness |
+| [`beggar`](https://crates.io/crates/beggar) | Recovery: which chunks of a transfer have moved, at both ends | `ReceiveRecoveryPartial { session_id, first, last, sender, receiver }` -- a run of chunks arrived |
+| [`padrino`](https://crates.io/crates/padrino) | Credentials: who may join and on whose word, every claim checked against its evidence | `VerifyClaim { epoch, claim, rule, evidence }` -- does this claim hold? |
+| [`cartel`](https://crates.io/crates/cartel) | Consensus: who voted for what, and when a threshold is reached | `CastVote { ballot, member, choice }` -- count a member's vote |
+
+All are `no_std`, protocol-independent and specified, each with one entry point and an observer. Raft runs on
+`faction`, `beggar` and `cartel`; `padrino` is not integrated yet. Watch Raft run in the browser at
+[raft.umbertogotti.dev](https://raft.umbertogotti.dev), and read about it in
+[The Ignorant Protocol](https://www.umbertogotti.dev/2026/11/the-ignorant-protocol.html).
 
 ---
 

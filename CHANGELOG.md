@@ -5,6 +5,24 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-11-29
+
+### Published on crates.io
+
+The README and the crate's front page, reviewed; nothing else changed. Conforms to the specification's version 0.5.0
+and answers its 206 vectors alike.
+
+#### Changed
+- The opening line says `padrino` verifies, never signs, and holds no secrets; the status names each slice by the
+  protocol it serves.
+- "How it works" gains what each protocol calls, as intended: no protocol is integrated yet, and Raft's integration
+  comes first.
+- "Why padrino?" states what the gates measure in place of a claim that no path is untested: every line, region and
+  function of the crate and of its model covered, by every tier and by the conformance vectors alone, and every row of
+  the decision table exercised by a vector. The opening paragraph's "fully tested" gives way to every line covered by
+  the specification's vectors.
+- "Siblings" shows the four bookkeepers around the protocol, with a call the protocol makes to each.
+
 ## [0.5.0] — 2026-11-29
 
 ### Published on crates.io

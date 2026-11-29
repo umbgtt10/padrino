@@ -4,20 +4,23 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-//! **A `no_std`, zero-`unsafe`, protocol-independent credentials bookkeeper.**
+//! **A `no_std`, zero-`unsafe`, protocol-independent credentials bookkeeper
+//! that verifies, never signs, and holds no secrets. Nobody gets in without
+//! someone vouching for them.**
 //!
-//! Nobody gets in without someone vouching for them. Padrino keeps the books on
-//! who may join a cluster and on whose word -- epochs, each a signer set
-//! founded or certified; the credentials newcomers presented, and their
-//! answers; the members revoked -- and checks every claim a protocol is asked
-//! to trust against the evidence it carries, by one question: does this claim
-//! hold, given this evidence, against this epoch's signers, by this rule? It
-//! verifies and never signs, and names no scheme: the cryptography comes in as
+//! Padrino keeps the books on who may join a cluster and on whose word --
+//! epochs, each a signer set founded or certified; the credentials newcomers
+//! presented, and their answers; the members revoked -- and checks every claim
+//! a protocol is asked to trust against the evidence it carries, by one
+//! question: does this claim hold, given this evidence, against this epoch's
+//! signers, by this rule? It names no scheme: the cryptography comes in as
 //! capabilities the deployment injects, and which scheme, from which crate, is
 //! the implementer's choice.
 //!
-//! **All four slices are built** -- conformant to version 0.5.0 of the
-//! specification in the repository's `spec/`.
+//! **All four slices are built** (0.5.1): credentials, for crash-tolerant
+//! protocols; quorums, for IBFT; aggregates, for HotStuff; shares, for
+//! HoneyBadger BFT -- conformant to version 0.5.0 of the specification in the
+//! repository's `spec/`.
 //!
 //! # What it does
 //!
