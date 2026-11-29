@@ -11,4 +11,6 @@ pub mod member;
 pub mod numbers;
 pub mod statement;
 pub mod subject;
+pub mod table;
+pub mod toy_scheme;
 pub mod value_reader;

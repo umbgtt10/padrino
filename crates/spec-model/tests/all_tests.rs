@@ -3,4 +3,6 @@
 
 mod numbers_tests;
 mod statement_tests;
+mod table;
+mod toy_scheme_tests;
 mod value_reader_tests;
