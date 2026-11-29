@@ -1,50 +1,330 @@
 # padrino
 
-**A `no_std`, protocol-independent credentials bookkeeper. Nobody gets in without someone vouching for them.**
+**A `no_std`, zero-`unsafe`, protocol-independent credentials bookkeeper. Nobody gets in without someone vouching
+for them.**
 
 Every distributed protocol is asked to trust something it cannot see: a server asking to join, a validator's
-certificate, the votes carried inside a quorum certificate. Each protocol checks those inline, welded to one
-cryptographic scheme, tested only through the protocol, and written again by the next one.
+certificate, the signers behind a quorum certificate. Each protocol checks those inline, welded to one cryptographic
+scheme, tested only through the protocol, and written again by the next one. The bugs it hides -- a signer outside
+the set let in, a revoked key still trusted, a certificate checked over bytes nobody signed -- surface exactly when
+someone is trying to get in who should not.
 
-`padrino` will take the checking out: a bookkeeper that keeps the books on who may join and on whose word, and
-checks every claim against the evidence it carries — deciding nothing else.
+`padrino` takes the checking out: a **formally specified, fully tested registry** that keeps the books on who may
+join and on whose word, and checks every claim against the evidence it carries -- deciding nothing else. In Italian
+a *padrino* is both the family's godfather and the sponsor who vouches for you at a baptism: `padrino` takes both
+ways in, an operator's authority and a chain in which each epoch's members vouch for the next.
 
-**Status: design.** Version 0.1.0 holds the name and carries no API. The first release with one is 0.2.0, as with
-its siblings. The design so far is in [`docs/DESIGN.md`](docs/DESIGN.md).
-
----
-
-## What padrino will do
-
-- **Admission:** who may join a cluster, and on whose word.
-- **Evidence:** whether a claim carries what makes it true.
-- **Signers:** which signers stand behind a certificate, so aggregated and threshold signatures fit.
-
-It **verifies and never signs**. Keys stay where they belong: with the node, or in a board's secure element.
-
-Its targets, in order: a crash-tolerant protocol first, then IBFT, HotStuff, and HoneyBadger BFT -- and any
-protocol that must trust what it cannot see. One question serves them all: does this claim hold, given this
-evidence, checked against this epoch's signers, by this rule?
+**Slice 1 of four is built** (0.2.0, unreleased): epochs from either root, admission, revocation, claims checked by
+single signatures and their batches, conformant to version 0.2.0 of the specification in [`spec/`](spec/SPEC.md).
+Version 0.1.0 on [crates.io](https://crates.io/crates/padrino) holds the name and carries no API.
 
 ---
 
-## The name
+## What padrino does
 
-In Italian, a *padrino* is both the godfather of the family and the sponsor who vouches for you at a baptism.
-`padrino` supports both ways a member gets in: an operator's certificate authority, and a chain in which each
-member vouches for the next.
+`padrino` keeps the books on credentials:
+
+- **epochs**: each a signer set, founded, or certified by a warrant -- an operator's authority, or the epoch before;
+- **admissions**: each credential a newcomer presented, and its answer;
+- **revocations**: each member no longer trusted, in any epoch.
+
+And it answers one question for any protocol: **does this claim hold, given this evidence, against this epoch's
+signers, by this rule?** A claim is a kind and a digest, opaque. Every signature covers a statement `padrino`
+writes itself, so no signature over other bytes ever counts.
+
+It does exactly this. Nothing more.
+
+It **verifies and never signs**: keys stay with the node, or in a board's secure element. It names no
+cryptographic scheme: the deployment injects the capabilities it can afford, and which scheme, from which crate, is
+the implementer's choice. What a held claim means, and what to do with a node whose evidence fails, are the
+protocol's. `padrino` owns the books.
+
+---
+
+## Why padrino?
+
+- **Deterministic** — every output is a function of the command, the books it meets and the capabilities injected.
+  The same calls always give the same receipts.
+- **Specified** — a normative, language-independent specification: prose, a JSON Schema, a decision table of 26
+  rows and 135 conformance vectors. The crate is one implementation; an independent model of the specification is
+  another.
+- **Verifiable** — every command in every situation is checked against the model over small sets of members, keys
+  and evidence, and the invariants after every call over random sequences. No untested paths exist.
+- **Crypto-agnostic** — single signatures and batches are traits; a scheme is a number `padrino` never interprets.
+  Evidence in a scheme nothing injected fails; it is never guessed at.
+- **Embeddable** — `no_std + alloc`, zero `unsafe`, built for `thumbv7em-none-eabihf` as for a server.
+- **Observable** — every call reaches a trait-based `Observer`, once, with its receipt: a command that took effect,
+  a refused one, a failed one, a query.
+- **Replayable** — every receipt is numbered by `padrino`, one more than the last. A log rebuilds the books receipt
+  by receipt, and a gap in the numbers proves a line lost.
+- **Protocol-independent** — its vocabulary is no protocol's: epoch, member, authority, warrant, claim, evidence,
+  rule. No term, height, view, leader, quorum or certificate appears in its types.
+
+---
+
+## How it works
+
+### A registry, not a state machine
+
+`padrino` has no states. Every answer is a function of the command and the books it names: the epochs it holds,
+the authorities it trusts, the members it has revoked. It is tested by a decision table and invariants, not by
+transition coverage.
+
+### Commands and outputs
+
+Eight commands, one entry point, `process(command) -> receipt`:
+
+| Command | Answered with | Meaning |
+|---|---|---|
+| `TrustAuthority { authority, keys }` | `AuthorityTrusted` | Trust an operator's root, from here on |
+| `FoundEpoch { epoch, members }` | `EpochFounded` | The first epoch of a chain |
+| `CertifyEpoch { epoch, members, warrant }` | `EpochCertified`, or `EvidenceFailed(failure)` | The next epoch, warranted by the authorities or by the epoch before |
+| `PresentCredential { newcomer, keys, epoch, warrant }` | `NewcomerAdmitted`, or `EvidenceFailed(failure)` -- either recorded | A newcomer's credential, checked and answered |
+| `RevokeMember { member }` | `MemberRevoked` | No longer trusted, in any epoch |
+| `VerifyClaim { epoch, claim, rule, evidence }` | `ClaimHeld { signers }`, or `EvidenceFailed(failure)` | Whether a claim holds against the epoch's members |
+| `ShowEpoch { epoch }` | `EpochShown { record }` | One epoch's record |
+| `ShowBooks` | `BooksShown { checkpoint }` | The checkpoint: the whole books |
+
+A command that cannot be asked is `CommandRejected(rejection)`, one of thirteen, and changes nothing. `padrino`
+never panics on a command and never returns an opaque error.
+
+### Two trust roots
+
+A warrant names its **root**: `Authority`, checked against the authorities the instance trusts, or `Chain`, checked
+against an epoch's members -- for a certification the epoch before it, for a credential the epoch it is presented
+in. Both may serve one deployment: an authority for identity, the chain for admission.
+
+### Evidence
+
+Evidence is signatures, each a signer, a scheme and bytes. It is checked whole, in the matrix's order: a signer
+outside the set, a revoked signer, a scheme not injected, a key not held, a signature that does not verify -- the
+first fault failing it, naming the lowest signer or scheme at fault. Evidence with one bad signature among good ones
+fails; evidence holding answers the signers behind it.
+
+### Capabilities
+
+A deployment injects `SingleSignatures` and `SignatureBatches`, each for the scheme its adapter says it verifies.
+`padrino` checks a scheme's signatures as one batch when batches are injected for it, one by one otherwise, and the
+answer is the same however they are checked. A signature nothing answers for fails.
+
+### Admission, recorded
+
+A credential is answered and recorded, admitted or refused with its failure. An admission makes no one a member: a
+newcomer is a member of an epoch when a set founded or certified names it. When to certify that set is the
+protocol's.
+
+### Crash and restart
+
+A restarted node creates a fresh instance under a new incarnation, its books empty, and replays the chain it is
+sent. Every epoch is checked as it was the first time, so a node that restarts can lag and never hold a set the
+chain did not certify.
+
+---
+
+## Quick start
+
+```toml
+[dependencies]
+padrino = "0.2"
+```
+
+```rust
+use padrino::command::Command;
+use padrino::failure::Failure;
+use padrino::fresh::Fresh;
+use padrino::instance_id::InstanceId;
+use padrino::key::Key;
+use padrino::member::Member;
+use padrino::no_op_observer::NoOpObserver;
+use padrino::origin::Origin;
+use padrino::output::Output;
+use padrino::padrino::Padrino;
+use padrino::traits::single_signatures::SingleSignatures;
+use padrino::verification::capabilities::Capabilities;
+use padrino::verification::statement::Statement;
+use padrino::warrants::claim::Claim;
+use padrino::warrants::evidence::Evidence;
+use padrino::warrants::root::Root;
+use padrino::warrants::rule::Rule;
+use padrino::warrants::signature::Signature;
+use padrino::warrants::warrant::Warrant;
+
+// Your adapter: a real scheme's verification, for the scheme number you give
+// it. This stand-in's signature is the key followed by the statement -- anyone
+// can forge it, so never deploy it.
+struct StandIn;
+
+impl SingleSignatures for StandIn {
+    fn scheme(&self) -> u64 {
+        1
+    }
+
+    fn verifies(&self, key: &[u8], statement: &[u8], signature: &[u8]) -> bool {
+        signature == [key, statement].concat()
+    }
+}
+
+let member = |id: u8| Member { id: u64::from(id), keys: vec![Key { scheme: 1, bytes: vec![id] }] };
+let signed = |signer: u8, statement: &[u8]| Evidence::Individual {
+    signatures: vec![Signature { signer: u64::from(signer), scheme: 1, bytes: [&[signer], statement].concat() }],
+};
+
+let mut padrino = Padrino::new(
+    Origin::Fresh(Fresh { instance: InstanceId { node: 1, incarnation: 1 } }),
+    Capabilities { singles: vec![Box::new(StandIn)], batches: vec![] },
+    Box::new(NoOpObserver),
+);
+
+// Epoch 1 founded; epoch 2 certified by a member of epoch 1, over the set's statement.
+let _ = padrino.process(Command::FoundEpoch { epoch: 1, members: vec![member(1), member(2)] });
+let members = vec![member(2), member(3)];
+let warrant = Warrant {
+    root: Root::Chain,
+    rule: Rule::AnyMember,
+    evidence: signed(1, &Statement::epoch_set(2, &members)),
+};
+let receipt = padrino.process(Command::CertifyEpoch { epoch: 2, members, warrant });
+assert_eq!(receipt.output, Output::EpochCertified);
+
+// A claim signed by a member of epoch 2 holds, and names its signers.
+let claim = Claim { kind: 7, digest: vec![0xab; 32] };
+let evidence = signed(3, &Statement::claim(&claim));
+let receipt = padrino.process(Command::VerifyClaim { epoch: 2, claim: claim.clone(), rule: Rule::AnyMember, evidence });
+assert_eq!(receipt.output, Output::ClaimHeld { signers: vec![3] });
+
+// Signed by a member of epoch 1 only, it fails, naming the signer.
+let evidence = signed(1, &Statement::claim(&claim));
+let receipt = padrino.process(Command::VerifyClaim { epoch: 2, claim, rule: Rule::AnyMember, evidence });
+assert_eq!(receipt.output, Output::EvidenceFailed(Failure::UnknownSigner { signer: 1 }));
+```
+
+The caller owns the protocol and the cryptography. `padrino` owns the books.
+
+---
+
+## Validation
+
+| Package | What it tests | Tests |
+|---|---|---|
+| [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 26 rows and 135 conformance vectors, each receipt written by hand | — |
+| `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 82 |
+| `crates/core/` unit tests | Each type and each row in isolation, and the front page's and the README's examples | 77 |
+| `validation/toy-scheme/` | The specification's toy scheme, as the capabilities every tier injects | 6 |
+| `validation/ladder/` | Conformance of the model and of the crate, with single signatures and with batches; every command in every situation over small sets, against the model; properties over random sequences; logs replayed | 29 |
+| `validation/core-validation/` | A seeded cluster simulation: a chain of certifications, honest and forged, lost, duplicated and reordered, nodes restarting fresh, agreement and validity checked across them | 13 |
+| `validation/memory/` | A counting allocator: the books holding what their records need, nothing for refusals and queries, nothing after a drop | 8 |
+
+---
+
+## Project status
+
+| Metric | Value |
+|---|---|
+| Core productive LOC | ~1,030 |
+| Specification | [`spec/`](./spec/SPEC.md) 0.2.0 — its independent model and the crate answer all 135 vectors as written |
+| Total tests | 215 |
+| Code coverage (productive) | 100%, over every tier and over the conformance tier alone |
+| Crappy functions (CRAP score) | 0 |
+| Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
+| `no_std` | Verified on `thumbv7em-none-eabihf`, the crate and its model |
+| Published | [crates.io](https://crates.io/crates/padrino) 0.1.0, the name's placeholder; 0.2.0 not yet |
 
 ---
 
 ## Design principles
 
-The same as its siblings':
+- **Verifies, never signs** — key custody stays outside `padrino`.
+- **Cryptography by capability** — traits, injected; the scheme, its crate and its licence are the implementer's.
+- **A registry, not a state machine** — every answer is a function of the command and the books it names.
+- **The specification is normative** — the crate is a reference implementation; where they disagree, the
+  specification is right.
+- **One entry point, one output** — every call is a command, every command answered by one receipt.
+- **Observer, not logger** — the `Observer` receives every call with its receipt. Wire it to anything.
+- **The log is the record** — numbered receipts rebuild the books; the checkpoint is a query.
+- **Every signer set belongs to an epoch** — consecutive, never changed once held.
+- **Evidence holds wholly or not at all** — one bad signature fails it, naming the first fault.
+- **Batches answer as singles** — however a scheme is checked, the answer is the same.
+- **Verifying and recording are one step** — synchronous, never interrupted.
+- **One struct per file**, and **no `&mut` parameters** — prefer return values over in-place mutation.
 
-- `no_std`, zero `unsafe`.
-- Protocol-independent: it knows no consensus protocol, and the protocol translates for it at one integration
-  point.
-- Technology-independent: cryptography comes in through an injected trait, so no scheme is wired in.
-- Specified before it is built, with conformance vectors.
+Each principle is recorded as an Architecture Decision Record — twenty-five, in [docs/ADRs/](./docs/ADRs/README.md).
+
+---
+
+## Non-goals
+
+`padrino` deliberately does not:
+
+- Sign anything, or hold a private key
+- Choose, wire in or ship a cryptographic scheme
+- Run a key generation, or encrypt and decrypt
+- Decide what a held claim means, or a failed node's fate
+- Interpret a claim's kind or digest
+- Time anything, or own a clock
+- Store anything durably — a restart begins with fresh books
+- Know any protocol — protocols build on top of `padrino`, through one integration point each
+
+---
+
+## Quality gates
+
+```sh
+just stage1   # format, clippy, the no_std check and the tests
+just stage2   # house rules, duplication, CRAP, coverage, mirrored tests, file risk, dependencies
+```
+
+Both gates must pass before any commit lands. Stage 2's gates are
+[`serge4rust`](https://github.com/umbgtt10/serge4rust)'s, the house's quality gates as a library; `xtask/src/main.rs`
+holds only which of them run, in what order, and with what settings, and takes serge4rust from crates.io. They
+drive these tools, each installed once from crates.io:
+
+| Tool | Used by | Install |
+|---|---|---|
+| [`just`](https://crates.io/crates/just) | Runs the two stages | `cargo install just` |
+| [`cargo-stern4rust`](https://crates.io/crates/cargo-stern4rust) | Stage 2 checks the house coding rules in every package | `cargo install cargo-stern4rust` |
+| [`cargo-dry4rust`](https://crates.io/crates/cargo-dry4rust) | Stage 2 refuses duplicated code in `crates/` | `cargo install cargo-dry4rust` |
+| [`cargo-crap4rust`](https://crates.io/crates/cargo-crap4rust) | Stage 2 scores CRAP (Change Risk Anti-Patterns) complexity over `crates/` | `cargo install cargo-crap4rust` |
+| [`cargo-llvm-cov`](https://crates.io/crates/cargo-llvm-cov) | Stage 2 requires every line, region and function of `crates/` covered, by every tier and by conformance alone | `cargo install cargo-llvm-cov` |
+| [`cargo-twin4rust`](https://crates.io/crates/cargo-twin4rust) | Stage 2 requires a mirrored test file for every source file | `cargo install cargo-twin4rust` |
+| [`cargo-iceberg4rust`](https://crates.io/crates/cargo-iceberg4rust) | Stage 2 bounds each file's private implementation risk | `cargo install cargo-iceberg4rust` |
+| [`cargo-deny`](https://crates.io/crates/cargo-deny) | Stage 2 checks advisories, licences and sources | `cargo install --locked cargo-deny` |
+| [`cargo-ripe4rust`](https://crates.io/crates/cargo-ripe4rust) | `just ripe` plans the upgrades the workspace could take, judged against the two stages; it applies nothing | `cargo install cargo-ripe4rust` |
+
+---
+
+## Roadmap
+
+`padrino` is built in four additive slices, each a release, each answering every vector of the ones before it
+unchanged, each for the protocol that needs it:
+
+- **0.2.0, credentials** — built: epochs from either root, admission, revocation, single signatures and batches;
+  for a crash-tolerant protocol.
+- **0.3.0, quorums** — the rules `AtLeast` and `Named`, epoch changes certified by a quorum, a claim's slot, the
+  verified claims' book and the equivocation query; for IBFT.
+- **0.4.0, aggregates** — aggregate and threshold signatures, shares checked and combined, an epoch's group key; for
+  HotStuff.
+- **0.5.0 and on, shares** — the common coin's shares, key-generation transcripts, decryption shares; for
+  HoneyBadger BFT.
+
+Nothing more is built ahead of need. See [IMPLEMENTATION-PLAN.md](./docs/IMPLEMENTATION-PLAN.md) for the plan and
+[DESIGN.md](./docs/DESIGN.md) for the design.
+
+---
+
+## Workspace
+
+The workspace is laid out by role: [`spec/`](./spec/SPEC.md) holds the normative specification, `crates/` the
+library, `validation/` everything that checks it, and `xtask/` the gates.
+
+| Package | Role |
+|---|---|
+| `crates/core/` | The registry: `padrino`, the crate on crates.io |
+| `crates/spec-model/` | The specification's independent model, `no_std` |
+| `validation/toy-scheme/` | The specification's toy scheme, as capabilities, for the tiers below |
+| `validation/ladder/` | Conformance, the exhaustive matrix, property and replay tiers |
+| `validation/core-validation/` | The seeded cluster simulation |
+| `validation/memory/` | The memory tier, a counting allocator in a binary of its own |
+| `xtask/` | The gates, taken from [`serge4rust`](https://github.com/umbgtt10/serge4rust): `cargo xtask stage2` and the commit scores |
 
 ---
 
@@ -56,11 +336,25 @@ The same as its siblings':
 |---|---|
 | [`faction`](https://crates.io/crates/faction) | Membership: whether the cluster is ready, who joins and leaves, who still answers |
 | [`beggar`](https://crates.io/crates/beggar) | Recovery: which chunks of a transfer have moved, at both ends |
-| `padrino` | Credentials: who may join and on whose word, every claim checked against its evidence — in design |
+| [`padrino`](https://crates.io/crates/padrino) | Credentials: who may join and on whose word, every claim checked against its evidence |
 | [`cartel`](https://crates.io/crates/cartel) | Consensus: who voted for what, and when a threshold is reached |
+
+All are `no_std`, protocol-independent and specified, each with one entry point and an observer; the protocol
+translates for each at one integration point.
 
 ---
 
 ## License
 
 MIT. See [LICENSE](./LICENSE).
+
+---
+
+## Links
+
+- [SPEC.md](./spec/SPEC.md) — the normative specification: data model, decision table, prose and conformance vectors
+- [DESIGN.md](./docs/DESIGN.md) — the design: the one question, the vocabulary, the commands, the four targets
+- [ADRs](./docs/ADRs/README.md) — architecture decision records: the design rationale, one decision per file
+- [IMPLEMENTATION-PLAN.md](./docs/IMPLEMENTATION-PLAN.md) — the slices, and what waits until a protocol asks
+- [INVENTORY.md](./docs/INVENTORY.md) — every credential the protocols in view keep, and whose each becomes
+- [CHANGELOG.md](./CHANGELOG.md) — version history

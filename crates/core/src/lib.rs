@@ -4,18 +4,80 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-//! **A `no_std`, protocol-independent credentials bookkeeper.**
+//! **A `no_std`, zero-`unsafe`, protocol-independent credentials bookkeeper.**
 //!
-//! Nobody gets in without someone vouching for them. `padrino` will keep the
-//! books on who may join a cluster and on whose word, and check every claim a
-//! protocol is asked to trust -- a server's request to join, a validator's
-//! certificate, the signers behind a quorum certificate -- against the evidence
-//! it carries. It verifies and never signs: the keys stay with the node, or with
-//! a board's secure element.
+//! Nobody gets in without someone vouching for them. Padrino keeps the books on
+//! who may join a cluster and on whose word -- epochs, each a signer set
+//! founded or certified; the credentials newcomers presented, and their
+//! answers; the members revoked -- and checks every claim a protocol is asked
+//! to trust against the evidence it carries, by one question: does this claim
+//! hold, given this evidence, against this epoch's signers, by this rule? It
+//! verifies and never signs, and names no scheme: the cryptography comes in as
+//! capabilities the deployment injects, and which scheme, from which crate, is
+//! the implementer's choice.
 //!
-//! **Status: design.** This release holds the name and carries no API yet; the
-//! first release with one is 0.2.0. The design so far is in the repository's
-//! `docs/DESIGN.md`.
+//! **Slice 1 is built** -- conformant to version 0.2.0 of the specification in
+//! the repository's `spec/`.
+//!
+//! # What it does
+//!
+//! `TrustAuthority`, `FoundEpoch`, `CertifyEpoch`, `PresentCredential`,
+//! `RevokeMember` and `VerifyClaim`; the queries `ShowEpoch` and `ShowBooks`,
+//! the checkpoint. One entry point, [`padrino::Padrino::process`], answers each
+//! with a numbered receipt and tells the observer.
+//!
+//! * **Two roots** -- a warrant is checked against the authorities, or against an epoch's members: the epoch before, for a certification.
+//! * **Evidence, whole** -- a signer outside the set, a revoked signer, a scheme not injected, a key not held, a signature that does not verify: the first fault fails it, naming the lowest at fault.
+//! * **Capabilities** -- `SingleSignatures` and `SignatureBatches`, each for the scheme its adapter names; a scheme's signatures checked in one batch when batches are injected for it, with the answer singles would give.
+//! * **Admission, recorded** -- a credential answered and recorded, admitted or refused; it makes no one a member.
+//!
+//! # Example
+//!
+//! ```
+//! use padrino::command::Command;
+//! use padrino::fresh::Fresh;
+//! use padrino::instance_id::InstanceId;
+//! use padrino::key::Key;
+//! use padrino::member::Member;
+//! use padrino::no_op_observer::NoOpObserver;
+//! use padrino::origin::Origin;
+//! use padrino::output::Output;
+//! use padrino::padrino::Padrino;
+//! use padrino::traits::single_signatures::SingleSignatures;
+//! use padrino::verification::capabilities::Capabilities;
+//! use padrino::verification::statement::Statement;
+//! use padrino::warrants::claim::Claim;
+//! use padrino::warrants::evidence::Evidence;
+//! use padrino::warrants::rule::Rule;
+//! use padrino::warrants::signature::Signature;
+//!
+//! // A stand-in for a real scheme's adapter: anyone can forge it.
+//! struct StandIn;
+//!
+//! impl SingleSignatures for StandIn {
+//!     fn scheme(&self) -> u64 {
+//!         1
+//!     }
+//!
+//!     fn verifies(&self, key: &[u8], statement: &[u8], signature: &[u8]) -> bool {
+//!         signature == [key, statement].concat()
+//!     }
+//! }
+//!
+//! let mut padrino = Padrino::new(
+//!     Origin::Fresh(Fresh { instance: InstanceId { node: 1, incarnation: 1 } }),
+//!     Capabilities { singles: vec![Box::new(StandIn)], batches: vec![] },
+//!     Box::new(NoOpObserver),
+//! );
+//! let member = Member { id: 1, keys: vec![Key { scheme: 1, bytes: vec![0x01] }] };
+//! let _ = padrino.process(Command::FoundEpoch { epoch: 1, members: vec![member] });
+//!
+//! let claim = Claim { kind: 7, digest: vec![0xab; 32] };
+//! let bytes = [&[0x01], Statement::claim(&claim).as_slice()].concat();
+//! let evidence = Evidence::Individual { signatures: vec![Signature { signer: 1, scheme: 1, bytes }] };
+//! let receipt = padrino.process(Command::VerifyClaim { epoch: 1, claim, rule: Rule::AnyMember, evidence });
+//! assert_eq!(receipt.output, Output::ClaimHeld { signers: vec![1] });
+//! ```
 
 extern crate alloc;
 
@@ -36,3 +98,6 @@ pub mod rows;
 pub mod traits;
 pub mod verification;
 pub mod warrants;
+
+#[cfg(doctest)]
+pub mod readme_doctests;
