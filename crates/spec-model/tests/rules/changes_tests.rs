@@ -62,10 +62,10 @@ fn credential(newcomer: &str) -> Value {
 
 fn warrant() -> Value {
     json!({"root": {"Chain": {}}, "rule": {"AnyMember": {}},
-           "evidence": {"Individual": {"signatures": [
-               {"signer": "5", "scheme": "1", "bytes": ""},
-               {"signer": "2", "scheme": "1", "bytes": ""},
-           ]}}})
+    "evidence": {"Individual": {"signatures": [
+        {"signer": "5", "scheme": "1", "bytes": ""},
+        {"signer": "2", "scheme": "1", "bytes": ""},
+    ]}}})
 }
 
 #[test]
@@ -75,7 +75,12 @@ fn applied_of_a_credential_s_evidence_failure_records_it_refused() {
     let output = json!({"EvidenceFailed": {"UnknownSigner": {"signer": "5"}}});
 
     // Act
-    let after = Changes::applied("unknown-signer", &output, &Call::from_value(&command), &books());
+    let after = Changes::applied(
+        "unknown-signer",
+        &output,
+        &Call::from_value(&command),
+        &books(),
+    );
 
     // Assert
     assert_eq!(
@@ -252,7 +257,10 @@ fn applied_of_member_revoked_revokes_the_member() {
 fn applied_of_newcomer_admitted_records_it_admitted_after_those_before() {
     // Arrange
     let command = credential("9");
-    let earlier = admission(8, CredentialAnswer::Refused(json!({"KeyNotHeld": {"signer": "2"}})));
+    let earlier = admission(
+        8,
+        CredentialAnswer::Refused(json!({"KeyNotHeld": {"signer": "2"}})),
+    );
     let before = InstanceState {
         admissions: vec![earlier.clone()],
         ..books()
@@ -267,5 +275,8 @@ fn applied_of_newcomer_admitted_records_it_admitted_after_those_before() {
     );
 
     // Assert
-    assert_eq!(after.admissions, [earlier, admission(9, CredentialAnswer::Admitted)]);
+    assert_eq!(
+        after.admissions,
+        [earlier, admission(9, CredentialAnswer::Admitted)]
+    );
 }

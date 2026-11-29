@@ -30,16 +30,20 @@ impl Changes {
             .filter(|_| call.name() == "PresentCredential");
         match (row, failure) {
             ("authority-trusted", _) => after.authorities.extend(call.holders()),
-            ("epoch-founded", _) => after.epochs.push(Self::record(call, Certification::Founded)),
-            ("epoch-certified", _) => after
+            ("epoch-founded", _) => after
                 .epochs
-                .push(Self::record(call, Certification::Certified(Self::backing(call)))),
+                .push(Self::record(call, Certification::Founded)),
+            ("epoch-certified", _) => after.epochs.push(Self::record(
+                call,
+                Certification::Certified(Self::backing(call)),
+            )),
             ("newcomer-admitted", _) => after
                 .admissions
                 .push(Self::admission(call, CredentialAnswer::Admitted)),
-            (_, Some(failure)) => after
-                .admissions
-                .push(Self::admission(call, CredentialAnswer::Refused(failure.clone()))),
+            (_, Some(failure)) => after.admissions.push(Self::admission(
+                call,
+                CredentialAnswer::Refused(failure.clone()),
+            )),
             ("member-revoked", _) => after.revoked.push(call.number("member")),
             _ => {}
         }
@@ -61,7 +65,11 @@ impl Changes {
         Backing {
             root: String::from(call.root().expect("a warranted command names its root")),
             rule: String::from(call.rule()),
-            signers: call.signatures().iter().map(|signature| signature.signer).collect(),
+            signers: call
+                .signatures()
+                .iter()
+                .map(|signature| signature.signer)
+                .collect(),
         }
     }
 

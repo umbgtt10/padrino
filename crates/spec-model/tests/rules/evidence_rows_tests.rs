@@ -86,6 +86,23 @@ fn answer_of_a_row_not_about_the_evidence_is_none() {
 }
 
 #[test]
+fn answer_of_a_row_not_about_the_evidence_to_a_command_carrying_none_is_none() {
+    // Arrange
+    let command = json!({"TrustAuthority": {"authority": "8", "keys": []}});
+
+    // Act
+    let answer = EvidenceRows::answer(
+        "authority-already-trusted",
+        &Call::from_value(&command),
+        &books(&[]),
+        &INJECTED,
+    );
+
+    // Assert
+    assert_eq!(answer, None);
+}
+
+#[test]
 fn answer_of_key_not_held_to_a_signature_in_a_scheme_its_signer_has_no_key_in() {
     // Arrange
     let command = claim_signed(json!([signature(2, 2, &[0x00])]));

@@ -14,11 +14,12 @@ use crate::toy_scheme::ToyScheme;
 
 // The rows the evidence answers, after the books (§7): given a row, what its
 // failure carries when it applies, or nothing -- for a row that is not about
-// the evidence, nothing. Each is the lowest signer or scheme at fault, the
-// signatures checked against the signer set the command's root names -- the
-// authorities, or an epoch's members: for a certification the epoch before it,
-// for a credential or a claim the epoch it names -- and over the statement its
-// subject writes (§6), in the toy scheme, the one the vectors are signed in.
+// the evidence, nothing, and nothing of the command read. Each is the lowest
+// signer or scheme at fault, the signatures checked against the signer set the
+// command's root names -- the authorities, or an epoch's members: for a
+// certification the epoch before it, for a credential or a claim the epoch it
+// names -- and over the statement its subject writes (§6), in the toy scheme,
+// the one the vectors are signed in.
 pub struct EvidenceRows;
 
 impl EvidenceRows {
@@ -29,69 +30,58 @@ impl EvidenceRows {
         state: &InstanceState,
         injected: &[u64],
     ) -> Option<Value> {
+        let name = match row {
+            "scheme-not-injected" => "scheme",
+            "unknown-signer" | "signer-revoked" | "key-not-held" | "signature-invalid" => "signer",
+            _ => return None,
+        };
         let (set, an_epoch_s) = Self::signer_set(call, state);
         let signatures = call.signatures();
         let holder = |signer: u64| set.iter().find(|member| member.id == signer);
-        let (lowest, name) = match row {
-            "unknown-signer" => (
-                signatures
-                    .iter()
-                    .map(|signature| signature.signer)
-                    .filter(|signer| holder(*signer).is_none())
-                    .min(),
-                "signer",
-            ),
-            "signer-revoked" => (
-                signatures
-                    .iter()
-                    .map(|signature| signature.signer)
-                    .filter(|signer| an_epoch_s && state.revoked.contains(signer))
-                    .min(),
-                "signer",
-            ),
-            "scheme-not-injected" => (
-                signatures
-                    .iter()
-                    .map(|signature| signature.scheme)
-                    .filter(|scheme| !injected.contains(scheme))
-                    .min(),
-                "scheme",
-            ),
-            "key-not-held" => (
+        let lowest = match row {
+            "unknown-signer" => signatures
+                .iter()
+                .map(|signature| signature.signer)
+                .filter(|signer| holder(*signer).is_none())
+                .min(),
+            "signer-revoked" => signatures
+                .iter()
+                .map(|signature| signature.signer)
+                .filter(|signer| an_epoch_s && state.revoked.contains(signer))
+                .min(),
+            "scheme-not-injected" => signatures
+                .iter()
+                .map(|signature| signature.scheme)
+                .filter(|scheme| !injected.contains(scheme))
+                .min(),
+            "key-not-held" => signatures
+                .iter()
+                .filter(|signature| {
+                    holder(signature.signer).is_some_and(|member| {
+                        !member.keys.iter().any(|key| key.scheme == signature.scheme)
+                    })
+                })
+                .map(|signature| signature.signer)
+                .min(),
+            _ => {
+                let statement = Self::statement(call);
                 signatures
                     .iter()
                     .filter(|signature| {
-                        holder(signature.signer).is_some_and(|member| {
-                            !member.keys.iter().any(|key| key.scheme == signature.scheme)
-                        })
+                        holder(signature.signer)
+                            .and_then(|member| {
+                                member
+                                    .keys
+                                    .iter()
+                                    .find(|key| key.scheme == signature.scheme)
+                            })
+                            .is_some_and(|key| {
+                                !ToyScheme::verifies(&key.bytes, &statement, &signature.bytes)
+                            })
                     })
                     .map(|signature| signature.signer)
-                    .min(),
-                "signer",
-            ),
-            "signature-invalid" => {
-                let statement = Self::statement(call);
-                (
-                    signatures
-                        .iter()
-                        .filter(|signature| {
-                            holder(signature.signer)
-                                .and_then(|member| {
-                                    member
-                                        .keys
-                                        .iter()
-                                        .find(|key| key.scheme == signature.scheme)
-                                })
-                                .is_some_and(|key| {
-                                    !ToyScheme::verifies(&key.bytes, &statement, &signature.bytes)
-                                })
-                        })
-                        .map(|signature| signature.signer)
-                        .min(),
-                    "signer",
-                )
+                    .min()
             }
-            _ => (None, ""),
         };
         lowest.map(|lowest| Encoding::variant(name, Encoding::number(lowest)))
     }
