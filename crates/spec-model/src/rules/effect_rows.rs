@@ -24,8 +24,11 @@ impl EffectRows {
             "authority-trusted" | "epoch-founded" | "epoch-certified" | "newcomer-admitted"
             | "member-revoked" => Some(json!({})),
             "claim-held" => {
-                let signers: Vec<u64> =
-                    call.signatures().iter().map(|signature| signature.signer).collect();
+                let signers: Vec<u64> = call
+                    .signatures()
+                    .iter()
+                    .map(|signature| signature.signer)
+                    .collect();
                 Some(json!({"signers": Encoding::numbers(&signers)}))
             }
             "epoch-shown" => state

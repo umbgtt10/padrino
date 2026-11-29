@@ -106,7 +106,10 @@ fn answer_of_claim_held_is_the_signers_behind_the_evidence_ascending() {
 fn answer_of_each_row_a_change_follows_carries_nothing() {
     // Arrange
     let commands = [
-        ("authority-trusted", json!({"TrustAuthority": {"authority": "8", "keys": []}})),
+        (
+            "authority-trusted",
+            json!({"TrustAuthority": {"authority": "8", "keys": []}}),
+        ),
         (
             "epoch-founded",
             json!({"FoundEpoch": {"epoch": "1", "members": [{"member": "2", "keys": []}]}}),
@@ -127,11 +130,20 @@ fn answer_of_each_row_a_change_follows_carries_nothing() {
     ];
 
     // Act
-    let answers =
-        commands.map(|(row, command)| EffectRows::answer(row, &Call::from_value(&command), &books()));
+    let answers = commands
+        .map(|(row, command)| EffectRows::answer(row, &Call::from_value(&command), &books()));
 
     // Assert
-    assert_eq!(answers, [Some(json!({})), Some(json!({})), Some(json!({})), Some(json!({})), Some(json!({}))]);
+    assert_eq!(
+        answers,
+        [
+            Some(json!({})),
+            Some(json!({})),
+            Some(json!({})),
+            Some(json!({})),
+            Some(json!({}))
+        ]
+    );
 }
 
 #[test]

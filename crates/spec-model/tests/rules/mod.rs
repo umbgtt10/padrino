@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 mod book_rows_tests;
+mod changes_tests;
 mod effect_rows_tests;
 mod evidence_rows_tests;
 mod form_rows_tests;
