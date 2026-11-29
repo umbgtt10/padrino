@@ -1,0 +1,56 @@
+{
+  "description": "An authority is trusted with its keys.",
+  "rows": [
+    "authority-trusted"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "7",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "e7"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "AuthorityTrusted": {}
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [
+      {
+        "authority": "7",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "e7"
+          }
+        ]
+      }
+    ],
+    "epochs": [],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "3"
+  }
+}

@@ -1,0 +1,1300 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:padrino:spec:0.2.0:schema",
+ "title": "padrino 0.2.0 -- the data model",
+ "description": "Every command, receipt, output, rejection, failure and the checkpoint, and the forms of a conformance vector, of the decision table and of the released vectors. Normative with SPEC.md.",
+ "$ref": "#/$defs/vector",
+ "$defs": {
+  "u64": {
+   "description": "A u64 as a string of decimal digits: no sign, no leading zero, no exponent.",
+   "type": "string",
+   "pattern": "^(0|[1-9][0-9]{0,19})$"
+  },
+  "bytes": {
+   "description": "Bytes, possibly none, as lowercase hexadecimal digits, two to a byte.",
+   "type": "string",
+   "pattern": "^([0-9a-f]{2})*$"
+  },
+  "nothing": {
+   "description": "What a value of an enumeration that carries nothing carries.",
+   "type": "object",
+   "maxProperties": 0
+  },
+  "instance_id": {
+   "description": "A node and an incarnation: tells one instance's receipts from another's.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "node",
+    "incarnation"
+   ],
+   "properties": {
+    "node": {
+     "$ref": "#/$defs/u64"
+    },
+    "incarnation": {
+     "$ref": "#/$defs/u64"
+    }
+   }
+  },
+  "key": {
+   "description": "A public key: a scheme, never interpreted, and its bytes.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "scheme",
+    "bytes"
+   ],
+   "properties": {
+    "scheme": {
+     "$ref": "#/$defs/u64"
+    },
+    "bytes": {
+     "$ref": "#/$defs/bytes"
+    }
+   }
+  },
+  "member": {
+   "description": "A member of an epoch's set: its id and its keys, at most one a scheme.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "member",
+    "keys"
+   ],
+   "properties": {
+    "member": {
+     "$ref": "#/$defs/u64"
+    },
+    "keys": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/key"
+     }
+    }
+   }
+  },
+  "authority": {
+   "description": "An authority the instance trusts: its id and its keys, at most one a scheme.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "authority",
+    "keys"
+   ],
+   "properties": {
+    "authority": {
+     "$ref": "#/$defs/u64"
+    },
+    "keys": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/key"
+     }
+    }
+   }
+  },
+  "signature": {
+   "description": "A signature made by one signer: the signer's id, a scheme and its bytes.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "signer",
+    "scheme",
+    "bytes"
+   ],
+   "properties": {
+    "signer": {
+     "$ref": "#/$defs/u64"
+    },
+    "scheme": {
+     "$ref": "#/$defs/u64"
+    },
+    "bytes": {
+     "$ref": "#/$defs/bytes"
+    }
+   }
+  },
+  "evidence": {
+   "description": "Signatures, in one of the shapes this version names: individual signatures, one a signer.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Individual"
+     ],
+     "properties": {
+      "Individual": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signatures"
+       ],
+       "properties": {
+        "signatures": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/signature"
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "rule": {
+   "description": "What evidence must show once every signature in it is genuine: in this version, any member.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "AnyMember"
+     ],
+     "properties": {
+      "AnyMember": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    }
+   ]
+  },
+  "root": {
+   "description": "The signer set a warrant's evidence is checked against: the authorities, or an epoch's members.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Authority"
+     ],
+     "properties": {
+      "Authority": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Chain"
+     ],
+     "properties": {
+      "Chain": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    }
+   ]
+  },
+  "warrant": {
+   "description": "What certifies an epoch's set or a credential: a root, a rule and evidence.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "root",
+    "rule",
+    "evidence"
+   ],
+   "properties": {
+    "root": {
+     "$ref": "#/$defs/root"
+    },
+    "rule": {
+     "$ref": "#/$defs/rule"
+    },
+    "evidence": {
+     "$ref": "#/$defs/evidence"
+    }
+   }
+  },
+  "claim": {
+   "description": "A kind the protocol chooses and a digest, never interpreted.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "digest"
+   ],
+   "properties": {
+    "kind": {
+     "$ref": "#/$defs/u64"
+    },
+    "digest": {
+     "$ref": "#/$defs/bytes"
+    }
+   }
+  },
+  "backing": {
+   "description": "On whose word: a warrant's root, its rule and the signers its evidence names, in ascending order.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "root",
+    "rule",
+    "signers"
+   ],
+   "properties": {
+    "root": {
+     "$ref": "#/$defs/root"
+    },
+    "rule": {
+     "$ref": "#/$defs/rule"
+    },
+    "signers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/u64"
+     },
+     "uniqueItems": true,
+     "minItems": 1
+    }
+   }
+  },
+  "certification": {
+   "description": "How an epoch was established: founded, or certified, and on whose word.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Founded"
+     ],
+     "properties": {
+      "Founded": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Certified"
+     ],
+     "properties": {
+      "Certified": {
+       "$ref": "#/$defs/backing"
+      }
+     }
+    }
+   ]
+  },
+  "epoch_record": {
+   "description": "An epoch's record: the epoch, its members in ascending order, its certification.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "epoch",
+    "members",
+    "certification"
+   ],
+   "properties": {
+    "epoch": {
+     "$ref": "#/$defs/u64"
+    },
+    "members": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/member"
+     },
+     "minItems": 1
+    },
+    "certification": {
+     "$ref": "#/$defs/certification"
+    }
+   }
+  },
+  "answer": {
+   "description": "A credential's answer: admitted, or refused for the failure of its evidence.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Admitted"
+     ],
+     "properties": {
+      "Admitted": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Refused"
+     ],
+     "properties": {
+      "Refused": {
+       "$ref": "#/$defs/failure"
+      }
+     }
+    }
+   ]
+  },
+  "admission": {
+   "description": "A credential presented and its answer.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "newcomer",
+    "epoch",
+    "keys",
+    "backing",
+    "answer"
+   ],
+   "properties": {
+    "newcomer": {
+     "$ref": "#/$defs/u64"
+    },
+    "epoch": {
+     "$ref": "#/$defs/u64"
+    },
+    "keys": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/key"
+     }
+    },
+    "backing": {
+     "$ref": "#/$defs/backing"
+    },
+    "answer": {
+     "$ref": "#/$defs/answer"
+    }
+   }
+  },
+  "checkpoint": {
+   "description": "The books, as ShowBooks answers them: the instance id, the authorities, the epochs, the admissions in the order presented, the members revoked, and the next receipt's number.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "instance",
+    "authorities",
+    "epochs",
+    "admissions",
+    "revoked",
+    "next_receipt"
+   ],
+   "properties": {
+    "instance": {
+     "$ref": "#/$defs/instance_id"
+    },
+    "authorities": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/authority"
+     }
+    },
+    "epochs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/epoch_record"
+     }
+    },
+    "admissions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/admission"
+     }
+    },
+    "revoked": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/u64"
+     },
+     "uniqueItems": true
+    },
+    "next_receipt": {
+     "$ref": "#/$defs/u64"
+    }
+   }
+  },
+  "fresh": {
+   "description": "What a fresh instance is created with: its instance id.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "instance"
+   ],
+   "properties": {
+    "instance": {
+     "$ref": "#/$defs/instance_id"
+    }
+   }
+  },
+  "origin": {
+   "description": "Where an instance comes from: in this version, fresh.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Fresh"
+     ],
+     "properties": {
+      "Fresh": {
+       "$ref": "#/$defs/fresh"
+      }
+     }
+    }
+   ]
+  },
+  "command": {
+   "description": "What a caller asks of an instance: imperative, as every command is.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "TrustAuthority"
+     ],
+     "properties": {
+      "TrustAuthority": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "authority",
+        "keys"
+       ],
+       "properties": {
+        "authority": {
+         "$ref": "#/$defs/u64"
+        },
+        "keys": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/key"
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "FoundEpoch"
+     ],
+     "properties": {
+      "FoundEpoch": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "epoch",
+        "members"
+       ],
+       "properties": {
+        "epoch": {
+         "$ref": "#/$defs/u64"
+        },
+        "members": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/member"
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "CertifyEpoch"
+     ],
+     "properties": {
+      "CertifyEpoch": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "epoch",
+        "members",
+        "warrant"
+       ],
+       "properties": {
+        "epoch": {
+         "$ref": "#/$defs/u64"
+        },
+        "members": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/member"
+         }
+        },
+        "warrant": {
+         "$ref": "#/$defs/warrant"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "PresentCredential"
+     ],
+     "properties": {
+      "PresentCredential": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "newcomer",
+        "keys",
+        "epoch",
+        "warrant"
+       ],
+       "properties": {
+        "newcomer": {
+         "$ref": "#/$defs/u64"
+        },
+        "keys": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/key"
+         }
+        },
+        "epoch": {
+         "$ref": "#/$defs/u64"
+        },
+        "warrant": {
+         "$ref": "#/$defs/warrant"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "RevokeMember"
+     ],
+     "properties": {
+      "RevokeMember": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "member"
+       ],
+       "properties": {
+        "member": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "VerifyClaim"
+     ],
+     "properties": {
+      "VerifyClaim": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "epoch",
+        "claim",
+        "rule",
+        "evidence"
+       ],
+       "properties": {
+        "epoch": {
+         "$ref": "#/$defs/u64"
+        },
+        "claim": {
+         "$ref": "#/$defs/claim"
+        },
+        "rule": {
+         "$ref": "#/$defs/rule"
+        },
+        "evidence": {
+         "$ref": "#/$defs/evidence"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ShowEpoch"
+     ],
+     "properties": {
+      "ShowEpoch": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "epoch"
+       ],
+       "properties": {
+        "epoch": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ShowBooks"
+     ],
+     "properties": {
+      "ShowBooks": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    }
+   ]
+  },
+  "rejection": {
+   "description": "Why a command could not be asked, with what the log needs beside the command.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "NoMembers"
+     ],
+     "properties": {
+      "NoMembers": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "RepeatedMember"
+     ],
+     "properties": {
+      "RepeatedMember": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "member"
+       ],
+       "properties": {
+        "member": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "RepeatedScheme"
+     ],
+     "properties": {
+      "RepeatedScheme": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "scheme"
+       ],
+       "properties": {
+        "scheme": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "NoSignatures"
+     ],
+     "properties": {
+      "NoSignatures": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "RepeatedSigner"
+     ],
+     "properties": {
+      "RepeatedSigner": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signer"
+       ],
+       "properties": {
+        "signer": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "AuthorityAlreadyTrusted"
+     ],
+     "properties": {
+      "AuthorityAlreadyTrusted": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "AlreadyFounded"
+     ],
+     "properties": {
+      "AlreadyFounded": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "NotTheNextEpoch"
+     ],
+     "properties": {
+      "NotTheNextEpoch": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "latest"
+       ],
+       "properties": {
+        "latest": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "NoPrecedingEpoch"
+     ],
+     "properties": {
+      "NoPrecedingEpoch": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "EpochNotHeld"
+     ],
+     "properties": {
+      "EpochNotHeld": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "RevokedMember"
+     ],
+     "properties": {
+      "RevokedMember": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "member"
+       ],
+       "properties": {
+        "member": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "AlreadyAMember"
+     ],
+     "properties": {
+      "AlreadyAMember": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "AlreadyRevoked"
+     ],
+     "properties": {
+      "AlreadyRevoked": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    }
+   ]
+  },
+  "failure": {
+   "description": "Why evidence does not make what it backs hold: the first fault, the lowest signer or scheme at fault.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "UnknownSigner"
+     ],
+     "properties": {
+      "UnknownSigner": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signer"
+       ],
+       "properties": {
+        "signer": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "SignerRevoked"
+     ],
+     "properties": {
+      "SignerRevoked": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signer"
+       ],
+       "properties": {
+        "signer": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "SchemeNotInjected"
+     ],
+     "properties": {
+      "SchemeNotInjected": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "scheme"
+       ],
+       "properties": {
+        "scheme": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "KeyNotHeld"
+     ],
+     "properties": {
+      "KeyNotHeld": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signer"
+       ],
+       "properties": {
+        "signer": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "SignatureInvalid"
+     ],
+     "properties": {
+      "SignatureInvalid": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signer"
+       ],
+       "properties": {
+        "signer": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "output": {
+   "description": "What happened: past participle, as every output is.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "AuthorityTrusted"
+     ],
+     "properties": {
+      "AuthorityTrusted": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "EpochFounded"
+     ],
+     "properties": {
+      "EpochFounded": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "EpochCertified"
+     ],
+     "properties": {
+      "EpochCertified": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "NewcomerAdmitted"
+     ],
+     "properties": {
+      "NewcomerAdmitted": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "MemberRevoked"
+     ],
+     "properties": {
+      "MemberRevoked": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ClaimHeld"
+     ],
+     "properties": {
+      "ClaimHeld": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signers"
+       ],
+       "properties": {
+        "signers": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/u64"
+         },
+         "uniqueItems": true,
+         "minItems": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "EpochShown"
+     ],
+     "properties": {
+      "EpochShown": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "record"
+       ],
+       "properties": {
+        "record": {
+         "$ref": "#/$defs/epoch_record"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "BooksShown"
+     ],
+     "properties": {
+      "BooksShown": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "checkpoint"
+       ],
+       "properties": {
+        "checkpoint": {
+         "$ref": "#/$defs/checkpoint"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "EvidenceFailed"
+     ],
+     "properties": {
+      "EvidenceFailed": {
+       "$ref": "#/$defs/failure"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "CommandRejected"
+     ],
+     "properties": {
+      "CommandRejected": {
+       "$ref": "#/$defs/rejection"
+      }
+     }
+    }
+   ]
+  },
+  "receipt": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "number",
+    "output"
+   ],
+   "properties": {
+    "number": {
+     "$ref": "#/$defs/u64"
+    },
+    "output": {
+     "$ref": "#/$defs/output"
+    }
+   }
+  },
+  "step": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "command",
+    "receipt"
+   ],
+   "properties": {
+    "command": {
+     "$ref": "#/$defs/command"
+    },
+    "receipt": {
+     "$ref": "#/$defs/receipt"
+    }
+   }
+  },
+  "vector": {
+   "description": "A conformance vector: an origin, steps and the checkpoint a closing ShowBooks answers.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "description",
+    "rows",
+    "origin",
+    "steps",
+    "final"
+   ],
+   "properties": {
+    "description": {
+     "type": "string"
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "uniqueItems": true,
+     "minItems": 1
+    },
+    "origin": {
+     "$ref": "#/$defs/origin"
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/step"
+     },
+     "minItems": 1
+    },
+    "final": {
+     "$ref": "#/$defs/checkpoint"
+    }
+   }
+  },
+  "matrix": {
+   "description": "The decision table: its rows in check order.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "rows"
+   ],
+   "properties": {
+    "version": {
+     "type": "string"
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "commands",
+       "situation",
+       "output"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "commands": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "uniqueItems": true,
+        "minItems": 1
+       },
+       "situation": {
+        "type": "string"
+       },
+       "output": {
+        "type": "string"
+       },
+       "rejection": {
+        "type": "string"
+       },
+       "failure": {
+        "type": "string"
+       }
+      }
+     },
+     "uniqueItems": true,
+     "minItems": 1
+    }
+   }
+  },
+  "released": {
+   "description": "Every vector of every released version, by its file's name, the version that released it and the SHA-256 digest of its bytes; one withdrawn names the version that withdrew it.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "vectors"
+   ],
+   "properties": {
+    "vectors": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "version",
+       "sha256"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "version": {
+        "type": "string"
+       },
+       "sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       },
+       "withdrawn": {
+        "type": "string"
+       }
+      }
+     },
+     "uniqueItems": true
+    }
+   }
+  }
+ }
+}

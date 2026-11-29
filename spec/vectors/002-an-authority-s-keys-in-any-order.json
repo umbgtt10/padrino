@@ -1,0 +1,64 @@
+{
+  "description": "An authority's keys may be given in any order; the books hold them in ascending order of scheme.",
+  "rows": [
+    "authority-trusted"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "7",
+          "keys": [
+            {
+              "scheme": "2",
+              "bytes": "f7"
+            },
+            {
+              "scheme": "1",
+              "bytes": "e7"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "AuthorityTrusted": {}
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [
+      {
+        "authority": "7",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "e7"
+          },
+          {
+            "scheme": "2",
+            "bytes": "f7"
+          }
+        ]
+      }
+    ],
+    "epochs": [],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "3"
+  }
+}

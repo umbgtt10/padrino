@@ -1,0 +1,78 @@
+{
+  "description": "An authority trusted again is refused, and keeps the keys it was trusted with.",
+  "rows": [
+    "authority-trusted",
+    "authority-already-trusted"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "7",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "e7"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "AuthorityTrusted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "7",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "e9"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "CommandRejected": {
+            "AuthorityAlreadyTrusted": {}
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [
+      {
+        "authority": "7",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "e7"
+          }
+        ]
+      }
+    ],
+    "epochs": [],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "4"
+  }
+}

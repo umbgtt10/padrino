@@ -1,0 +1,50 @@
+{
+  "description": "The checkpoint names the instance it is of.",
+  "rows": [
+    "books-shown"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "4",
+        "incarnation": "18446744073709551615"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "ShowBooks": {}
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "BooksShown": {
+            "checkpoint": {
+              "instance": {
+                "node": "4",
+                "incarnation": "18446744073709551615"
+              },
+              "authorities": [],
+              "epochs": [],
+              "admissions": [],
+              "revoked": [],
+              "next_receipt": "2"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "4",
+      "incarnation": "18446744073709551615"
+    },
+    "authorities": [],
+    "epochs": [],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "3"
+  }
+}

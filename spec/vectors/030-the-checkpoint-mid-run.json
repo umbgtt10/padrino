@@ -1,0 +1,237 @@
+{
+  "description": "The checkpoint describes the books after its own call, its next receipt included.",
+  "rows": [
+    "authority-trusted",
+    "epoch-founded",
+    "member-revoked",
+    "books-shown"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "7",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "e7"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "AuthorityTrusted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "RevokeMember": {
+          "member": "3"
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "MemberRevoked": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "ShowBooks": {}
+      },
+      "receipt": {
+        "number": "4",
+        "output": {
+          "BooksShown": {
+            "checkpoint": {
+              "instance": {
+                "node": "1",
+                "incarnation": "1"
+              },
+              "authorities": [
+                {
+                  "authority": "7",
+                  "keys": [
+                    {
+                      "scheme": "1",
+                      "bytes": "e7"
+                    }
+                  ]
+                }
+              ],
+              "epochs": [
+                {
+                  "epoch": "1",
+                  "members": [
+                    {
+                      "member": "1",
+                      "keys": [
+                        {
+                          "scheme": "1",
+                          "bytes": "a1"
+                        }
+                      ]
+                    },
+                    {
+                      "member": "2",
+                      "keys": [
+                        {
+                          "scheme": "1",
+                          "bytes": "a2"
+                        }
+                      ]
+                    },
+                    {
+                      "member": "3",
+                      "keys": [
+                        {
+                          "scheme": "1",
+                          "bytes": "a3"
+                        }
+                      ]
+                    }
+                  ],
+                  "certification": {
+                    "Founded": {}
+                  }
+                }
+              ],
+              "admissions": [],
+              "revoked": [
+                "3"
+              ],
+              "next_receipt": "5"
+            }
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "RevokeMember": {
+          "member": "1"
+        }
+      },
+      "receipt": {
+        "number": "5",
+        "output": {
+          "MemberRevoked": {}
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [
+      {
+        "authority": "7",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "e7"
+          }
+        ]
+      }
+    ],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [],
+    "revoked": [
+      "1",
+      "3"
+    ],
+    "next_receipt": "7"
+  }
+}

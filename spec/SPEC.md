@@ -1,0 +1,337 @@
+# padrino — the specification
+
+**Version 0.2.0.** The four parts of this specification are versioned together: this prose, the data model in
+[`schema.json`](schema.json), the decision table in [`matrix.json`](matrix.json) and the conformance vectors in
+[`vectors/`](vectors/). It is normative; the `padrino` crate is one implementation of it, and where the two disagree
+the specification is right ([`P0-ADR-SpecificationIsNormativeCrateIsReference`](../docs/ADRs/P0-ADR-SpecificationIsNormativeCrateIsReference.md)).
+
+**What 0.2.0 covers:** an instance, created fresh with the capabilities it is injected with and the observer it
+reports every call to; the authorities it trusts; epochs from either root, founded and certified; admission, a
+newcomer's credential presented, answered and recorded; revocation; a claim checked by individual signatures under
+the rule any member; the queries `ShowEpoch` and `ShowBooks`, the checkpoint; the statements every signature covers;
+and the toy scheme the vectors are signed in. What later versions add is §16.
+
+## 1. Conventions
+
+**Every u64 is a string of decimal digits**, with no sign, no leading zero and no exponent, its value within
+`0..=18446744073709551615`. Many JSON parsers read numbers as 64-bit floats, exact only to 2⁵³.
+
+**Every byte string is a string of lowercase hexadecimal digits**, two to a byte, the empty string for no bytes: a
+key's bytes, a signature's bytes, a claim's digest. Byte strings are compared byte by byte.
+
+**Every value of an enumeration is an object with exactly one member**, named for the value: `{"ShowBooks": {}}`,
+`{"CommandRejected": {"RepeatedMember": {"member": "3"}}}`. A value that carries nothing carries the empty object.
+
+**Names are the vocabulary's** ([`DESIGN.md`](../docs/DESIGN.md), settled for release 0.2.0). Commands are imperative
+and outputs past participle.
+
+**Canonical order.** Wherever an answer or a statement lists them:
+- members, authorities, signers and revoked members come in ascending order of their ids;
+- a holder's keys come in ascending order of their schemes;
+- epochs come in ascending order;
+- admissions come in the order they were presented.
+
+The order a command gives its lists in does not matter, unless a row says it does. An answer has exactly one form,
+so two implementations' logs of the same calls are identical.
+
+**Growth.** A member a later version adds to a form is omitted wherever it holds the value that keeps this version's
+behaviour, and a field a later version adds to a statement (§6) is written only when given. Every answer this
+version gives, and every statement it writes, is therefore given and written the same by every later version, and
+every vector released here passes unchanged there
+([`P1-ADR-TheEvidenceShapesAreLeftOpen`](../docs/ADRs/P1-ADR-TheEvidenceShapesAreLeftOpen.md)).
+
+## 2. An instance
+
+**An instance is created fresh**, with an instance id, the capabilities it is injected with (§4), and an observer
+(§3). The instance id is a node and an incarnation; it tells one instance's receipts from another's. The caller
+guarantees that an incarnation never repeats for its node: a node that restarts is a new instance
+([`P1-ADR-TheLogIsTheRecord`](../docs/ADRs/P1-ADR-TheLogIsTheRecord.md)).
+
+**A fresh instance** trusts no authority, holds no epoch, has recorded no admission and revoked no member, and its
+first receipt is number 1.
+
+## 3. One entry point, one output
+
+**Every call is a command, and every command is answered with a receipt**: an output and a number. The number is
+one more than the instance's previous receipt's, the first being 1, whatever the output
+([`P1-ADR-OneEntryPointOneOutput`](../docs/ADRs/P1-ADR-OneEntryPointOneOutput.md)).
+
+**The answer is total and deterministic.** Every command has exactly one output in every state, given by the first
+row of [`matrix.json`](matrix.json) that applies to it, in the matrix's order. The same state, the same capabilities
+and the same command give the same receipt.
+
+**Every call is reported to the instance's observer**, told the command and its receipt, exactly once, by the time
+the receipt is returned. The observer answers nothing, so it cannot change an output
+([`P1-ADR-EveryCallIsObserved`](../docs/ADRs/P1-ADR-EveryCallIsObserved.md)).
+
+**Three kinds of output:**
+- what happened, when the command takes effect or a query is answered;
+- **`EvidenceFailed`**, carrying a failure: the command was well formed and could be asked, and its evidence does not
+  make it hold (§7);
+- **`CommandRejected`**, carrying a rejection: the command could not be asked -- its form is wrong, or it contradicts
+  the books.
+
+**A rejection changes nothing** but the receipt number, and neither does a query. **A failure changes nothing** but
+the receipt number, except that a credential's failure is recorded as its answer (§11).
+
+**An output says what happened, never what was asked.** The command is beside it in the log.
+
+## 4. Cryptography, injected
+
+padrino verifies and never signs ([`P0-ADR-PadrinoVerifiesNeverSigns`](../docs/ADRs/P0-ADR-PadrinoVerifiesNeverSigns.md)).
+
+**A scheme is a u64** tagging a key or a signature with the scheme it is in. padrino never interprets it: the
+deployment chooses which number stands for which scheme. **A key** is a scheme and bytes, a public key; **a
+signature** is a scheme and bytes.
+
+**An instance is injected with capabilities**, each for one scheme
+([`P0-ADR-CryptographyIsInjectedByCapability`](../docs/ADRs/P0-ADR-CryptographyIsInjectedByCapability.md)):
+- **single signatures**: given a key's bytes, a statement and a signature's bytes, whether the signature verifies;
+- **batches**: given several of those, whether each verifies -- the answer single signatures would give it.
+
+**A scheme is injected** when a capability of either kind is injected for it. Evidence in a scheme that is not
+injected fails (§7). padrino checks the signatures of one scheme in a piece of evidence as one batch when batches
+are injected for that scheme, and one by one otherwise; **the answer is the same however they are checked**
+([`P1-ADR-BatchesAnswerAsSingles`](../docs/ADRs/P1-ADR-BatchesAnswerAsSingles.md)). Given two capabilities of one kind
+for one scheme, the first is used.
+
+## 5. The books
+
+**The authorities** are the signers the instance trusts outside the epochs: each an id and its keys, trusted by
+`TrustAuthority` (§8).
+
+**The epochs** are signer sets, each with its record:
+- **the epoch**, a u64;
+- **its members**: each an id and its keys, distinct, in ascending order;
+- **its certification**: `Founded`, or `Certified` with the root, the rule and the signers that certified it.
+
+The epochs held are consecutive: **the latest** is the highest; a founded epoch is the first, and each certified
+epoch is one more than the latest before it ([`P1-ADR-EverySignerSetBelongsToAnEpoch`](../docs/ADRs/P1-ADR-EverySignerSetBelongsToAnEpoch.md)).
+An epoch, once held, never changes.
+
+**The admissions** are the credentials presented, each with its answer, in the order presented (§11).
+
+**The revocations** are the members revoked, each once (§12).
+
+**Keys.** A holder -- a member, an authority, a newcomer -- holds at most one key a scheme. A holder may hold none.
+
+## 6. Statements
+
+**Every signature padrino verifies covers a statement**, bytes written as this section says
+([`P1-ADR-SignaturesCoverPadrinosStatements`](../docs/ADRs/P1-ADR-SignaturesCoverPadrinosStatements.md)).
+
+**The parts a statement is written from:**
+- **a u64**: eight bytes, the most significant first;
+- **bytes**: their number, as a u64, then the bytes;
+- **keys**: their number, as a u64, then each key in ascending order of scheme: its scheme, as a u64, then its bytes;
+- **members**: their number, as a u64, then each member in ascending order of id: its id, as a u64, then its keys.
+
+**Every statement begins** with the seven bytes of the ASCII `padrino`, `70 61 64 72 69 6e 6f`, then one byte that
+names it:
+
+| statement | byte | then |
+|---|---|---|
+| a claim's | `01` | its kind, as a u64; its digest, as bytes |
+| an epoch's set | `02` | the epoch, as a u64; its members |
+| a credential's | `03` | the epoch it is presented in, as a u64; the newcomer, as a u64; the newcomer's keys |
+
+For example, the statement of the claim of kind 7 and digest `abcd` is
+`70616472696e6f01` `0000000000000007` `0000000000000002` `abcd`.
+
+## 7. Evidence, rules and warrants
+
+**Evidence** is signatures, in one of the shapes this specification names. 0.2.0 names one:
+- **`Individual { signatures }`**: signatures each made by one signer, each a signer's id, a scheme and bytes.
+
+**A rule** is what evidence must show once every signature in it is genuine. 0.2.0 names one:
+- **`AnyMember`**: at least one signature.
+
+**A warrant** is a root, a rule and evidence: what certifies an epoch's set or a credential. **The root** names the
+signer set the evidence is checked against ([`P1-ADR-TwoTrustRootsInOneDeployment`](../docs/ADRs/P1-ADR-TwoTrustRootsInOneDeployment.md)):
+- **`Authority`**: the authorities;
+- **`Chain`**: an epoch's members -- for an epoch's certification, the epoch before it; for a credential, the epoch
+  it is presented in.
+
+A claim's evidence (§13) is checked against the members of the epoch it names.
+
+**The evidence's form** is checked with the rest of the command, before the books:
+
+| row | situation | output |
+|---|---|---|
+| `no-signatures` | the evidence holds no signature | `CommandRejected(NoSignatures)` |
+| `repeated-signer` | the evidence names a signer more than once | `CommandRejected(RepeatedSigner { signer })`, the lowest such signer |
+
+**The evidence itself** is checked after the books, against the signer set and the statement (§6), in this order
+([`P1-ADR-EvidenceHoldsWhollyOrNotAtAll`](../docs/ADRs/P1-ADR-EvidenceHoldsWhollyOrNotAtAll.md)):
+
+| row | situation | output |
+|---|---|---|
+| `unknown-signer` | a signer is not in the set | `EvidenceFailed(UnknownSigner { signer })`, the lowest such signer |
+| `signer-revoked` | the set is an epoch's, and a signer is revoked | `EvidenceFailed(SignerRevoked { signer })`, the lowest such signer |
+| `scheme-not-injected` | a signature is in a scheme not injected | `EvidenceFailed(SchemeNotInjected { scheme })`, the lowest such scheme |
+| `key-not-held` | a signer holds no key in its signature's scheme | `EvidenceFailed(KeyNotHeld { signer })`, the lowest such signer |
+| `signature-invalid` | a signature does not verify, under its signer's key in its scheme, over the statement | `EvidenceFailed(SignatureInvalid { signer })`, the lowest such signer |
+
+**Evidence holds** when none of these applies and its rule is met. Under `AnyMember` it is then met, the evidence
+holding a signature. **The signers behind it** are every signer the evidence names, in ascending order.
+
+## 8. `TrustAuthority`
+
+**Carries:** `authority`, an id; `keys`. The protocol's word: an operator's root, trusted from here on.
+
+| row | situation | output |
+|---|---|---|
+| `repeated-scheme` | `keys` name a scheme more than once | `CommandRejected(RepeatedScheme { scheme })`, the lowest such scheme |
+| `authority-already-trusted` | `authority` is trusted | `CommandRejected(AuthorityAlreadyTrusted)` |
+| `authority-trusted` | otherwise | `AuthorityTrusted` |
+
+**Trusted:** the authority is trusted, with its keys.
+
+## 9. `FoundEpoch`
+
+**Carries:** `epoch`; `members`, each an id and its keys. The protocol's word: the first epoch of a chain.
+
+| row | situation | output |
+|---|---|---|
+| `no-members` | `members` is empty | `CommandRejected(NoMembers)` |
+| `repeated-member` | `members` name a member more than once | `CommandRejected(RepeatedMember { member })`, the lowest such member |
+| `repeated-scheme` | a member's keys name a scheme more than once | `CommandRejected(RepeatedScheme { scheme })`, the lowest scheme some member's keys name more than once |
+| `already-founded` | an epoch is held | `CommandRejected(AlreadyFounded)` |
+| `revoked-member` | a member is revoked | `CommandRejected(RevokedMember { member })`, the lowest such member |
+| `epoch-founded` | otherwise | `EpochFounded` |
+
+**Founded:** the epoch is held, with its members and the certification `Founded`.
+
+## 10. `CertifyEpoch`
+
+**Carries:** `epoch`; `members`; `warrant`. The statement is the epoch's set (§6): `epoch` and `members`.
+
+| row | situation | output |
+|---|---|---|
+| `no-members` | `members` is empty | `CommandRejected(NoMembers)` |
+| `repeated-member` | `members` name a member more than once | `CommandRejected(RepeatedMember { member })`, the lowest such member |
+| `repeated-scheme` | a member's keys name a scheme more than once | `CommandRejected(RepeatedScheme { scheme })`, the lowest such scheme |
+| `no-signatures` | §7 | `CommandRejected(NoSignatures)` |
+| `repeated-signer` | §7 | `CommandRejected(RepeatedSigner { signer })` |
+| `epoch-not-next` | an epoch is held, and `epoch` is not one more than the latest | `CommandRejected(NotTheNextEpoch { latest })`, the latest |
+| `no-preceding-epoch` | no epoch is held, and the warrant's root is `Chain` | `CommandRejected(NoPrecedingEpoch)` |
+| `revoked-member` | a member is revoked | `CommandRejected(RevokedMember { member })`, the lowest such member |
+| `unknown-signer` ... `signature-invalid` | §7, against the authorities or the latest epoch's members, as the root says | `EvidenceFailed(...)` |
+| `epoch-certified` | otherwise | `EpochCertified` |
+
+**Certified:** the epoch is held, with its members and the certification `Certified`, carrying the warrant's root,
+its rule and the signers behind the evidence. Under the root `Chain`, the epoch before is the latest, so the first
+certified epoch of a chain follows its founding; under `Authority`, the first epoch the books hold may be
+certified, at any number. At the top of u64 no epoch follows the latest: a certification is refused as not the next
+epoch.
+
+## 11. `PresentCredential`
+
+**Carries:** `newcomer`, an id; `keys`, the newcomer's; `epoch`, the epoch it is presented in; `warrant`. The
+statement is the credential's (§6). Under the root `Chain`, a signer is a sponsor: a member of `epoch` vouching for
+the newcomer ([`P1-ADR-AnAdmissionIsRecordedNotGranted`](../docs/ADRs/P1-ADR-AnAdmissionIsRecordedNotGranted.md)).
+
+| row | situation | output |
+|---|---|---|
+| `repeated-scheme` | `keys` name a scheme more than once | `CommandRejected(RepeatedScheme { scheme })`, the lowest such scheme |
+| `no-signatures` | §7 | `CommandRejected(NoSignatures)` |
+| `repeated-signer` | §7 | `CommandRejected(RepeatedSigner { signer })` |
+| `epoch-not-held` | `epoch` is not held | `CommandRejected(EpochNotHeld)` |
+| `revoked-member` | `newcomer` is revoked | `CommandRejected(RevokedMember { member })`, the newcomer |
+| `already-a-member` | `newcomer` is a member of `epoch` | `CommandRejected(AlreadyAMember)` |
+| `unknown-signer` ... `signature-invalid` | §7, against the authorities or the members of `epoch`, as the root says | `EvidenceFailed(...)`, **recorded** |
+| `newcomer-admitted` | otherwise | `NewcomerAdmitted`, **recorded** |
+
+**Recorded:** an admission is added to the books, after those before it: the newcomer; the epoch; its keys, in
+ascending order of scheme; its backing -- the warrant's root, its rule and the signers its evidence names, in
+ascending order; and its answer, `Admitted`, or `Refused` carrying the failure. A rejected credential is not
+recorded.
+
+**An admission makes no one a member.** A newcomer is a member of an epoch when a set founded or certified names it.
+
+## 12. `RevokeMember`
+
+**Carries:** `member`, an id. The protocol's word
+([`P1-ADR-ARevocationIsTheProtocolsWord`](../docs/ADRs/P1-ADR-ARevocationIsTheProtocolsWord.md)).
+
+| row | situation | output |
+|---|---|---|
+| `already-revoked` | `member` is revoked | `CommandRejected(AlreadyRevoked)` |
+| `member-revoked` | otherwise | `MemberRevoked` |
+
+**Revoked:** the member is revoked, in every epoch, from here on. Any id may be revoked, a member of an epoch or
+not. No epoch's record changes.
+
+## 13. `VerifyClaim`
+
+**Carries:** `epoch`; `claim`, a kind and a digest; `rule`; `evidence`. The statement is the claim's (§6). padrino
+never interprets the kind or the digest ([`P1-ADR-AClaimIsAKindAndADigest`](../docs/ADRs/P1-ADR-AClaimIsAKindAndADigest.md)).
+
+| row | situation | output |
+|---|---|---|
+| `no-signatures` | §7 | `CommandRejected(NoSignatures)` |
+| `repeated-signer` | §7 | `CommandRejected(RepeatedSigner { signer })` |
+| `epoch-not-held` | `epoch` is not held | `CommandRejected(EpochNotHeld)` |
+| `unknown-signer` ... `signature-invalid` | §7, against the members of `epoch` | `EvidenceFailed(...)` |
+| `claim-held` | otherwise | `ClaimHeld { signers }`, the signers behind the evidence |
+
+**Changes nothing** but the receipt number.
+
+## 14. `ShowEpoch`
+
+**Carries:** `epoch`. **Changes nothing** but the receipt number.
+
+| row | situation | output |
+|---|---|---|
+| `epoch-not-held` | `epoch` is not held | `CommandRejected(EpochNotHeld)` |
+| `epoch-shown` | otherwise | `EpochShown { record }`, the epoch's record |
+
+## 15. `ShowBooks`, the checkpoint
+
+**Carries nothing. Changes nothing** but the receipt number.
+
+| row | situation | output |
+|---|---|---|
+| `books-shown` | always | `BooksShown { checkpoint }` |
+
+**The checkpoint** is the instance id, the authorities, every epoch's record, every admission, the members revoked,
+each in canonical order, and the next receipt's number. It describes the state after its own call: its next receipt
+number is one more than the number of the receipt that carries it.
+
+## 16. Not yet
+
+The order of building is [`IMPLEMENTATION-PLAN.md`](../docs/IMPLEMENTATION-PLAN.md). Each later version only adds.
+
+- **0.3.0:** the rules `AtLeast { signers }` and `Named { signer }`, and their failures; a claim's optional slot; the
+  verified claims' book, with a retention the deployment states; the equivocation query.
+- **0.4.0:** the evidence `Aggregate` and `Threshold`; shares checked and combined; an epoch's optional group key.
+- **0.5.0 and on:** the common coin's shares; key-generation transcripts; decryption shares.
+- **When a protocol asks:** restoring from a checkpoint; a bound on the admissions; a revocation's warrant; ceasing to
+  trust an authority.
+
+## 17. Conformance
+
+**The toy scheme.** A key is any bytes. The signature of a statement under a key is the key's bytes followed by the
+statement's bytes; a signature verifies under a key over a statement exactly when it is that signature
+([`P1-ADR-ConformanceOnAToyScheme`](../docs/ADRs/P1-ADR-ConformanceOnAToyScheme.md)). It is no cryptography: anyone can
+forge it, and it is injected only where conformance is the point.
+
+**A vector is an origin, steps, and a final state.** The origin is fresh, with an instance id. Its instance is
+injected with the toy scheme for schemes 1 and 2, and no other. Each step is a command and the receipt it must be
+answered with. The final state is the checkpoint a `ShowBooks` issued after the last step must answer.
+
+**Each vector names the rows of the matrix it exercises.** Every vector is valid against the schema's `vector`, the
+matrix against its `matrix`, and [`released.json`](released.json) against its `released`. Every row of the matrix
+is exercised by at least one vector.
+
+**Released vectors are kept.** `released.json` lists every vector of every released version by its file's name, the
+version that released it and the SHA-256 digest of its bytes. A listed vector is never edited. One a later version
+finds defective is withdrawn: `released.json` marks it with the version that withdrew it, and its bytes move,
+unchanged, to `withdrawn/`, where no implementation is held to it.
+
+**An implementation conforms** when, created from each vector's origin and given each step's command in turn:
+1. injected with the toy scheme as single signatures only, and again as single signatures and batches, with an
+   observer that does nothing, it answers each step with the step's receipt, and the closing `ShowBooks` with the
+   final state;
+2. created with an observer that keeps what it is told, it has reported each call with the receipt it answered, in
+   order, and nothing else.

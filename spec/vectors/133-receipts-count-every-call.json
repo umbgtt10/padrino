@@ -1,0 +1,332 @@
+{
+  "description": "Every call is numbered one more than the last: an effect, a refusal, a failure and a query alike.",
+  "rows": [
+    "epoch-founded",
+    "already-founded",
+    "unknown-signer",
+    "epoch-shown",
+    "claim-held",
+    "books-shown"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "CommandRejected": {
+            "AlreadyFounded": {}
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "abcd"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "9",
+                  "scheme": "1",
+                  "bytes": ""
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "EvidenceFailed": {
+            "UnknownSigner": {
+              "signer": "9"
+            }
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "ShowEpoch": {
+          "epoch": "1"
+        }
+      },
+      "receipt": {
+        "number": "4",
+        "output": {
+          "EpochShown": {
+            "record": {
+              "epoch": "1",
+              "members": [
+                {
+                  "member": "1",
+                  "keys": [
+                    {
+                      "scheme": "1",
+                      "bytes": "a1"
+                    }
+                  ]
+                },
+                {
+                  "member": "2",
+                  "keys": [
+                    {
+                      "scheme": "1",
+                      "bytes": "a2"
+                    }
+                  ]
+                },
+                {
+                  "member": "3",
+                  "keys": [
+                    {
+                      "scheme": "1",
+                      "bytes": "a3"
+                    }
+                  ]
+                }
+              ],
+              "certification": {
+                "Founded": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "abcd"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "2",
+                  "scheme": "1",
+                  "bytes": "a270616472696e6f0100000000000000070000000000000002abcd"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "5",
+        "output": {
+          "ClaimHeld": {
+            "signers": [
+              "2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "ShowBooks": {}
+      },
+      "receipt": {
+        "number": "6",
+        "output": {
+          "BooksShown": {
+            "checkpoint": {
+              "instance": {
+                "node": "1",
+                "incarnation": "1"
+              },
+              "authorities": [],
+              "epochs": [
+                {
+                  "epoch": "1",
+                  "members": [
+                    {
+                      "member": "1",
+                      "keys": [
+                        {
+                          "scheme": "1",
+                          "bytes": "a1"
+                        }
+                      ]
+                    },
+                    {
+                      "member": "2",
+                      "keys": [
+                        {
+                          "scheme": "1",
+                          "bytes": "a2"
+                        }
+                      ]
+                    },
+                    {
+                      "member": "3",
+                      "keys": [
+                        {
+                          "scheme": "1",
+                          "bytes": "a3"
+                        }
+                      ]
+                    }
+                  ],
+                  "certification": {
+                    "Founded": {}
+                  }
+                }
+              ],
+              "admissions": [],
+              "revoked": [],
+              "next_receipt": "7"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "8"
+  }
+}

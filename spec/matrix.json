@@ -1,0 +1,254 @@
+{
+ "version": "0.2.0",
+ "rows": [
+  {
+   "id": "no-members",
+   "commands": [
+    "FoundEpoch",
+    "CertifyEpoch"
+   ],
+   "situation": "`members` is empty",
+   "output": "CommandRejected",
+   "rejection": "NoMembers"
+  },
+  {
+   "id": "repeated-member",
+   "commands": [
+    "FoundEpoch",
+    "CertifyEpoch"
+   ],
+   "situation": "`members` name a member more than once",
+   "output": "CommandRejected",
+   "rejection": "RepeatedMember"
+  },
+  {
+   "id": "repeated-scheme",
+   "commands": [
+    "TrustAuthority",
+    "FoundEpoch",
+    "CertifyEpoch",
+    "PresentCredential"
+   ],
+   "situation": "keys the command gives -- `keys`, or a member's -- name a scheme more than once",
+   "output": "CommandRejected",
+   "rejection": "RepeatedScheme"
+  },
+  {
+   "id": "no-signatures",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "the evidence holds no signature",
+   "output": "CommandRejected",
+   "rejection": "NoSignatures"
+  },
+  {
+   "id": "repeated-signer",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "the evidence names a signer more than once",
+   "output": "CommandRejected",
+   "rejection": "RepeatedSigner"
+  },
+  {
+   "id": "authority-already-trusted",
+   "commands": [
+    "TrustAuthority"
+   ],
+   "situation": "`authority` is trusted",
+   "output": "CommandRejected",
+   "rejection": "AuthorityAlreadyTrusted"
+  },
+  {
+   "id": "already-founded",
+   "commands": [
+    "FoundEpoch"
+   ],
+   "situation": "an epoch is held",
+   "output": "CommandRejected",
+   "rejection": "AlreadyFounded"
+  },
+  {
+   "id": "epoch-not-next",
+   "commands": [
+    "CertifyEpoch"
+   ],
+   "situation": "an epoch is held, and `epoch` is not one more than the latest",
+   "output": "CommandRejected",
+   "rejection": "NotTheNextEpoch"
+  },
+  {
+   "id": "no-preceding-epoch",
+   "commands": [
+    "CertifyEpoch"
+   ],
+   "situation": "no epoch is held, and the warrant's root is `Chain`",
+   "output": "CommandRejected",
+   "rejection": "NoPrecedingEpoch"
+  },
+  {
+   "id": "epoch-not-held",
+   "commands": [
+    "PresentCredential",
+    "VerifyClaim",
+    "ShowEpoch"
+   ],
+   "situation": "`epoch` is not held",
+   "output": "CommandRejected",
+   "rejection": "EpochNotHeld"
+  },
+  {
+   "id": "revoked-member",
+   "commands": [
+    "FoundEpoch",
+    "CertifyEpoch",
+    "PresentCredential"
+   ],
+   "situation": "a member the command names -- in `members`, or `newcomer` -- is revoked",
+   "output": "CommandRejected",
+   "rejection": "RevokedMember"
+  },
+  {
+   "id": "already-a-member",
+   "commands": [
+    "PresentCredential"
+   ],
+   "situation": "`newcomer` is a member of `epoch`",
+   "output": "CommandRejected",
+   "rejection": "AlreadyAMember"
+  },
+  {
+   "id": "already-revoked",
+   "commands": [
+    "RevokeMember"
+   ],
+   "situation": "`member` is revoked",
+   "output": "CommandRejected",
+   "rejection": "AlreadyRevoked"
+  },
+  {
+   "id": "unknown-signer",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "a signer is not in the set the evidence is checked against",
+   "output": "EvidenceFailed",
+   "failure": "UnknownSigner"
+  },
+  {
+   "id": "signer-revoked",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "the set is an epoch's, and a signer is revoked",
+   "output": "EvidenceFailed",
+   "failure": "SignerRevoked"
+  },
+  {
+   "id": "scheme-not-injected",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "a signature is in a scheme not injected",
+   "output": "EvidenceFailed",
+   "failure": "SchemeNotInjected"
+  },
+  {
+   "id": "key-not-held",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "a signer holds no key in its signature's scheme",
+   "output": "EvidenceFailed",
+   "failure": "KeyNotHeld"
+  },
+  {
+   "id": "signature-invalid",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "a signature does not verify, under its signer's key in its scheme, over the statement",
+   "output": "EvidenceFailed",
+   "failure": "SignatureInvalid"
+  },
+  {
+   "id": "authority-trusted",
+   "commands": [
+    "TrustAuthority"
+   ],
+   "situation": "otherwise: the authority is trusted with its keys",
+   "output": "AuthorityTrusted"
+  },
+  {
+   "id": "epoch-founded",
+   "commands": [
+    "FoundEpoch"
+   ],
+   "situation": "otherwise: the epoch is held, founded",
+   "output": "EpochFounded"
+  },
+  {
+   "id": "epoch-certified",
+   "commands": [
+    "CertifyEpoch"
+   ],
+   "situation": "otherwise: the epoch is held, certified by the warrant's root, rule and signers",
+   "output": "EpochCertified"
+  },
+  {
+   "id": "newcomer-admitted",
+   "commands": [
+    "PresentCredential"
+   ],
+   "situation": "otherwise: the credential is recorded, admitted",
+   "output": "NewcomerAdmitted"
+  },
+  {
+   "id": "member-revoked",
+   "commands": [
+    "RevokeMember"
+   ],
+   "situation": "otherwise: the member is revoked",
+   "output": "MemberRevoked"
+  },
+  {
+   "id": "claim-held",
+   "commands": [
+    "VerifyClaim"
+   ],
+   "situation": "otherwise: the claim holds, and the answer names its signers",
+   "output": "ClaimHeld"
+  },
+  {
+   "id": "epoch-shown",
+   "commands": [
+    "ShowEpoch"
+   ],
+   "situation": "otherwise: the epoch's record",
+   "output": "EpochShown"
+  },
+  {
+   "id": "books-shown",
+   "commands": [
+    "ShowBooks"
+   ],
+   "situation": "always: the checkpoint",
+   "output": "BooksShown"
+  }
+ ]
+}
