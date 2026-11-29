@@ -6,5 +6,6 @@ pub mod backing;
 pub mod books;
 pub mod certification;
 pub mod checkpoint;
+pub mod clerk;
 pub mod credential_answer;
 pub mod epoch_record;

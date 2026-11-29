@@ -2,3 +2,4 @@
 // SPDX-License-Identifier: MIT
 
 mod books_tests;
+mod clerk_tests;

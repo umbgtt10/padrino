@@ -19,10 +19,13 @@
 
 extern crate alloc;
 
+pub mod command;
 pub mod failure;
 pub mod instance_id;
 pub mod key;
 pub mod member;
+pub mod output;
+pub mod receipt;
 pub mod registry;
 pub mod rejection;
 pub mod rows;

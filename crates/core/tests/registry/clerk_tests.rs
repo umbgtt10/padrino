@@ -1,0 +1,465 @@
+// Copyright (c) 2026 Umberto Gotti
+// SPDX-License-Identifier: MIT
+
+use crate::support::toy_signature::ToySignature;
+use crate::support::toy_singles::ToySingles;
+use padrino::failure::Failure;
+use padrino::instance_id::InstanceId;
+use padrino::key::Key;
+use padrino::member::Member;
+use padrino::output::Output;
+use padrino::registry::admission::Admission;
+use padrino::registry::backing::Backing;
+use padrino::registry::books::Books;
+use padrino::registry::certification::Certification;
+use padrino::registry::checkpoint::Checkpoint;
+use padrino::registry::clerk::Clerk;
+use padrino::registry::credential_answer::CredentialAnswer;
+use padrino::registry::epoch_record::EpochRecord;
+use padrino::rejection::Rejection;
+use padrino::verification::capabilities::Capabilities;
+use padrino::verification::statement::Statement;
+use padrino::warrants::claim::Claim;
+use padrino::warrants::evidence::Evidence;
+use padrino::warrants::root::Root;
+use padrino::warrants::rule::Rule;
+use padrino::warrants::signature::Signature;
+use padrino::warrants::warrant::Warrant;
+use std::cell::Cell;
+use std::rc::Rc;
+
+const INSTANCE: InstanceId = InstanceId {
+    node: 1,
+    incarnation: 1,
+};
+
+fn claim() -> Claim {
+    Claim {
+        kind: 7,
+        digest: vec![0xab, 0xcd],
+    }
+}
+
+fn clerk() -> Clerk {
+    Clerk::new(
+        Books::new(INSTANCE),
+        Capabilities {
+            singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
+            batches: vec![],
+        },
+    )
+}
+
+fn evidence(signatures: Vec<Signature>) -> Evidence {
+    Evidence::Individual { signatures }
+}
+
+fn forged(signer: u64) -> Signature {
+    Signature {
+        signer,
+        scheme: 1,
+        bytes: vec![],
+    }
+}
+
+// A clerk whose books hold epoch 1, founded with members 2 and 3.
+fn founded() -> Clerk {
+    let mut clerk = clerk();
+    clerk.found(1, &[holder(2), holder(3)]);
+    clerk
+}
+
+fn genuine(signer: u64, statement: &[u8]) -> Signature {
+    Signature {
+        signer,
+        scheme: 1,
+        bytes: ToySignature::of(&key_bytes(signer), statement),
+    }
+}
+
+// A holder with one key, in scheme 1, its bytes its id repeated.
+fn holder(id: u64) -> Member {
+    Member {
+        id,
+        keys: vec![Key {
+            scheme: 1,
+            bytes: key_bytes(id),
+        }],
+    }
+}
+
+fn key_bytes(id: u64) -> Vec<u8> {
+    vec![u8::try_from(id * 0x11).expect("a small id")]
+}
+
+fn warrant(root: Root, signatures: Vec<Signature>) -> Warrant {
+    Warrant {
+        root,
+        rule: Rule::AnyMember,
+        evidence: evidence(signatures),
+    }
+}
+
+#[test]
+fn certify_answers_its_form_before_the_books() {
+    // Arrange
+    let mut clerk = founded();
+
+    // Act
+    let output = clerk.certify(5, &[], &warrant(Root::Chain, vec![forged(2)]));
+
+    // Assert
+    assert_eq!(output, Output::CommandRejected(Rejection::NoMembers));
+}
+
+#[test]
+fn certify_answers_the_books_before_the_evidence() {
+    // Arrange
+    let mut clerk = founded();
+
+    // Act
+    let output = clerk.certify(5, &[holder(4)], &warrant(Root::Chain, vec![forged(9)]));
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::CommandRejected(Rejection::NotTheNextEpoch { latest: 1 })
+    );
+}
+
+#[test]
+fn certify_holds_an_epoch_its_evidence_warrants_with_its_backing() {
+    // Arrange
+    let mut clerk = founded();
+    let members = [holder(4)];
+    let statement = Statement::epoch_set(2, &members);
+    let signatures = vec![genuine(3, &statement), genuine(2, &statement)];
+
+    // Act
+    let output = clerk.certify(2, &members, &warrant(Root::Chain, signatures));
+
+    // Assert
+    assert_eq!(output, Output::EpochCertified);
+    assert_eq!(
+        clerk.show_epoch(2),
+        Output::EpochShown {
+            record: EpochRecord {
+                epoch: 2,
+                members: vec![holder(4)],
+                certification: Certification::Certified(Backing {
+                    root: Root::Chain,
+                    rule: Rule::AnyMember,
+                    signers: vec![2, 3],
+                }),
+            }
+        }
+    );
+}
+
+#[test]
+fn certify_holds_nothing_when_the_evidence_fails() {
+    // Arrange
+    let mut clerk = founded();
+
+    // Act
+    let output = clerk.certify(2, &[holder(4)], &warrant(Root::Chain, vec![forged(2)]));
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::EvidenceFailed(Failure::SignatureInvalid { signer: 2 })
+    );
+    assert_eq!(
+        clerk.show_epoch(2),
+        Output::CommandRejected(Rejection::EpochNotHeld)
+    );
+}
+
+#[test]
+fn count_call_numbers_each_call_one_more_than_the_last() {
+    // Arrange
+    let mut clerk = clerk();
+
+    // Act
+    let numbers = [clerk.count_call(), clerk.count_call()];
+
+    // Assert
+    assert_eq!(numbers, [1, 2]);
+}
+
+#[test]
+fn found_answers_its_form_before_the_books() {
+    // Arrange
+    let mut clerk = founded();
+
+    // Act
+    let output = clerk.found(1, &[holder(4), holder(4)]);
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::CommandRejected(Rejection::RepeatedMember { member: 4 })
+    );
+}
+
+#[test]
+fn found_holds_the_epoch_founded_once() {
+    // Arrange
+    let mut clerk = clerk();
+
+    // Act
+    let outputs = [clerk.found(1, &[holder(2)]), clerk.found(2, &[holder(2)])];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::EpochFounded,
+            Output::CommandRejected(Rejection::AlreadyFounded)
+        ]
+    );
+    assert_eq!(
+        clerk.show_epoch(1),
+        Output::EpochShown {
+            record: EpochRecord {
+                epoch: 1,
+                members: vec![holder(2)],
+                certification: Certification::Founded,
+            }
+        }
+    );
+}
+
+#[test]
+fn present_records_a_credential_its_evidence_warrants_as_admitted() {
+    // Arrange
+    let mut clerk = founded();
+    let keys = holder(4).keys;
+    let statement = Statement::credential(1, 4, &keys);
+
+    // Act
+    let output = clerk.present(
+        4,
+        &keys,
+        1,
+        &warrant(Root::Chain, vec![genuine(2, &statement)]),
+    );
+
+    // Assert
+    assert_eq!(output, Output::NewcomerAdmitted);
+    let Output::BooksShown { checkpoint } = clerk.show_books() else {
+        panic!("the books shown");
+    };
+    assert_eq!(
+        checkpoint.admissions,
+        [Admission {
+            newcomer: 4,
+            epoch: 1,
+            keys,
+            backing: Backing {
+                root: Root::Chain,
+                rule: Rule::AnyMember,
+                signers: vec![2],
+            },
+            answer: CredentialAnswer::Admitted,
+        }]
+    );
+}
+
+#[test]
+fn present_records_a_credential_whose_evidence_fails_as_refused() {
+    // Arrange
+    let mut clerk = founded();
+
+    // Act
+    let output = clerk.present(4, &[], 1, &warrant(Root::Chain, vec![forged(5), forged(2)]));
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::EvidenceFailed(Failure::UnknownSigner { signer: 5 })
+    );
+    let Output::BooksShown { checkpoint } = clerk.show_books() else {
+        panic!("the books shown");
+    };
+    assert_eq!(
+        checkpoint.admissions,
+        [Admission {
+            newcomer: 4,
+            epoch: 1,
+            keys: vec![],
+            backing: Backing {
+                root: Root::Chain,
+                rule: Rule::AnyMember,
+                signers: vec![2, 5],
+            },
+            answer: CredentialAnswer::Refused(Failure::UnknownSigner { signer: 5 }),
+        }]
+    );
+}
+
+#[test]
+fn present_records_nothing_of_a_credential_rejected() {
+    // Arrange
+    let mut clerk = founded();
+
+    // Act
+    let output = clerk.present(4, &[], 9, &warrant(Root::Chain, vec![forged(2)]));
+
+    // Assert
+    assert_eq!(output, Output::CommandRejected(Rejection::EpochNotHeld));
+    let Output::BooksShown { checkpoint } = clerk.show_books() else {
+        panic!("the books shown");
+    };
+    assert_eq!(checkpoint.admissions, []);
+}
+
+#[test]
+fn revoke_revokes_a_member_once() {
+    // Arrange
+    let mut clerk = clerk();
+
+    // Act
+    let outputs = [clerk.revoke(3), clerk.revoke(3)];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::MemberRevoked,
+            Output::CommandRejected(Rejection::AlreadyRevoked)
+        ]
+    );
+}
+
+#[test]
+fn show_books_answers_the_checkpoint() {
+    // Arrange
+    let mut clerk = clerk();
+    clerk.revoke(3);
+    clerk.count_call();
+
+    // Act
+    let output = clerk.show_books();
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::BooksShown {
+            checkpoint: Checkpoint {
+                instance: INSTANCE,
+                authorities: vec![],
+                epochs: vec![],
+                admissions: vec![],
+                revoked: vec![3],
+                next_receipt: 2,
+            }
+        }
+    );
+}
+
+#[test]
+fn show_epoch_of_an_epoch_not_held_is_rejected() {
+    // Arrange
+    let clerk = founded();
+
+    // Act
+    let output = clerk.show_epoch(2);
+
+    // Assert
+    assert_eq!(output, Output::CommandRejected(Rejection::EpochNotHeld));
+}
+
+#[test]
+fn trust_answers_its_form_before_the_books() {
+    // Arrange
+    let mut clerk = clerk();
+    clerk.trust(7, &[]);
+    let keys = [holder(7).keys, holder(7).keys].concat();
+
+    // Act
+    let output = clerk.trust(7, &keys);
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::CommandRejected(Rejection::RepeatedScheme { scheme: 1 })
+    );
+}
+
+#[test]
+fn trust_trusts_an_authority_once() {
+    // Arrange
+    let mut clerk = clerk();
+
+    // Act
+    let outputs = [clerk.trust(7, &holder(7).keys), clerk.trust(7, &[])];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::AuthorityTrusted,
+            Output::CommandRejected(Rejection::AuthorityAlreadyTrusted)
+        ]
+    );
+    let Output::BooksShown { checkpoint } = clerk.show_books() else {
+        panic!("the books shown");
+    };
+    assert_eq!(checkpoint.authorities, [holder(7)]);
+}
+
+#[test]
+fn verify_answers_its_form_before_the_books() {
+    // Arrange
+    let clerk = founded();
+
+    // Act
+    let outputs = [
+        clerk.verify(9, &claim(), &evidence(vec![])),
+        clerk.verify(9, &claim(), &evidence(vec![forged(2)])),
+    ];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::CommandRejected(Rejection::NoSignatures),
+            Output::CommandRejected(Rejection::EpochNotHeld)
+        ]
+    );
+}
+
+#[test]
+fn verify_of_a_genuine_claim_answers_the_signers_behind_it() {
+    // Arrange
+    let clerk = founded();
+    let statement = Statement::claim(&claim());
+    let signatures = vec![genuine(3, &statement), genuine(2, &statement)];
+
+    // Act
+    let output = clerk.verify(1, &claim(), &evidence(signatures));
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::ClaimHeld {
+            signers: vec![2, 3]
+        }
+    );
+}
+
+#[test]
+fn verify_of_evidence_that_fails_answers_the_failure() {
+    // Arrange
+    let clerk = founded();
+
+    // Act
+    let output = clerk.verify(1, &claim(), &evidence(vec![forged(3)]));
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::EvidenceFailed(Failure::SignatureInvalid { signer: 3 })
+    );
+}

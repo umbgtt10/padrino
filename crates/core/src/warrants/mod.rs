@@ -6,3 +6,4 @@ pub mod evidence;
 pub mod root;
 pub mod rule;
 pub mod signature;
+pub mod warrant;
