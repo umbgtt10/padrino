@@ -16,23 +16,26 @@
 //! capabilities the deployment injects, and which scheme, from which crate, is
 //! the implementer's choice.
 //!
-//! **Slices 1 to 3 are built** -- conformant to version 0.4.0 of the
+//! **All four slices are built** -- conformant to version 0.5.0 of the
 //! specification in the repository's `spec/`.
 //!
 //! # What it does
 //!
 //! `TrustAuthority`, `FoundEpoch`, `CertifyEpoch`, `PresentCredential`,
-//! `RevokeMember`, `VerifyClaim` and `CombineShares`; the queries `ShowEpoch`,
-//! `ShowEquivocations` and `ShowBooks`, the checkpoint. One entry point, [`padrino::Padrino::process`], answers each
-//! with a numbered receipt and tells the observer.
+//! `RevokeMember`, `VerifyClaim`, `CombineShares`, `RecordTranscript` and
+//! `CheckDecryptionShares`; the queries `ShowEpoch`, `ShowEquivocations` and
+//! `ShowBooks`, the checkpoint. One entry point,
+//! [`padrino::Padrino::process`], answers each with a numbered receipt and
+//! tells the observer.
 //!
 //! * **Two roots** -- a warrant is checked against the authorities, or against an epoch's members: the epoch before, for a certification.
 //! * **Evidence, whole** -- a signer outside the set, a revoked signer, a scheme not injected, a key not held, a signature that does not verify: the first fault fails it, naming the lowest at fault.
-//! * **Capabilities** -- `SingleSignatures` and `SignatureBatches`, each for the scheme its adapter names; a scheme's signatures checked in one batch when batches are injected for it, with the answer singles would give.
+//! * **Capabilities** -- single signatures and their batches, aggregates, threshold signatures, key generations and decryption shares, each for the scheme its adapter names; a scheme's signatures checked in one batch when batches are injected for it, with the answer singles would give.
 //! * **Admission, recorded** -- a credential answered and recorded, admitted or refused; it makes no one a member.
 //! * **Rules** -- any member, a quorum of signers, or one signer named, asked once every signature is genuine.
 //! * **Shapes** -- individual signatures, an aggregate over its signers' keys, or a threshold signature under an epoch's group key, which shares are checked and combined to.
 //! * **Verified claims** -- kept under a retention the deployment states: evidence seen twice verified once, and the signers behind two digests of one kind in one slot found.
+//! * **Transcripts and decryption shares** -- a key generation's transcript checked and its group key held for the next epoch, whose certification takes it; members' decryption shares of a ciphertext checked, never combined.
 //!
 //! # Example
 //!
@@ -69,7 +72,14 @@
 //!
 //! let mut padrino = Padrino::new(
 //!     Origin::Fresh(Fresh { instance: InstanceId { node: 1, incarnation: 1 }, retention: None }),
-//!     Capabilities { singles: vec![Box::new(StandIn)], batches: vec![], aggregates: vec![], thresholds: vec![], generations: vec![], decryptions: vec![] },
+//!     Capabilities {
+//!         singles: vec![Box::new(StandIn)],
+//!         batches: vec![],
+//!         aggregates: vec![],
+//!         thresholds: vec![],
+//!         generations: vec![],
+//!         decryptions: vec![],
+//!     },
 //!     Box::new(NoOpObserver),
 //! );
 //! let member = Member { id: 1, keys: vec![Key { scheme: 1, bytes: vec![0x01] }] };

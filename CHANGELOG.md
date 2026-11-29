@@ -5,6 +5,41 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-11-29
+
+### Published on crates.io
+
+Slice 4, shares, for HoneyBadger BFT, the last of the four. Conforms to the specification's version 0.5.0; its 19
+new vectors are released beside the 187 of 0.2.0 to 0.4.0, which it answers alike.
+
+#### Added
+- `RecordTranscript { epoch, scheme, transcript }`, answered by `TranscriptRecorded { group_key }`: a key generation
+  the latest epoch's members ran, for the next epoch, checked by the capability given their keys; its group key held
+  until that epoch's certification takes it. Its rejection `TranscriptAlreadyRecorded` and its failure
+  `TranscriptInvalid`.
+- A certification bringing no group key takes the transcript's, written in its set's statement; one bringing another
+  is refused, `GroupKeyContested`. The checkpoint shows the transcripts held.
+- `CheckDecryptionShares { epoch, ciphertext, shares }`, answered by `DecryptionSharesChecked { signers }`: members'
+  decryption shares of a ciphertext checked under their keys in the group key's scheme, at least its threshold of
+  them. It changes nothing; `padrino` never decrypts.
+- The common coin, as the specification states it: a threshold signature over a claim the protocol names, combined
+  by `CombineShares`. No new command.
+- The capabilities `KeyGenerations` and `DecryptionShares`; `Transcript`, `TranscriptRows`, `ShareRows::decrypted`,
+  `BookRows::transcribing`, and `Verifier::first`, the one lookup for every kind of capability.
+
+#### Changed
+- `Capabilities` gains `generations` and `decryptions`, and `Checkpoint` gains `transcripts`: each empty keeps
+  0.4.0's behaviour, but a literal must name it.
+- `BookRows::certifying` takes the group key the certification brings.
+- `Verifier::aggregate` and `Verifier::threshold` give way to `Verifier::first`, given the kind's capabilities, the
+  scheme and the kind's `scheme`.
+
+#### Validation
+- The toy scheme gains key generations and decryption shares; the matrix asks both commands in every situation, one
+  with a transcript recorded among them, and certifies bringing another key and signed with the transcript's; the
+  generator draws transcripts, decryption shares and certifications that take a transcript's key; a property that a
+  certified epoch holds the key it brings, or else its transcript's, which it takes.
+
 ## [0.4.0] — 2026-11-29
 
 ### Published on crates.io

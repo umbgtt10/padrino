@@ -284,6 +284,32 @@ Settled on 2026-11-29 to build release 0.4.0, HotStuff's; for the owner's review
 
 ---
 
+## Settled for release 0.5.0
+
+Settled on 2026-11-29 to build release 0.5.0, HoneyBadger BFT's; for the owner's review.
+
+- **The common coin** needs no command of its own: it is a threshold signature over a claim the protocol names -- its
+  kind the coin's, its digest the round's -- its shares combined by `CombineShares` as any claim's. What value the
+  coin takes from the signature is the protocol's.
+- **A key generation's transcript** is recorded by `RecordTranscript { epoch, scheme, transcript }`, for the epoch
+  after the latest, run by the latest epoch's members: the key generations capability, given their keys in the
+  scheme in ascending order of id and the transcript, yields the group key and its threshold, or none --
+  `TranscriptInvalid`. A transcript is recorded once per epoch, `TranscriptAlreadyRecorded` after, and it is
+  answered with the group key it yields.
+- **The group key is held until its epoch is certified,** which takes it: a certification bringing no group key has
+  the transcript's written in its set's statement and held in its record, and one bringing another is refused,
+  `GroupKeyContested`, so the members who ran the key generation and the members who certify agree on the key. The
+  checkpoint shows the transcripts held, when any is.
+- **Checking a decryption share is a capability of its own,** decryption shares, beside the threshold signatures:
+  `CheckDecryptionShares { epoch, ciphertext, shares }` checks each share under its member's key in the group key's
+  scheme over the ciphertext, runs the rows `CombineShares` runs, and answers the signers. padrino never decrypts
+  and never combines decryption shares: that is the protocol's cryptography. It changes nothing. This settles the
+  open point it was.
+- **The toy scheme** makes a transcript the members' keys one after another, then the group key's bytes, counted,
+  then its threshold, and a decryption share its member's key followed by the ciphertext.
+
+---
+
 ## Proposed, to confirm when the specification is written
 
 - **Laid out as the siblings are:** a specification first, with its model, vectors and conformance suite; a
@@ -300,7 +326,6 @@ Settled on 2026-11-29 to build release 0.4.0, HotStuff's; for the owner's review
 - Where the keys live on a microcontroller.
 - Which capabilities each board can afford, once measured.
 - How a transport presents its certificate to padrino: a standard certificate format, or the raw key and its proof.
-- Whether checking a decryption share needs a proof capability of its own, or is one of the threshold capabilities.
 
 ---
 

@@ -934,6 +934,101 @@
    "id": "187-a-credential-admitted-on-an-aggregate",
    "version": "0.4.0",
    "sha256": "5aa1b737b91eb2285e63413df314d1781088ab88ded16540f4b0e01a52dd5db2"
+  },
+  {
+   "id": "188-a-transcript-recorded",
+   "version": "0.5.0",
+   "sha256": "730cfc38ca9ba57bfbd5846754f3170ffed391df21001b245ed88d4e51170d15"
+  },
+  {
+   "id": "189-a-transcript-s-key-taken-by-the-certification",
+   "version": "0.5.0",
+   "sha256": "e213269aee1fee32b8dece4c460438c191208e5799f57cc77611cdd5690026ee"
+  },
+  {
+   "id": "190-a-certification-contesting-the-transcript",
+   "version": "0.5.0",
+   "sha256": "11322a30aa17be3f10686831f499e729802b33b35ad7412686dd77b1346e1e3a"
+  },
+  {
+   "id": "191-a-certification-signed-without-the-transcript-s-key",
+   "version": "0.5.0",
+   "sha256": "a2e9910b594bc87ca2c5f5ea46a15e10e0f0d75f539b5dc8524c51da079f53ec"
+  },
+  {
+   "id": "192-a-transcript-forged",
+   "version": "0.5.0",
+   "sha256": "5842595a8c3f6c5d628188560b9755026316e9bcac1d280f63bea6cf7fd70c19"
+  },
+  {
+   "id": "193-a-transcript-not-for-the-next-epoch",
+   "version": "0.5.0",
+   "sha256": "7e1309b281db5194008a47f554df3b38f43d55bc2b740331c9b7ea4feb2dd617"
+  },
+  {
+   "id": "194-a-transcript-recorded-twice",
+   "version": "0.5.0",
+   "sha256": "f0b04ac2860a1cea588f306e67538b6dd97782e3277194c0cf9ac428d1c003ab"
+  },
+  {
+   "id": "195-a-transcript-in-a-scheme-not-injected",
+   "version": "0.5.0",
+   "sha256": "bedd1afe892455a005a6ee4d824a73eed858ddda996d8deaac59c8641863e72e"
+  },
+  {
+   "id": "196-a-transcript-in-a-scheme-no-member-holds",
+   "version": "0.5.0",
+   "sha256": "d5a55504c19a6c3b1372f3ae805ac56b2d22df28ba3b3bfb846bdb577e538dc0"
+  },
+  {
+   "id": "197-decryption-shares-checked",
+   "version": "0.5.0",
+   "sha256": "2b6b248a46c9e939c19ffa002854d4b3a5e9c843497f7e10e79b4e4c700a9edd"
+  },
+  {
+   "id": "198-a-decryption-share-forged",
+   "version": "0.5.0",
+   "sha256": "23eef986952c54901938db972cb7333f2fb92463b84b13a600855166b675287a"
+  },
+  {
+   "id": "199-decryption-shares-too-few",
+   "version": "0.5.0",
+   "sha256": "e15381adbcc76881430a717d36917bad758af8c328e8ac5ea0c936f07b5a2524"
+  },
+  {
+   "id": "200-decryption-shares-without-a-group-key",
+   "version": "0.5.0",
+   "sha256": "1075d568eced7349723ad3313a44796c9e1530cd5182414d59f8b27033501a29"
+  },
+  {
+   "id": "201-decryption-shares-rejected-by-their-form-or-the-books",
+   "version": "0.5.0",
+   "sha256": "0118653a627d4108da461eb1dadb7fef4af82d3b96e56668f540a2913b8dc5b5"
+  },
+  {
+   "id": "202-decryption-shares-of-a-revoked-member",
+   "version": "0.5.0",
+   "sha256": "180028dbb2d90ed4ecfc060d64d14603fe17afeb0f3ae87348d795f00054fd6b"
+  },
+  {
+   "id": "203-decryption-shares-in-a-scheme-not-injected",
+   "version": "0.5.0",
+   "sha256": "932b1f3524afb64c4cdf6a8c3dbe8119588174fa574b857d9e41d94f136a5425"
+  },
+  {
+   "id": "204-decryption-shares-in-a-scheme-no-member-holds",
+   "version": "0.5.0",
+   "sha256": "9b9be3517c45ae56d2d31e142f47c72b68a054efd723eaa2f4b785e7e0ed819d"
+  },
+  {
+   "id": "205-the-common-coin",
+   "version": "0.5.0",
+   "sha256": "954649f6839e4175e5d360d899fc93d34ecf287b0b49ac30bf500c30c20f5fa0"
+  },
+  {
+   "id": "206-a-transcript-too-short",
+   "version": "0.5.0",
+   "sha256": "fe0a33ce43320d181e25b9247d82a61d8360033d88dc6be424c7d839b0be16fc"
   }
  ]
 }
