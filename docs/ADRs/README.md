@@ -23,12 +23,12 @@ Two ADRs settle, for release 0.2.0, items the design left proposed or open, and 
 | [P0-ADR-CryptographyIsInjectedByCapability](P0-ADR-CryptographyIsInjectedByCapability.md) | Accepted | A trait per capability, injected through the one constructor; schemes are numbers the deployment chooses; evidence in one not injected is refused. |
 | [P0-ADR-ARegistryNotAStateMachine](P0-ADR-ARegistryNotAStateMachine.md) | Accepted | Every output a function of the command, the records it reads and what the capabilities answer; no stage. |
 | [P0-ADR-SpecificationIsNormativeCrateIsReference](P0-ADR-SpecificationIsNormativeCrateIsReference.md) | Accepted | Specified first and by hand in `spec/` -- schema, decision table, prose with the statements and the toy scheme, vectors; the crate is one implementation. |
-| [P0-ADR-NoStdZeroUnsafe](P0-ADR-NoStdZeroUnsafe.md) | Accepted | `#![no_std]` with `alloc`, `#![forbid(unsafe_code)]`, BTree collections only; the adapter too. |
+| [P0-ADR-NoStdZeroUnsafe](P0-ADR-NoStdZeroUnsafe.md) | Accepted | `#![no_std]` with `alloc`, `#![forbid(unsafe_code)]`, BTree collections only. |
 | [P1-ADR-OneEntryPointOneOutput](P1-ADR-OneEntryPointOneOutput.md) | Accepted | One `process(command)`, one output on a numbered receipt: what happened, `EvidenceFailed`, or `CommandRejected`. |
 | [P1-ADR-TheLogIsTheRecord](P1-ADR-TheLogIsTheRecord.md) | Accepted | Every call logged as `(number, command, output)`; the books rebuilt by replay; the checkpoint a query; forgetting trusts less, never more. |
 | [P1-ADR-EveryCallIsObserved](P1-ADR-EveryCallIsObserved.md) | Accepted | Every call reported once to an observer given at construction, which answers nothing. |
 | [P1-ADR-IndependentModelOfTheSpecification](P1-ADR-IndependentModelOfTheSpecification.md) | Accepted | `padrino-spec-model`, a second implementation writing its own statements and its own toy scheme; vectors and random sequences checked against it. |
-| [P1-ADR-NoLineTheSpecificationDoesNotAskFor](P1-ADR-NoLineTheSpecificationDoesNotAskFor.md) | Accepted | 100% coverage from the first function, under every tier and under the vectors alone; the adapter under its known answers. |
+| [P1-ADR-NoLineTheSpecificationDoesNotAskFor](P1-ADR-NoLineTheSpecificationDoesNotAskFor.md) | Accepted | 100% coverage from the first function, under every tier and under the vectors alone. |
 | [P1-ADR-VerifyAndRecordAreOneStep](P1-ADR-VerifyAndRecordAreOneStep.md) | Accepted | One synchronous, uninterrupted `no_std` call verifies and records; nothing reads a record half-made. |
 | [P1-ADR-EverySignerSetBelongsToAnEpoch](P1-ADR-EverySignerSetBelongsToAnEpoch.md) | Accepted | Epochs consecutive and never changed: the first founded, each next one certified over the authorities or the epoch before. |
 | [P1-ADR-TwoTrustRootsInOneDeployment](P1-ADR-TwoTrustRootsInOneDeployment.md) | Accepted | A warrant's root is the trusted authorities or the chain of epochs; both serve one instance. |
@@ -39,7 +39,7 @@ Two ADRs settle, for release 0.2.0, items the design left proposed or open, and 
 | [P1-ADR-AnAdmissionIsRecordedNotGranted](P1-ADR-AnAdmissionIsRecordedNotGranted.md) | Accepted | Each credential presented is recorded with its answer, admitted or refused; membership is an epoch's. |
 | [P1-ADR-ARevocationIsTheProtocolsWord](P1-ADR-ARevocationIsTheProtocolsWord.md) | Accepted, for review | In 0.2.0 a revocation is the protocol's word, permanent and in every epoch; a warrant later, optional. |
 | [P1-ADR-MembersAreNumbers](P1-ADR-MembersAreNumbers.md) | Accepted, for review | Member and authority ids are u64 in 0.2.0: a statement must write them, which a value marker cannot. |
-| [P1-ADR-ConformanceOnAToyScheme](P1-ADR-ConformanceOnAToyScheme.md) | Accepted | The vectors run on a toy scheme any implementation can write; each real adapter is tested against published known answers. |
+| [P1-ADR-ConformanceOnAToyScheme](P1-ADR-ConformanceOnAToyScheme.md) | Accepted | The vectors run on a toy scheme any implementation can write; a real adapter, and its known-answer tests, are its implementer's. |
 | [P1-ADR-TheEvidenceShapesAreLeftOpen](P1-ADR-TheEvidenceShapesAreLeftOpen.md) | Accepted | Aggregates, thresholds, shares, rules and a group key later; five guards keep every 0.2.0 answer and vector valid. |
 | [P2-ADR-TestingLadder](P2-ADR-TestingLadder.md) | Accepted | Seven tiers -- unit, conformance, exhaustive matrix, property, cluster simulation, replay, memory. |
 | [P2-ADR-WorkspaceLaidOutByRole](P2-ADR-WorkspaceLaidOutByRole.md) | Accepted | `spec/`, `crates/`, `validation/`, `xtask/`, as the siblings. |

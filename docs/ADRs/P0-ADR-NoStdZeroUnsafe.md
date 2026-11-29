@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Priority:** P0 (axiom)
+- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice (the owner's word).
 
 ## Context
 
@@ -11,12 +12,12 @@ ideally the same source, the same crate. A credentials bookkeeper is also where 
 
 ## Decision
 
-`#![no_std]` with `alloc`, and `#![forbid(unsafe_code)]`, in the crate, in its model and in every adapter.
+`#![no_std]` with `alloc`, and `#![forbid(unsafe_code)]`, in the crate and in its model.
 
 ## Forcing constraints / Evidence
 
 The target set makes `std` unavailable on one end. Checking signatures needs no `unsafe` of padrino's own; an
-adapter's dependencies are judged on their own merits, by the dependency gate.
+implementer's adapter, and what it depends on, are the implementer's to judge.
 
 ## Rejected alternatives
 
@@ -28,12 +29,11 @@ adapter's dependencies are judged on their own merits, by the dependency gate.
 
 - State is `alloc` collections, BTree only: their order is deterministic.
 - No threads, no `std`-only types.
-- The Ed25519 adapter takes `ed25519-dalek` without its default features, so it builds without `std` too.
 
 ## Enforcement
 
 - The crate-root attributes, enforced by the compiler.
-- Stage 1 builds the crate, the model and the Ed25519 adapter for `thumbv7em-none-eabihf`.
+- Stage 1 builds the crate and the model for `thumbv7em-none-eabihf`.
 
 ## Related
 

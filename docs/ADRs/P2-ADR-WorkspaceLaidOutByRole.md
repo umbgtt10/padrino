@@ -3,11 +3,12 @@
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Priority:** P2 (structural)
+- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice (the owner's word).
 
 ## Context
 
-The workspace holds the specification, the library, its model, an adapter, the packages that check them, and the
-crate that runs the gates. Each role is held to different gates. faction, beggar and cartel lay theirs out by role.
+The workspace holds the specification, the library, its model, the packages that check them, and the crate that
+runs the gates. Each role is held to different gates. faction, beggar and cartel lay theirs out by role.
 
 ## Decision
 
@@ -16,7 +17,6 @@ crate that runs the gates. Each role is held to different gates. faction, beggar
 | `spec/` | the specification | -- |
 | `crates/core/` | the library | `padrino`, published |
 | `crates/spec-model/` | the specification's model | `padrino-spec-model` |
-| `crates/ed25519/` | the Ed25519 adapter | `padrino-ed25519` |
 | `validation/toy-scheme/` | the specification's toy scheme, as capabilities | `padrino-toy-scheme` |
 | `validation/ladder/` | the testing ladder's scenario tiers | `padrino-ladder` |
 | `validation/core-validation/` | the cluster simulation | `padrino-core-validation` |
@@ -30,13 +30,13 @@ scans it alone.
 
 ## Rejected alternatives
 
-**The adapter inside the crate, behind a feature.** Rejected: the crate would carry a dependency, and a feature
-would be a scheme wired in ([P0-ADR-CryptographyIsInjectedByCapability](P0-ADR-CryptographyIsInjectedByCapability.md)).
+**An adapter in the workspace**, an Ed25519 crate of its own or a feature of the crate. Rejected: which cryptography
+a deployment injects, and the crates and licences it comes with, are its implementer's choice, not padrino's; a feature
+would also be a scheme wired in ([P0-ADR-CryptographyIsInjectedByCapability](P0-ADR-CryptographyIsInjectedByCapability.md)).
 
 ## Consequences
 
-Packages reach the specification and the README two directories up. Only `padrino` is published in 0.2.0; whether
-`padrino-ed25519` is, and when, is the owner's.
+Packages reach the specification and the README two directories up. Only `padrino` is published in 0.2.0.
 
 ## Enforcement
 

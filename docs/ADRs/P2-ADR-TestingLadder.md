@@ -16,7 +16,7 @@ padrino's correctness rests on the siblings' ladder of seven tiers, all run by t
 
 | tier | proves | catches |
 |---|---|---|
-| 1. unit | each type alone, one test file per source file, the crate's, the model's and the adapter's; the adapter against RFC 8032 | a type wrong in isolation |
+| 1. unit | each type alone, one test file per source file, the crate's and the model's | a type wrong in isolation |
 | 2. conformance | every vector against the model and the crate, under single signatures and under batches, valid against the schema, every row exercised, every released vector unchanged | a departure from the specification |
 | 3. exhaustive matrix | every command in every situation over small sets, keys and evidence, against the model | a situation no vector names |
 | 4. property | the crate against the model over random sequences; receipts one more each call; no epoch ever changes; no claim held on a revoked or unknown signer; a refusal changes nothing, a refused credential only the admissions | a sequence nobody wrote down |

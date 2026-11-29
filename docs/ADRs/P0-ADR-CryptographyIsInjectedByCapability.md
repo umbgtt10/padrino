@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Priority:** P0 (axiom)
+- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice (the owner's word).
 
 ## Context
 
@@ -50,10 +51,12 @@ and traits declare without implementing.
 
 ## Consequences
 
-padrino is the first bookkeeper with a behavioural dependency, so its conformance needs an adapter. The
+padrino is the first bookkeeper with a behavioural dependency, so its conformance needs a scheme. The
 specification defines a toy scheme every implementation can write in a few lines
-([P1-ADR-ConformanceOnAToyScheme](P1-ADR-ConformanceOnAToyScheme.md)); each real adapter is a crate of its own,
-tested against published known answers.
+([P1-ADR-ConformanceOnAToyScheme](P1-ADR-ConformanceOnAToyScheme.md)). padrino ships the capability traits and no
+adapter: which cryptography a deployment injects -- the scheme, the crate it comes from, its licence, whether it
+batches -- is its implementer's choice, and so is testing it against the scheme's published known answers, such as
+RFC 8032's for Ed25519.
 
 A capability answers for its scheme only; given two for one scheme, padrino uses the first.
 
@@ -62,7 +65,6 @@ A capability answers for its scheme only; given two for one scheme, padrino uses
 - The crate's manifest has no dependency.
 - The capability traits declare and do not implement.
 - The vectors' `scheme-not-injected` row.
-- The Ed25519 adapter's known-answer tests, against RFC 8032.
 
 ## Related
 

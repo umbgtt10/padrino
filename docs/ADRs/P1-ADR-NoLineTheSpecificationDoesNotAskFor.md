@@ -12,8 +12,7 @@ inject with the toy scheme. Every line is reachable from `process`.
 ## Decision
 
 The crate and its model have 100% coverage from their first function -- no uncovered line, region or function --
-under every tier together, and under the conformance vectors alone. Each real adapter is held to 100% under its own
-known-answer tests.
+under every tier together, and under the conformance vectors alone.
 
 ## Forcing constraints / Evidence
 
@@ -34,8 +33,8 @@ question, the house's sentinel's.
 
 ## Enforcement
 
-The coverage gate in stage 2: `cargo llvm-cov` with every `--fail-uncovered-*` at 0, over every tier, over the
-conformance tier alone, and over the Ed25519 adapter's tests.
+The coverage gate in stage 2: `cargo llvm-cov` with every `--fail-uncovered-*` at 0, over every tier and over the
+conformance tier alone.
 
 ## Related
 

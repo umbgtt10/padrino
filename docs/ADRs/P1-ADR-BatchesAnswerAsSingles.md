@@ -34,8 +34,8 @@ are still the singles' answers.
 ## Consequences
 
 The conformance tier runs every vector twice: with the toy scheme as single signatures alone, and as single
-signatures and batches, and both must answer alike. The Ed25519 adapter's tests check its batches against its singles
-on the RFC's vectors and on forgeries.
+signatures and batches, and both must answer alike. An implementer whose adapter offers both checks them alike on
+its scheme's known answers and on forgeries.
 
 ## Enforcement
 

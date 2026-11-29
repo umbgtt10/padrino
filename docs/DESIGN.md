@@ -102,8 +102,7 @@ the others are generic over values they never interpret.
 - **The specification covers all four targets from the start,** so the model is never reshaped; **the code grows as
   each target needs it:**
   - **0.2.0, for Raft:** epochs from either root, admission, revocation, single signatures and their batches, the
-    books of epochs, admissions and revocations, the observer, the conformance vectors, and a known-answer adapter
-    for Ed25519 (RFC 8032);
+    books of epochs, admissions and revocations, the observer and the conformance vectors;
   - **0.3.0, for IBFT:** the rules over individual signatures, a quorum and a named signer; epoch changes certified
     by a quorum; the verified claims' books and the equivocation query; and an adapter that accepts everything, for
     measurements that take verification out of the loop;
@@ -119,8 +118,9 @@ or the accelerator adapter.
 
 ### Testing
 
-Conformance vectors use a toy scheme, so the model is tested apart from any real cryptography; each real adapter is
-tested against published known-answer vectors, such as RFC 8032's for Ed25519.
+Conformance vectors use a toy scheme, so the model is tested apart from any real cryptography. padrino ships no
+adapter: which cryptography a deployment injects is its implementer's choice (the owner's word, 2026-11-29), and the
+implementer tests theirs against its scheme's published known-answer vectors, such as RFC 8032's for Ed25519.
 
 ---
 

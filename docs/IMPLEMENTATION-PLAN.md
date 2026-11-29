@@ -47,7 +47,6 @@ never a step of the plan.
 - `RevokeMember`: revocation, the protocol's word.
 - `VerifyClaim`: a claim, individual signatures, the rule `AnyMember`.
 - The queries `ShowEpoch` and `ShowBooks`, the checkpoint and every vector's final state.
-- `padrino-ed25519`, a known-answer adapter for Ed25519 against RFC 8032.
 
 **Slice 1 also lays the ground, as the siblings' first slices did:** the workspace by role
 ([`P2-ADR-WorkspaceLaidOutByRole`](ADRs/P2-ADR-WorkspaceLaidOutByRole.md)); the gates, `just stage1` and

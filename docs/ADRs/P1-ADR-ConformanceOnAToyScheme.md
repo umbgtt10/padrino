@@ -3,12 +3,13 @@
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Priority:** P1 (derived)
+- **Amended:** 2026-11-29 -- padrino ships no adapter: the cryptography a deployment injects is its implementer's choice (the owner's word).
 
 ## Context
 
 padrino's answers depend on whether signatures verify. Vectors signed with a real scheme would tie every
-implementation to that scheme, and no reader could check a signature by eye. Yet a real adapter must be shown to
-answer as its scheme's standard says.
+implementation to that scheme, and no reader could check a signature by eye. A real adapter must still answer as
+its scheme's standard says, and that is its implementer's to show.
 
 ## Decision
 
@@ -18,10 +19,10 @@ verifies exactly when it is that. Every vector's instance is created with the to
 2, and no other; an implementation conforms when it answers every vector alike with the toy scheme as single
 signatures alone, and as single signatures and batches.
 
-**Each real adapter is tested against published known-answer vectors.** `padrino-ed25519`, in `crates/ed25519/`,
-verifies Ed25519 for a scheme number the deployment gives, and is tested against RFC 8032 §7.1's vectors: each
-verifies; each altered -- a bit of the signature, of the message, another key -- does not; and its batches answer as
-its singles.
+**A real adapter is its implementer's, and so are its tests.** padrino ships none: which cryptography a deployment
+injects is its implementer's choice (amended 2026-11-29). An implementer tests theirs against its scheme's published
+known-answer vectors -- for Ed25519, RFC 8032 §7.1's: each verifies; each altered -- a bit of the signature, of the
+message, another key -- does not; and its batches, if it offers them, answer as its singles.
 
 ## Forcing constraints / Evidence
 
@@ -45,7 +46,7 @@ in `validation/`.
 
 ## Enforcement
 
-The conformance tier's two runs; the Ed25519 adapter's known-answer tests; the coverage gate over each.
+The conformance tier's two runs; the coverage gate over them.
 
 ## Related
 
