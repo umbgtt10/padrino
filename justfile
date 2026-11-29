@@ -32,7 +32,7 @@ hooks:
 stage1:
     cargo fmt {{fmt_mode}}
     cargo clippy --workspace --all-targets -- -D warnings
-    cargo check -p padrino --target thumbv7em-none-eabihf
+    cargo check -p padrino -p padrino-spec-model --target thumbv7em-none-eabihf
     cargo test --workspace
 
 # House rules, duplication, CRAP, coverage, mirrored tests, file risk and
