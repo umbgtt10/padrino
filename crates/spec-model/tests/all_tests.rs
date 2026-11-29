@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+mod encoding_tests;
 mod numbers_tests;
 mod statement_tests;
 mod table;
 mod toy_scheme_tests;
 mod value_reader_tests;
+mod view_tests;

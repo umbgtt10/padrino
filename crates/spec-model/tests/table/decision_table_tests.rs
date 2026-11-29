@@ -66,8 +66,5 @@ fn rows_for_a_failure_row_carry_the_failure_as_their_reason() {
     let rows = table.rows_for("CertifyEpoch");
 
     // Assert
-    assert_eq!(
-        rows[1].reason.as_deref(),
-        Some("UnknownSigner")
-    );
+    assert_eq!(rows[1].reason.as_deref(), Some("UnknownSigner"));
 }

@@ -6,6 +6,13 @@
 
 extern crate alloc;
 
+pub mod admission;
+pub mod backing;
+pub mod certification;
+pub mod credential_answer;
+pub mod encoding;
+pub mod epoch_record;
+pub mod instance_state;
 pub mod key;
 pub mod member;
 pub mod numbers;
@@ -14,3 +21,4 @@ pub mod subject;
 pub mod table;
 pub mod toy_scheme;
 pub mod value_reader;
+pub mod view;
