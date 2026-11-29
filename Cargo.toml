@@ -4,7 +4,7 @@
 # would put validation/** and xtask/** inside its package directory, and stern
 # would read them as the crate's.
 [workspace]
-members = ["crates/core", "xtask"]
+members = ["crates/core", "crates/spec-model", "xtask"]
 resolver = "2"
 
 [workspace.package]
@@ -21,6 +21,7 @@ published = ["padrino"]
 
 [workspace.dependencies]
 padrino = { path = "crates/core" }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
 # The gates, taken by xtask from serge4rust, the house's quality gates as a
 # library, from crates.io.
 serge4rust = "0.3.3"

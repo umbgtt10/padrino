@@ -1,11 +1,16 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+use serge4rust::crap::crap_report_parser::CrapReportParser;
+use serge4rust::gates::coverage_gate::CoverageGate;
+use serge4rust::gates::crap_gate::CrapGate;
 use serge4rust::gates::deny_gate::DenyGate;
 use serge4rust::gates::dry_gate::DryGate;
 use serge4rust::gates::gate::Gate;
+use serge4rust::gates::iceberg_gate::IcebergGate;
 use serge4rust::gates::stage::Stage;
 use serge4rust::gates::stern_gate::SternGate;
+use serge4rust::gates::twin_gate::TwinGate;
 use serge4rust::process::system_command_runner::SystemCommandRunner;
 use serge4rust::scores::hook_failure::HookFailure;
 use serge4rust::scores::scoring_hook::ScoringHook;
@@ -14,13 +19,18 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+const COVERAGE_REASON: &str = "every line is one the specification asks for";
 const CORE_PACKAGE: &str = "padrino";
+const SPEC_MODEL_PACKAGE: &str = "padrino-spec-model";
 const XTASK_PACKAGE: &str = "xtask";
 const DRY_BASELINE: &str = "dry4rust-baseline.json";
 const DRY_MIN_NODES: &str = "10";
+const CRAP_THRESHOLD: &str = "15";
+const ICEBERG_THRESHOLD: &str = "5";
 const DENY_FETCH_ATTEMPTS: usize = 3;
 const LIBRARY_CORE: &str = "core";
 const LIBRARY_DIRECTORY: &str = "crates";
+const LIBRARY_SPEC_MODEL: &str = "spec-model";
 
 // Reading the real process argv and wiring the concrete runner are the two
 // things no test can reach, so they are all this binary does.
@@ -41,8 +51,8 @@ fn main() -> ExitCode {
     }
 }
 
-// The library's crates under crates/ -- core, the one padrino publishes --
-// scored as staged, for the commit-msg hook in .githooks/: given the message's
+// The library's crates under crates/ -- core, the one padrino publishes, and
+// the specification's model, spec-model -- scored as staged, for the commit-msg hook in .githooks/: given the message's
 // file, the scores are written into it, above its trailers; given none, they
 // are printed.
 fn grip_braintax() -> Result<(), HookFailure> {
@@ -50,7 +60,7 @@ fn grip_braintax() -> Result<(), HookFailure> {
     ScoringHook::new(
         &runner,
         String::from(LIBRARY_DIRECTORY),
-        vec![String::from(LIBRARY_CORE)],
+        vec![String::from(LIBRARY_CORE), String::from(LIBRARY_SPEC_MODEL)],
     )
     .run(args().nth(2))
 }
@@ -58,13 +68,18 @@ fn grip_braintax() -> Result<(), HookFailure> {
 fn run_stage2() -> ExitCode {
     let manifest_path = workspace_manifest_path();
     let runner = SystemCommandRunner::new();
+    let parser = CrapReportParser::new();
 
     // The house rules reach xtask as well, so the crate that runs the gates is
     // held to them too.
     let stern = SternGate::new(
         &runner,
         manifest_path.clone(),
-        vec![String::from(CORE_PACKAGE), String::from(XTASK_PACKAGE)],
+        vec![
+            String::from(CORE_PACKAGE),
+            String::from(SPEC_MODEL_PACKAGE),
+            String::from(XTASK_PACKAGE),
+        ],
     );
 
     // Second, for the same reason stern4rust is first: removing a duplicate
@@ -81,12 +96,39 @@ fn run_stage2() -> ExitCode {
         String::from(DRY_MIN_NODES),
     );
 
+    // The library: the specification's model, held to the same rules though it
+    // is never published, and the crate padrino publishes once it has its first
+    // function. CRAP scores functions against their coverage, and the bill
+    // being paid here is the library's rather than xtask's.
+    let library = vec![String::from(SPEC_MODEL_PACKAGE)];
+    let crap = CrapGate::new(
+        &runner,
+        &parser,
+        manifest_path.clone(),
+        library.clone(),
+        String::from(CRAP_THRESHOLD),
+    );
+    // Every line of the library, over its tests: the conformance tier's second
+    // measure joins with that tier.
+    let coverage = CoverageGate::new(
+        &runner,
+        manifest_path.clone(),
+        library.clone(),
+        None,
+        String::from(SPEC_MODEL_PACKAGE),
+        Some(String::from(COVERAGE_REASON)),
+    );
+    let twin = TwinGate::new(&runner, manifest_path.clone(), library.clone());
     // Last in stage 2: its advisories change without the code changing (see DenyGate).
-    let deny = DenyGate::new(&runner, manifest_path, DENY_FETCH_ATTEMPTS);
+    let deny = DenyGate::new(&runner, manifest_path.clone(), DENY_FETCH_ATTEMPTS);
+    let iceberg = IcebergGate::new(
+        &runner,
+        manifest_path,
+        library,
+        String::from(ICEBERG_THRESHOLD),
+    );
 
-    // CRAP, coverage, twin and iceberg measure the library's functions, and
-    // the library has none yet: they join stage 2 with its first.
-    let gates: Vec<&dyn Gate> = vec![&stern, &dry, &deny];
+    let gates: Vec<&dyn Gate> = vec![&stern, &dry, &crap, &coverage, &twin, &iceberg, &deny];
 
     match Stage::new(gates).run() {
         Ok(()) => {

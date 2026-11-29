@@ -21,6 +21,11 @@ multiple-versions = "warn"
 # -- the validation crates and fixture trees -- which never reaches crates.io.
 wildcards = "deny"
 allow-wildcard-paths = true
+# The specification's model is written from the prose alone, so no crate may
+# bring padrino into it: only the validation tiers that meet both may.
+deny = [
+    { crate = "padrino", wrappers = ["padrino-core-validation", "padrino-ladder", "padrino-memory"], reason = "the specification's model is independent of the crate" },
+]
 
 [sources]
 unknown-registry = "deny"
