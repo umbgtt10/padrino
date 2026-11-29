@@ -1,0 +1,219 @@
+{
+  "description": "Two digests of one kind with no slot are kept, and compared under no slot, not even 0.",
+  "rows": [
+    "epoch-founded",
+    "claim-held",
+    "equivocations-shown"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      },
+      "retention": "3"
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "1",
+                  "scheme": "1",
+                  "bytes": "a170616472696e6f0100000000000000070000000000000001aa"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "ClaimHeld": {
+            "signers": [
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "bb"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "1",
+                  "scheme": "1",
+                  "bytes": "a170616472696e6f0100000000000000070000000000000001bb"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "ClaimHeld": {
+            "signers": [
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "ShowEquivocations": {
+          "kind": "7",
+          "slot": "0"
+        }
+      },
+      "receipt": {
+        "number": "4",
+        "output": {
+          "EquivocationsShown": {
+            "equivocations": []
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [],
+    "revoked": [],
+    "verified": {
+      "retention": "3",
+      "claims": [
+        {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "signers": [
+            "1"
+          ]
+        },
+        {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "bb"
+          },
+          "signers": [
+            "1"
+          ]
+        }
+      ]
+    },
+    "next_receipt": "6"
+  }
+}

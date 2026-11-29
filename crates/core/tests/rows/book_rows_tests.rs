@@ -12,10 +12,13 @@ use padrino::rows::signer_set::SignerSet;
 use padrino::warrants::root::Root;
 
 fn books() -> Books {
-    Books::new(InstanceId {
-        node: 1,
-        incarnation: 1,
-    })
+    Books::new(
+        InstanceId {
+            node: 1,
+            incarnation: 1,
+        },
+        None,
+    )
 }
 
 fn founded(epoch: u64, ids: &[u64]) -> EpochRecord {

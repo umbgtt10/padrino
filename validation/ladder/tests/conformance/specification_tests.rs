@@ -18,13 +18,13 @@ use std::path::Path;
 use std::path::PathBuf;
 
 // The words DESIGN.md's vocabulary leaves out: each is one protocol's, a role,
-// what is decided and how, a rule, or evidence in one protocol's words.
-const LEFT_OUT: [&str; 25] = [
+// what is decided and how, a rule, or evidence in one protocol's words. `slot`
+// was left out of 0.2.0 alone: 0.3.0 makes it the claim's.
+const LEFT_OUT: [&str; 24] = [
     "term",
     "height",
     "round",
     "view",
-    "slot",
     "leader",
     "follower",
     "candidate",

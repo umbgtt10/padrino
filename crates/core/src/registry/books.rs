@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+use alloc::collections::BTreeMap;
 use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
@@ -12,9 +13,14 @@ use crate::registry::backing::Backing;
 use crate::registry::certification::Certification;
 use crate::registry::checkpoint::Checkpoint;
 use crate::registry::epoch_record::EpochRecord;
+use crate::registry::equivocation::Equivocation;
+use crate::registry::verified_book::VerifiedBook;
+use crate::registry::verified_claim::VerifiedClaim;
+use crate::warrants::claim::Claim;
+use crate::warrants::signature::Signature;
 
 // The books (§5), and the count of the calls they answered: the authorities,
-// the epochs, the admissions and the revocations, each kept in canonical order
+// the epochs, the admissions, the revocations and the verified claims, each kept in canonical order
 // as it is changed -- holders by id, keys by scheme, signers ascending -- so a
 // checkpoint is the books as they are. The epochs held are consecutive, held in
 // ascending order, so the latest is the last.
@@ -24,18 +30,22 @@ pub struct Books {
     epochs: Vec<EpochRecord>,
     admissions: Vec<Admission>,
     revoked: BTreeSet<u64>,
+    retention: Option<u64>,
+    verified: Vec<KeptClaim>,
     next_receipt: u64,
 }
 
 impl Books {
     #[must_use]
-    pub fn new(instance: InstanceId) -> Self {
+    pub fn new(instance: InstanceId, retention: Option<u64>) -> Self {
         Self {
             instance,
             authorities: Vec::new(),
             epochs: Vec::new(),
             admissions: Vec::new(),
             revoked: BTreeSet::new(),
+            retention,
+            verified: Vec::new(),
             next_receipt: 1,
         }
     }
@@ -53,6 +63,14 @@ impl Books {
             epochs: self.epochs.clone(),
             admissions: self.admissions.clone(),
             revoked: self.revoked.iter().copied().collect(),
+            verified: self.retention.map(|retention| VerifiedBook {
+                retention,
+                claims: self
+                    .verified
+                    .iter()
+                    .map(|kept| kept.claim.clone())
+                    .collect(),
+            }),
             next_receipt: self.next_receipt,
         }
     }
@@ -66,6 +84,29 @@ impl Books {
     #[must_use]
     pub fn epoch(&self, epoch: u64) -> Option<&EpochRecord> {
         self.epochs.iter().find(|record| record.epoch == epoch)
+    }
+
+    // Each signer behind two or more claims kept of the kind and slot whose
+    // digests differ, ascending, with those digests ascending (§13).
+    #[must_use]
+    pub fn equivocations(&self, kind: u64, slot: u64) -> Vec<Equivocation> {
+        let mut signed: BTreeMap<u64, BTreeSet<&[u8]>> = BTreeMap::new();
+        for kept in &self.verified {
+            let claim = &kept.claim.claim;
+            if claim.kind == kind && claim.slot == Some(slot) {
+                for signer in &kept.claim.signers {
+                    signed.entry(*signer).or_default().insert(&claim.digest);
+                }
+            }
+        }
+        signed
+            .into_iter()
+            .filter(|(_, digests)| digests.len() > 1)
+            .map(|(signer, digests)| Equivocation {
+                signer,
+                digests: digests.into_iter().map(<[u8]>::to_vec).collect(),
+            })
+            .collect()
     }
 
     pub fn hold(&mut self, record: EpochRecord) {
@@ -92,6 +133,26 @@ impl Books {
             .any(|trusted| trusted.id == authority)
     }
 
+    // A claim held, kept with the signatures it was held on, when there is a
+    // retention and none alike is kept; the oldest forgotten past the retention.
+    pub fn keep(&mut self, claim: VerifiedClaim, signatures: &[Signature]) {
+        let Some(retention) = self.retention else {
+            return;
+        };
+        if self.verified.iter().any(|kept| kept.claim == claim) {
+            return;
+        }
+        self.verified.push(KeptClaim {
+            claim,
+            signatures: signatures.to_vec(),
+        });
+        let excess = self
+            .verified
+            .len()
+            .saturating_sub(usize::try_from(retention).unwrap_or(usize::MAX));
+        self.verified.drain(..excess);
+    }
+
     #[must_use]
     pub fn latest(&self) -> Option<u64> {
         self.epochs.last().map(|record| record.epoch)
@@ -107,6 +168,15 @@ impl Books {
 
     pub fn revoke(&mut self, member: u64) {
         self.revoked.insert(member);
+    }
+
+    // Whether a claim kept was held on this very evidence, signature for
+    // signature, in the epoch and for the claim given.
+    #[must_use]
+    pub fn seen(&self, epoch: u64, claim: &Claim, signatures: &[Signature]) -> bool {
+        self.verified.iter().any(|kept| {
+            kept.claim.epoch == epoch && kept.claim.claim == *claim && kept.signatures == signatures
+        })
     }
 
     pub fn trust(&mut self, authority: Member) {
@@ -145,4 +215,11 @@ impl Books {
         keys.sort_by_key(|key| key.scheme);
         keys
     }
+}
+
+// A claim kept, with the signatures it was held on: what lets evidence seen
+// twice be verified once (§13).
+struct KeptClaim {
+    pub claim: VerifiedClaim,
+    pub signatures: Vec<Signature>,
 }

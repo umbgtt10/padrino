@@ -4,7 +4,7 @@
 use alloc::vec::Vec;
 use serde_json::Value;
 
-use crate::instance_state::InstanceState;
+use crate::records::instance_state::InstanceState;
 use crate::value_reader::ValueReader;
 
 // Where an instance comes from, in this version fresh (§2): with its instance
@@ -23,6 +23,8 @@ impl Origin {
             epochs: Vec::new(),
             admissions: Vec::new(),
             revoked: Vec::new(),
+            retention: value["Fresh"].get("retention").map(ValueReader::number),
+            verified: Vec::new(),
             next_receipt: 1,
         }
     }

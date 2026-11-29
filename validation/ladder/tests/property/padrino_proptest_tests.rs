@@ -4,7 +4,8 @@
 // The property tier: random sequences of commands over a small world, the
 // crate against the specification's model receipt by receipt, and the
 // invariants around every call -- receipts one more on every call, no epoch
-// ever changed once held, no claim held on a revoked or unknown signer, a
+// ever changed once held, no more claims kept than the retention, no claim
+// held on a revoked or unknown signer, a
 // refusal changing nothing and a refused credential only the admissions -- and
 // the sequences themselves shown to reach every row of the matrix, so no
 // property holds for want of its case. No failure is persisted: a case found is
@@ -34,6 +35,8 @@ use proptest::test_runner::TestRunner;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
+const RETENTION: u64 = 3;
+
 fn decided(sequences: usize) -> BTreeSet<String> {
     let mut runner = TestRunner::deterministic();
     let mut rows = BTreeSet::new();
@@ -57,6 +60,7 @@ fn fresh() -> Padrino {
                 node: 1,
                 incarnation: 1,
             },
+            retention: Some(RETENTION),
         }),
         ToyCapabilities::singles(&[1, 2]),
         Box::new(NoOpObserver),
@@ -123,6 +127,18 @@ proptest! {
                     prop_assert!(!before.revoked.contains(&signer));
                 }
             }
+        }
+    }
+
+    #[test]
+    fn process_of_any_sequence_keeps_no_more_claims_than_its_retention(commands in RandomCommands::sequence()) {
+        // Arrange & Act
+        let steps = steps(&commands);
+
+        // Assert
+        for (_, _, _, after) in steps {
+            let kept = after.verified.map_or(usize::MAX, |book| book.claims.len());
+            prop_assert!(kept <= RETENTION as usize, "{} kept", kept);
         }
     }
 

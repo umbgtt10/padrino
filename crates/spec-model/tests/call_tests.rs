@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 use padrino_spec_model::call::Call;
-use padrino_spec_model::key::Key;
-use padrino_spec_model::member::Member;
-use padrino_spec_model::signature::Signature;
+use padrino_spec_model::records::key::Key;
+use padrino_spec_model::records::member::Member;
+use padrino_spec_model::records::signature::Signature;
 use serde_json::Value;
 use serde_json::json;
 
@@ -14,7 +14,7 @@ fn certification() -> Value {
         "members": [{"member": "4", "keys": [{"scheme": "1", "bytes": "aa"}]}],
         "warrant": {
             "root": {"Chain": {}},
-            "rule": {"AnyMember": {}},
+            "rule": {"AtLeast": {"signers": "2"}},
             "evidence": {"Individual": {"signatures": [
                 {"signer": "1", "scheme": "1", "bytes": "0102"}
             ]}}
@@ -34,7 +34,20 @@ fn verification() -> Value {
 }
 
 #[test]
-fn claim_of_a_verification_is_its_kind_and_digest() {
+fn claim_of_a_claim_in_a_slot_carries_the_slot() {
+    // Arrange
+    let mut command = verification();
+    command["VerifyClaim"]["claim"]["slot"] = json!("9");
+
+    // Act
+    let claim = Call::from_value(&command).claim();
+
+    // Assert
+    assert_eq!(claim, (7, vec![0xab, 0xcd], Some(9)));
+}
+
+#[test]
+fn claim_of_a_verification_is_its_kind_and_digest_and_no_slot() {
     // Arrange
     let command = verification();
 
@@ -42,7 +55,7 @@ fn claim_of_a_verification_is_its_kind_and_digest() {
     let claim = Call::from_value(&command).claim();
 
     // Assert
-    assert_eq!(claim, (7, vec![0xab, 0xcd]));
+    assert_eq!(claim, (7, vec![0xab, 0xcd], None));
 }
 
 #[test]
@@ -163,7 +176,13 @@ fn rule_of_a_command_is_its_warrant_s_or_its_own() {
     ];
 
     // Assert
-    assert_eq!(rules, ["AnyMember", "AnyMember"]);
+    assert_eq!(
+        rules,
+        [
+            &json!({"AtLeast": {"signers": "2"}}),
+            &json!({"AnyMember": {}})
+        ]
+    );
 }
 
 #[test]

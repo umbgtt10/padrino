@@ -5,8 +5,8 @@ use alloc::vec::Vec;
 use core::str::from_utf8;
 use serde_json::Value;
 
-use crate::key::Key;
-use crate::member::Member;
+use crate::records::key::Key;
+use crate::records::member::Member;
 
 // The specification's encoding read at its smallest (§1): a string, a u64
 // written in decimal digits, a list, bytes written in hexadecimal digits, a

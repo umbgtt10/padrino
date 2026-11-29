@@ -40,7 +40,7 @@ impl ClusterSimulation {
         Self {
             setup,
             random: SeededRandom::new(setup.seed),
-            links: Chain::new(setup.epochs).links(),
+            links: Chain::new(setup.epochs, setup.quorum).links(),
             nodes: Vec::new(),
             holdings: Vec::new(),
         }
@@ -131,12 +131,13 @@ impl ClusterSimulation {
         let mut padrino = Padrino::new(
             Origin::Fresh(Fresh {
                 instance: InstanceId { node, incarnation },
+                retention: None,
             }),
             ToyCapabilities::singles(&[1]),
             Box::new(NoOpObserver),
         );
         if padrino
-            .process(Chain::new(self.setup.epochs).founding())
+            .process(Chain::new(self.setup.epochs, self.setup.quorum).founding())
             .output
             == Output::EpochFounded
         {

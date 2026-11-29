@@ -16,6 +16,9 @@ use padrino::registry::checkpoint::Checkpoint;
 use padrino::registry::clerk::Clerk;
 use padrino::registry::credential_answer::CredentialAnswer;
 use padrino::registry::epoch_record::EpochRecord;
+use padrino::registry::equivocation::Equivocation;
+use padrino::registry::verified_book::VerifiedBook;
+use padrino::registry::verified_claim::VerifiedClaim;
 use padrino::rejection::Rejection;
 use padrino::verification::capabilities::Capabilities;
 use padrino::verification::statement::Statement;
@@ -37,12 +40,13 @@ fn claim() -> Claim {
     Claim {
         kind: 7,
         digest: vec![0xab, 0xcd],
+        slot: None,
     }
 }
 
 fn clerk() -> Clerk {
     Clerk::new(
-        Books::new(INSTANCE),
+        Books::new(INSTANCE, None),
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
             batches: vec![],
@@ -86,6 +90,21 @@ fn holder(id: u64) -> Member {
             bytes: key_bytes(id),
         }],
     }
+}
+
+// A clerk keeping verified claims under the retention given, its books holding
+// epoch 1, founded with members 2 and 3, its capability counting what it is
+// asked.
+fn keeping(retention: u64, asked: &Rc<Cell<usize>>) -> Clerk {
+    let mut clerk = Clerk::new(
+        Books::new(INSTANCE, Some(retention)),
+        Capabilities {
+            singles: vec![Box::new(ToySingles::new(1, Rc::clone(asked)))],
+            batches: vec![],
+        },
+    );
+    let _ = clerk.found(1, &[holder(2), holder(3)]);
+    clerk
 }
 
 fn key_bytes(id: u64) -> Vec<u8> {
@@ -153,6 +172,38 @@ fn certify_holds_an_epoch_its_evidence_warrants_with_its_backing() {
                 }),
             }
         }
+    );
+}
+
+#[test]
+fn certify_holds_an_epoch_its_quorum_warrants_and_nothing_one_short() {
+    // Arrange
+    let (mut warranted, mut short) = (founded(), founded());
+    let members = [holder(4)];
+    let statement = Statement::epoch_set(2, &members);
+    let quorum = |signers: u64| Warrant {
+        root: Root::Chain,
+        rule: Rule::AtLeast { signers },
+        evidence: evidence(vec![genuine(2, &statement), genuine(3, &statement)]),
+    };
+
+    // Act
+    let outputs = [
+        warranted.certify(2, &members, &quorum(2)),
+        short.certify(2, &members, &quorum(3)),
+    ];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::EpochCertified,
+            Output::EvidenceFailed(Failure::RuleNotMet { signers: 2 })
+        ]
+    );
+    assert_eq!(
+        short.show_epoch(2),
+        Output::CommandRejected(Rejection::EpochNotHeld)
     );
 }
 
@@ -352,6 +403,7 @@ fn show_books_answers_the_checkpoint() {
                 epochs: vec![],
                 admissions: vec![],
                 revoked: vec![3],
+                verified: None,
                 next_receipt: 2,
             }
         }
@@ -368,6 +420,48 @@ fn show_epoch_of_an_epoch_not_held_is_rejected() {
 
     // Assert
     assert_eq!(output, Output::CommandRejected(Rejection::EpochNotHeld));
+}
+
+#[test]
+fn show_equivocations_names_a_signer_behind_two_digests_in_one_slot() {
+    // Arrange
+    let mut clerk = keeping(4, &Rc::new(Cell::new(0)));
+    for digest in [0xbb, 0xaa] {
+        let claim = Claim {
+            kind: 7,
+            digest: vec![digest],
+            slot: Some(9),
+        };
+        let statement = Statement::claim(&claim);
+        let _ = clerk.verify(
+            1,
+            &claim,
+            Rule::AnyMember,
+            &evidence(vec![genuine(2, &statement)]),
+        );
+    }
+
+    // Act
+    let outputs = [
+        clerk.show_equivocations(7, 9),
+        clerk.show_equivocations(7, 8),
+    ];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::EquivocationsShown {
+                equivocations: vec![Equivocation {
+                    signer: 2,
+                    digests: vec![vec![0xaa], vec![0xbb]],
+                }]
+            },
+            Output::EquivocationsShown {
+                equivocations: vec![]
+            },
+        ]
+    );
 }
 
 #[test]
@@ -412,12 +506,12 @@ fn trust_trusts_an_authority_once() {
 #[test]
 fn verify_answers_its_form_before_the_books() {
     // Arrange
-    let clerk = founded();
+    let mut clerk = founded();
 
     // Act
     let outputs = [
-        clerk.verify(9, &claim(), &evidence(vec![])),
-        clerk.verify(9, &claim(), &evidence(vec![forged(2)])),
+        clerk.verify(9, &claim(), Rule::AnyMember, &evidence(vec![])),
+        clerk.verify(9, &claim(), Rule::AnyMember, &evidence(vec![forged(2)])),
     ];
 
     // Assert
@@ -431,14 +525,35 @@ fn verify_answers_its_form_before_the_books() {
 }
 
 #[test]
+fn verify_of_a_claim_short_of_its_rule_fails_naming_the_count() {
+    // Arrange
+    let mut clerk = founded();
+    let statement = Statement::claim(&claim());
+
+    // Act
+    let output = clerk.verify(
+        1,
+        &claim(),
+        Rule::AtLeast { signers: 2 },
+        &evidence(vec![genuine(3, &statement)]),
+    );
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::EvidenceFailed(Failure::RuleNotMet { signers: 1 })
+    );
+}
+
+#[test]
 fn verify_of_a_genuine_claim_answers_the_signers_behind_it() {
     // Arrange
-    let clerk = founded();
+    let mut clerk = founded();
     let statement = Statement::claim(&claim());
     let signatures = vec![genuine(3, &statement), genuine(2, &statement)];
 
     // Act
-    let output = clerk.verify(1, &claim(), &evidence(signatures));
+    let output = clerk.verify(1, &claim(), Rule::AnyMember, &evidence(signatures));
 
     // Assert
     assert_eq!(
@@ -452,14 +567,57 @@ fn verify_of_a_genuine_claim_answers_the_signers_behind_it() {
 #[test]
 fn verify_of_evidence_that_fails_answers_the_failure() {
     // Arrange
-    let clerk = founded();
+    let mut clerk = founded();
 
     // Act
-    let output = clerk.verify(1, &claim(), &evidence(vec![forged(3)]));
+    let output = clerk.verify(1, &claim(), Rule::AnyMember, &evidence(vec![forged(3)]));
 
     // Assert
     assert_eq!(
         output,
         Output::EvidenceFailed(Failure::SignatureInvalid { signer: 3 })
+    );
+}
+
+#[test]
+fn verify_under_a_retention_keeps_the_claim_once_and_verifies_its_evidence_once() {
+    // Arrange
+    let asked = Rc::new(Cell::new(0));
+    let mut clerk = keeping(4, &asked);
+    let statement = Statement::claim(&claim());
+    let signatures = evidence(vec![genuine(3, &statement), genuine(2, &statement)]);
+
+    // Act
+    let outputs = [
+        clerk.verify(1, &claim(), Rule::AnyMember, &signatures),
+        clerk.verify(1, &claim(), Rule::AnyMember, &signatures),
+    ];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::ClaimHeld {
+                signers: vec![2, 3]
+            },
+            Output::ClaimHeld {
+                signers: vec![2, 3]
+            }
+        ]
+    );
+    assert_eq!(asked.get(), 2);
+    let Output::BooksShown { checkpoint } = clerk.show_books() else {
+        panic!("the books shown");
+    };
+    assert_eq!(
+        checkpoint.verified,
+        Some(VerifiedBook {
+            retention: 4,
+            claims: vec![VerifiedClaim {
+                epoch: 1,
+                claim: claim(),
+                signers: vec![2, 3],
+            }],
+        })
     );
 }

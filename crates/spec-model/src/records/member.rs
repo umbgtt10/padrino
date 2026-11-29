@@ -3,7 +3,7 @@
 
 use alloc::vec::Vec;
 
-use crate::key::Key;
+use crate::records::key::Key;
 
 // A member of an epoch's set (§5): its id and its keys, at most one a scheme.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,15 +1,16 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use padrino_spec_model::admission::Admission;
-use padrino_spec_model::backing::Backing;
 use padrino_spec_model::call::Call;
-use padrino_spec_model::certification::Certification;
-use padrino_spec_model::credential_answer::CredentialAnswer;
-use padrino_spec_model::epoch_record::EpochRecord;
-use padrino_spec_model::instance_state::InstanceState;
-use padrino_spec_model::key::Key;
-use padrino_spec_model::member::Member;
+use padrino_spec_model::records::admission::Admission;
+use padrino_spec_model::records::backing::Backing;
+use padrino_spec_model::records::certification::Certification;
+use padrino_spec_model::records::credential_answer::CredentialAnswer;
+use padrino_spec_model::records::epoch_record::EpochRecord;
+use padrino_spec_model::records::instance_state::InstanceState;
+use padrino_spec_model::records::key::Key;
+use padrino_spec_model::records::member::Member;
+use padrino_spec_model::records::verified_claim::VerifiedClaim;
 use padrino_spec_model::rules::changes::Changes;
 use serde_json::Value;
 use serde_json::json;
@@ -24,7 +25,7 @@ fn admission(newcomer: u64, answer: CredentialAnswer) -> Admission {
         }],
         backing: Backing {
             root: String::from("Chain"),
-            rule: String::from("AnyMember"),
+            rule: json!({"AnyMember": {}}),
             signers: vec![5, 2],
         },
         answer,
@@ -49,8 +50,18 @@ fn books() -> InstanceState {
         }],
         admissions: vec![],
         revoked: vec![],
+        retention: None,
+        verified: Vec::new(),
         next_receipt: 1,
     }
+}
+
+// A claim in slot 3 of kind 7, in epoch 1, signed by 5 and 2.
+fn claimed(digest: &str) -> Value {
+    json!({"VerifyClaim": {
+        "epoch": "1", "claim": {"kind": "7", "digest": digest, "slot": "3"}, "rule": {"AnyMember": {}},
+        "evidence": warrant()["evidence"],
+    }})
 }
 
 fn credential(newcomer: &str) -> Value {
@@ -169,6 +180,62 @@ fn applied_of_authority_trusted_trusts_the_authority_with_its_keys() {
 }
 
 #[test]
+fn applied_of_claim_held_keeps_it_once_and_none_without_a_retention() {
+    // Arrange
+    let kept = VerifiedClaim {
+        epoch: 1,
+        kind: 7,
+        digest: vec![0xcc],
+        slot: Some(3),
+        signers: vec![2, 5],
+    };
+    let holding = InstanceState {
+        retention: Some(4),
+        verified: vec![kept.clone()],
+        ..books()
+    };
+    let output = json!({"ClaimHeld": {"signers": ["2", "5"]}});
+    let command = claimed("cc");
+
+    // Act
+    let afters = [
+        Changes::applied("claim-held", &output, &Call::from_value(&command), &holding),
+        Changes::applied("claim-held", &output, &Call::from_value(&command), &books()),
+    ];
+
+    // Assert
+    assert_eq!(afters.map(|after| after.verified), [vec![kept], vec![]]);
+}
+
+#[test]
+fn applied_of_claim_held_keeps_it_under_a_retention_forgetting_the_oldest() {
+    // Arrange
+    let kept = |digest: u8, signers: &[u64]| VerifiedClaim {
+        epoch: 1,
+        kind: 7,
+        digest: vec![digest],
+        slot: Some(3),
+        signers: signers.to_vec(),
+    };
+    let before = InstanceState {
+        retention: Some(2),
+        verified: vec![kept(0xaa, &[2]), kept(0xbb, &[2])],
+        ..books()
+    };
+
+    // Act
+    let after = Changes::applied(
+        "claim-held",
+        &json!({"ClaimHeld": {"signers": ["2", "5"]}}),
+        &Call::from_value(&claimed("cc")),
+        &before,
+    );
+
+    // Assert
+    assert_eq!(after.verified, [kept(0xbb, &[2]), kept(0xcc, &[2, 5])]);
+}
+
+#[test]
 fn applied_of_epoch_certified_holds_the_epoch_with_the_warrant_s_backing() {
     // Arrange
     let command = json!({"CertifyEpoch": {
@@ -194,7 +261,7 @@ fn applied_of_epoch_certified_holds_the_epoch_with_the_warrant_s_backing() {
             }],
             certification: Certification::Certified(Backing {
                 root: String::from("Chain"),
-                rule: String::from("AnyMember"),
+                rule: json!({"AnyMember": {}}),
                 signers: vec![5, 2],
             }),
         }]

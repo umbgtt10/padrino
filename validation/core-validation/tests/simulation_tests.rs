@@ -10,6 +10,7 @@ fn setup(seed: u64, faults: FaultPolicy) -> ClusterSetup {
     ClusterSetup {
         nodes: 4,
         epochs: 6,
+        quorum: 1,
         rounds: 3,
         faults,
         seed,
@@ -34,6 +35,33 @@ fn run_from_one_seed_runs_alike_every_time() {
     // Assert
     assert_eq!(runs[0], runs[1]);
     assert!(!runs[0].holdings.is_empty());
+}
+
+#[test]
+fn run_of_a_chain_certified_by_quorums_agrees_holds_no_forgery_and_completes() {
+    // Arrange
+    let faults = FaultPolicy {
+        loss: 30,
+        duplication: 20,
+        crash: 5,
+    };
+
+    // Act
+    let runs: Vec<(u64, _)> = (0..32)
+        .map(|seed| {
+            let setup = ClusterSetup {
+                quorum: 3,
+                ..setup(seed, faults)
+            };
+            (seed, ClusterSimulation::new(setup).run())
+        })
+        .collect();
+
+    // Assert
+    for (seed, run) in runs {
+        assert_eq!(ClusterInvariants::check(&run.holdings), None, "seed {seed}");
+        assert_eq!(run.latest, [Some(6); 4], "seed {seed}");
+    }
 }
 
 #[test]

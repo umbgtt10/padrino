@@ -50,6 +50,7 @@ impl SpecReader {
                 claim: Claim {
                     kind: Self::number(&payload["claim"]["kind"]),
                     digest: Self::bytes(&payload["claim"]["digest"]),
+                    slot: payload["claim"].get("slot").map(Self::number),
                 },
                 rule: Self::rule(&payload["rule"]),
                 evidence: Self::evidence(&payload["evidence"]),
@@ -57,8 +58,12 @@ impl SpecReader {
             "ShowEpoch" => Command::ShowEpoch {
                 epoch: Self::number(&payload["epoch"]),
             },
+            "ShowEquivocations" => Command::ShowEquivocations {
+                kind: Self::number(&payload["kind"]),
+                slot: Self::number(&payload["slot"]),
+            },
             "ShowBooks" => Command::ShowBooks,
-            other => panic!("{other}: not a command of 0.2.0"),
+            other => panic!("{other}: not a command of 0.3.0"),
         }
     }
 
@@ -69,6 +74,7 @@ impl SpecReader {
                 node: Self::number(&instance["node"]),
                 incarnation: Self::number(&instance["incarnation"]),
             },
+            retention: value["Fresh"].get("retention").map(Self::number),
         })
     }
 
@@ -124,9 +130,15 @@ impl SpecReader {
     }
 
     fn rule(value: &Value) -> Rule {
-        match Self::variant(value).0 {
-            "AnyMember" => Rule::AnyMember,
-            other => panic!("{other}: not a rule of 0.2.0"),
+        match Self::variant(value) {
+            ("AnyMember", _) => Rule::AnyMember,
+            ("AtLeast", carried) => Rule::AtLeast {
+                signers: Self::number(&carried["signers"]),
+            },
+            ("Named", carried) => Rule::Named {
+                signer: Self::number(&carried["signer"]),
+            },
+            (other, _) => panic!("{other}: not a rule of 0.3.0"),
         }
     }
 

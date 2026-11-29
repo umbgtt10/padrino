@@ -38,6 +38,20 @@ fn process_of_certify_epoch_in_every_situation_agrees_and_decides_every_row() {
         }
     }
 
+    for epoch in 1..=2 {
+        for root in ["Authority", "Chain"] {
+            for (rule, signers) in Situations::ruled() {
+                commands.push(Signing::signed(
+                    json!({"CertifyEpoch": {
+                        "epoch": MatrixWords::number(epoch), "members": MatrixWords::members(&[3]),
+                        "warrant": MatrixWords::warrant_under(root, &rule),
+                    }}),
+                    &signers,
+                ));
+            }
+        }
+    }
+
     // Act
     let run = MatrixRun::of(&Situations::all(), &commands);
 

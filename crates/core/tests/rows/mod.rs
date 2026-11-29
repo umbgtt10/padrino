@@ -5,3 +5,4 @@ mod book_rows_tests;
 mod evidence_rows_tests;
 mod form_rows_tests;
 mod repeats_tests;
+mod rule_rows_tests;

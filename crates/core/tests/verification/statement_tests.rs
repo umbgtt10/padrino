@@ -24,11 +24,37 @@ fn key(scheme: u64, bytes: &[u8]) -> Key {
 }
 
 #[test]
+fn claim_in_a_slot_writes_the_slot_after_the_digest() {
+    // Arrange
+    let claim = Claim {
+        kind: 7,
+        digest: vec![0xab, 0xcd],
+        slot: Some(9),
+    };
+
+    // Act
+    let statement = Statement::claim(&claim);
+
+    // Assert
+    assert_eq!(
+        statement,
+        hex(&[
+            "70616472696e6f01",
+            "0000000000000007",
+            "0000000000000002",
+            "abcd",
+            "0000000000000009"
+        ])
+    );
+}
+
+#[test]
 fn claim_of_kind_7_and_digest_abcd_is_the_specification_s_example() {
     // Arrange
     let claim = Claim {
         kind: 7,
         digest: vec![0xab, 0xcd],
+        slot: None,
     };
 
     // Act

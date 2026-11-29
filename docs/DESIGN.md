@@ -142,7 +142,8 @@ left out.
 | **epoch** | a number and its set of members, with how it was established: founded, or certified |
 | **authority** | an id and its keys, trusted outside the epochs: an operator's root |
 | **root** | where a warrant's evidence is checked: against the authorities, or against an epoch's members -- the chain |
-| **claim** | a kind, a number the protocol chooses, and a digest, bytes; never interpreted |
+| **claim** | a kind, a number the protocol chooses, and a digest, bytes, and from 0.3.0 optionally a slot; never interpreted |
+| **slot** | where in a protocol's run a claim was made -- a height and a round, a view -- as one number the protocol chooses; from 0.3.0 |
 | **statement** | the bytes a signature covers, written by padrino: a claim, an epoch's set, a credential |
 | **signature** | a signer, a scheme and bytes |
 | **signer** | the member, or the authority, whose signature evidence carries |
@@ -161,13 +162,13 @@ left out.
 
 | left out | why | padrino says |
 |---|---|---|
-| term, height, round, view, slot | each is one protocol's | epoch, kind |
+| term, height, round, view | each is one protocol's | epoch, kind, slot |
 | leader, follower, candidate, proposer, validator, replica | roles | member, signer, newcomer |
 | block, log, entry, index, commit, prepare, vote, ballot | what is decided and how | claim, digest |
 | quorum, majority, supermajority | rules | rule |
 | certificate, seal, proof | evidence, in one protocol's words | evidence, warrant |
 
-`slot` is left out of 0.2.0 only: the equivocation query may bring it in 0.3.0, as the claim's (below, proposed).
+`slot` was left out of 0.2.0 only: 0.3.0 brings it in, as the claim's, for the equivocation query.
 
 ### Commands and outputs
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use crate::backing::Backing;
+use crate::records::backing::Backing;
 
 // How an epoch was established (§5): founded, or certified on a backing.
 #[derive(Clone, Debug, PartialEq, Eq)]

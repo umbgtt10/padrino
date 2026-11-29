@@ -170,7 +170,7 @@ let signed = |signer: u8, statement: &[u8]| Evidence::Individual {
 };
 
 let mut padrino = Padrino::new(
-    Origin::Fresh(Fresh { instance: InstanceId { node: 1, incarnation: 1 } }),
+    Origin::Fresh(Fresh { instance: InstanceId { node: 1, incarnation: 1 }, retention: None }),
     Capabilities { singles: vec![Box::new(StandIn)], batches: vec![] },
     Box::new(NoOpObserver),
 );
@@ -187,7 +187,7 @@ let receipt = padrino.process(Command::CertifyEpoch { epoch: 2, members, warrant
 assert_eq!(receipt.output, Output::EpochCertified);
 
 // A claim signed by a member of epoch 2 holds, and names its signers.
-let claim = Claim { kind: 7, digest: vec![0xab; 32] };
+let claim = Claim { kind: 7, digest: vec![0xab; 32], slot: None };
 let evidence = signed(3, &Statement::claim(&claim));
 let receipt = padrino.process(Command::VerifyClaim { epoch: 2, claim: claim.clone(), rule: Rule::AnyMember, evidence });
 assert_eq!(receipt.output, Output::ClaimHeld { signers: vec![3] });

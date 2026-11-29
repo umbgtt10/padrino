@@ -14,9 +14,7 @@ use crate::verification::capabilities::Capabilities;
 // The one entry point (§3): every command answered by a receipt, numbered one
 // more than the last whatever its output, and reported with it to the observer
 // by the time it returns. The clerk does what each command says; this numbers
-// the calls, sends each command to it, and tells the observer. A claim's rule
-// in 0.2.0 is AnyMember, met by any evidence asked of: evidence with no
-// signature is rejected before it is checked.
+// the calls, sends each command to it, and tells the observer.
 pub struct Padrino {
     clerk: Clerk,
     observer: Box<dyn Observer>,
@@ -27,7 +25,7 @@ impl Padrino {
     pub fn new(origin: Origin, capabilities: Capabilities, observer: Box<dyn Observer>) -> Self {
         let Origin::Fresh(fresh) = origin;
         Self {
-            clerk: Clerk::new(Books::new(fresh.instance), capabilities),
+            clerk: Clerk::new(Books::new(fresh.instance, fresh.retention), capabilities),
             observer,
         }
     }
@@ -53,10 +51,13 @@ impl Padrino {
             Command::VerifyClaim {
                 epoch,
                 claim,
-                rule: _,
+                rule,
                 evidence,
-            } => self.clerk.verify(*epoch, claim, evidence),
+            } => self.clerk.verify(*epoch, claim, *rule, evidence),
             Command::ShowEpoch { epoch } => self.clerk.show_epoch(*epoch),
+            Command::ShowEquivocations { kind, slot } => {
+                self.clerk.show_equivocations(*kind, *slot)
+            }
             Command::ShowBooks => self.clerk.show_books(),
         };
         let receipt = Receipt { number, output };

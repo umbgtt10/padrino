@@ -17,7 +17,8 @@ use crate::warrants::signature::Signature;
 // epoch's, a scheme not injected, a key not held in a signature's scheme, a
 // signature that does not verify -- each naming the lowest signer or scheme at
 // fault. Evidence holding answers the signers behind it, ascending. Nothing is
-// verified until every earlier row has passed.
+// verified until every earlier row has passed, and evidence seen before -- held
+// on by a claim kept -- is not verified again (§13).
 pub struct EvidenceRows<'a> {
     books: &'a Books,
     capabilities: &'a Capabilities,
@@ -37,6 +38,7 @@ impl<'a> EvidenceRows<'a> {
         evidence: &Evidence,
         set: SignerSet,
         statement: &[u8],
+        seen: bool,
     ) -> Result<Vec<u64>, Failure> {
         let Evidence::Individual { signatures } = evidence;
         let (members, an_epoch_s) = match set {
@@ -86,7 +88,7 @@ impl<'a> EvidenceRows<'a> {
                 })
             })
             .collect();
-        if let Some(signer) = verifier.failing(statement, &keyed) {
+        if !seen && let Some(signer) = verifier.failing(statement, &keyed) {
             return Err(Failure::SignatureInvalid { signer });
         }
         let mut signers: Vec<u64> = signatures

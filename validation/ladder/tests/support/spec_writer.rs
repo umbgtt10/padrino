@@ -12,8 +12,12 @@ use padrino::registry::certification::Certification;
 use padrino::registry::checkpoint::Checkpoint;
 use padrino::registry::credential_answer::CredentialAnswer;
 use padrino::registry::epoch_record::EpochRecord;
+use padrino::registry::equivocation::Equivocation;
+use padrino::registry::verified_claim::VerifiedClaim;
 use padrino::rejection::Rejection;
+use padrino::warrants::claim::Claim;
 use padrino::warrants::root::Root;
+use padrino::warrants::rule::Rule;
 use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
@@ -49,7 +53,7 @@ impl SpecWriter {
         };
         json!({
             "root": Self::variant(root, json!({})),
-            "rule": Self::variant("AnyMember", json!({})),
+            "rule": Self::rule(backing.rule),
             "signers": Self::numbers(&backing.signers),
         })
     }
@@ -62,7 +66,7 @@ impl SpecWriter {
     }
 
     fn checkpoint(checkpoint: &Checkpoint) -> Value {
-        json!({
+        let mut written = json!({
             "instance": {
                 "node": Self::number(checkpoint.instance.node),
                 "incarnation": Self::number(checkpoint.instance.incarnation),
@@ -72,7 +76,14 @@ impl SpecWriter {
             "admissions": checkpoint.admissions.iter().map(Self::admission).collect::<Vec<Value>>(),
             "revoked": Self::numbers(&checkpoint.revoked),
             "next_receipt": Self::number(checkpoint.next_receipt),
-        })
+        });
+        if let Some(book) = &checkpoint.verified {
+            written["verified"] = json!({
+                "retention": Self::number(book.retention),
+                "claims": book.claims.iter().map(Self::verified_claim).collect::<Vec<Value>>(),
+            });
+        }
+        written
     }
 
     fn failure(failure: Failure) -> Value {
@@ -85,6 +96,10 @@ impl SpecWriter {
             Failure::KeyNotHeld { signer } => Self::named("KeyNotHeld", "signer", signer),
             Failure::SignatureInvalid { signer } => {
                 Self::named("SignatureInvalid", "signer", signer)
+            }
+            Failure::RuleNotMet { signers } => Self::named("RuleNotMet", "signers", signers),
+            Failure::NamedSignerAbsent { signer } => {
+                Self::named("NamedSignerAbsent", "signer", signer)
             }
         }
     }
@@ -142,6 +157,10 @@ impl SpecWriter {
                 "BooksShown",
                 json!({"checkpoint": Self::checkpoint(checkpoint)}),
             ),
+            Output::EquivocationsShown { equivocations } => Self::variant(
+                "EquivocationsShown",
+                json!({"equivocations": equivocations.iter().map(Self::equivocation).collect::<Vec<Value>>()}),
+            ),
             Output::EvidenceFailed(failure) => {
                 Self::variant("EvidenceFailed", Self::failure(*failure))
             }
@@ -189,5 +208,33 @@ impl SpecWriter {
         let mut variant = Map::new();
         variant.insert(String::from(name), carried);
         Value::Object(variant)
+    }
+
+    fn claim(claim: &Claim) -> Value {
+        let mut written =
+            json!({"kind": Self::number(claim.kind), "digest": Self::bytes(&claim.digest)});
+        if let Some(slot) = claim.slot {
+            written["slot"] = Self::number(slot);
+        }
+        written
+    }
+
+    fn equivocation(equivocation: &Equivocation) -> Value {
+        json!({
+            "signer": Self::number(equivocation.signer),
+            "digests": equivocation.digests.iter().map(|digest| Self::bytes(digest)).collect::<Vec<Value>>(),
+        })
+    }
+
+    fn rule(rule: Rule) -> Value {
+        match rule {
+            Rule::AnyMember => Self::variant("AnyMember", json!({})),
+            Rule::AtLeast { signers } => Self::named("AtLeast", "signers", signers),
+            Rule::Named { signer } => Self::named("Named", "signer", signer),
+        }
+    }
+
+    fn verified_claim(kept: &VerifiedClaim) -> Value {
+        json!({"epoch": Self::number(kept.epoch), "claim": Self::claim(&kept.claim), "signers": Self::numbers(&kept.signers)})
     }
 }

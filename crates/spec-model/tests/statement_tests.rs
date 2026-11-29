@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use padrino_spec_model::key::Key;
-use padrino_spec_model::member::Member;
+use padrino_spec_model::records::key::Key;
+use padrino_spec_model::records::member::Member;
 use padrino_spec_model::statement::Statement;
 use padrino_spec_model::subject::Subject;
 use padrino_spec_model::value_reader::ValueReader;
@@ -20,11 +20,31 @@ fn key(scheme: u64, bytes: &[u8]) -> Key {
 }
 
 #[test]
+fn of_a_claim_in_a_slot_writes_the_slot_after_the_digest() {
+    // Arrange
+    let subject = Subject::Claim {
+        kind: 7,
+        digest: &[0xab, 0xcd],
+        slot: Some(9),
+    };
+
+    // Act
+    let statement = Statement::of(&subject);
+
+    // Assert
+    assert_eq!(
+        statement,
+        bytes("70616472696e6f0100000000000000070000000000000002abcd0000000000000009")
+    );
+}
+
+#[test]
 fn of_a_claim_is_the_specification_s_example() {
     // Arrange & Act
     let statement = Statement::of(&Subject::Claim {
         kind: 7,
         digest: &[0xab, 0xcd],
+        slot: None,
     });
 
     // Assert

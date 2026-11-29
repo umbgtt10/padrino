@@ -1,0 +1,286 @@
+{
+  "description": "Different digests in different slots, or of different kinds, are no equivocation.",
+  "rows": [
+    "epoch-founded",
+    "claim-held",
+    "equivocations-shown"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      },
+      "retention": "4"
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "aa",
+            "slot": "1"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "1",
+                  "scheme": "1",
+                  "bytes": "a170616472696e6f0100000000000000070000000000000001aa0000000000000001"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "ClaimHeld": {
+            "signers": [
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "bb",
+            "slot": "2"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "1",
+                  "scheme": "1",
+                  "bytes": "a170616472696e6f0100000000000000070000000000000001bb0000000000000002"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "ClaimHeld": {
+            "signers": [
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyClaim": {
+          "epoch": "1",
+          "claim": {
+            "kind": "8",
+            "digest": "cc",
+            "slot": "1"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "1",
+                  "scheme": "1",
+                  "bytes": "a170616472696e6f0100000000000000080000000000000001cc0000000000000001"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "4",
+        "output": {
+          "ClaimHeld": {
+            "signers": [
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "ShowEquivocations": {
+          "kind": "7",
+          "slot": "1"
+        }
+      },
+      "receipt": {
+        "number": "5",
+        "output": {
+          "EquivocationsShown": {
+            "equivocations": []
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "ShowEquivocations": {
+          "kind": "8",
+          "slot": "1"
+        }
+      },
+      "receipt": {
+        "number": "6",
+        "output": {
+          "EquivocationsShown": {
+            "equivocations": []
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [],
+    "revoked": [],
+    "verified": {
+      "retention": "4",
+      "claims": [
+        {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "aa",
+            "slot": "1"
+          },
+          "signers": [
+            "1"
+          ]
+        },
+        {
+          "epoch": "1",
+          "claim": {
+            "kind": "7",
+            "digest": "bb",
+            "slot": "2"
+          },
+          "signers": [
+            "1"
+          ]
+        },
+        {
+          "epoch": "1",
+          "claim": {
+            "kind": "8",
+            "digest": "cc",
+            "slot": "1"
+          },
+          "signers": [
+            "1"
+          ]
+        }
+      ]
+    },
+    "next_receipt": "8"
+  }
+}

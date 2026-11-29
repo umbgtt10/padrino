@@ -1,5 +1,5 @@
 {
- "version": "0.2.0",
+ "version": "0.3.0",
  "rows": [
   {
    "id": "no-members",
@@ -187,6 +187,28 @@
    "failure": "SignatureInvalid"
   },
   {
+   "id": "rule-not-met",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "the rule is `AtLeast { signers }`, and fewer signers are behind the evidence",
+   "output": "EvidenceFailed",
+   "failure": "RuleNotMet"
+  },
+  {
+   "id": "named-signer-absent",
+   "commands": [
+    "CertifyEpoch",
+    "PresentCredential",
+    "VerifyClaim"
+   ],
+   "situation": "the rule is `Named { signer }`, and the evidence does not name it",
+   "output": "EvidenceFailed",
+   "failure": "NamedSignerAbsent"
+  },
+  {
    "id": "authority-trusted",
    "commands": [
     "TrustAuthority"
@@ -249,6 +271,14 @@
    ],
    "situation": "always: the checkpoint",
    "output": "BooksShown"
+  },
+  {
+   "id": "equivocations-shown",
+   "commands": [
+    "ShowEquivocations"
+   ],
+   "situation": "always: each signer behind two or more claims kept of the kind and slot whose digests differ",
+   "output": "EquivocationsShown"
   }
  ]
 }

@@ -48,6 +48,7 @@ impl<'a> ChainGrowth<'a> {
                     node: 1,
                     incarnation: 1,
                 },
+                retention: None,
             }),
             ToyCapabilities::singles(&[1]),
             Box::new(NoOpObserver),
@@ -100,6 +101,7 @@ impl<'a> ChainGrowth<'a> {
         let claim = Claim {
             kind: 7,
             digest: vec![0xab; 32],
+            slot: None,
         };
         let statement = Statement::claim(&claim);
         Command::VerifyClaim {

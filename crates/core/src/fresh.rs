@@ -3,10 +3,12 @@
 
 use crate::instance_id::InstanceId;
 
-// What a fresh instance is created with (§2): its instance id. It trusts no
-// authority, holds no epoch, has recorded no admission and revoked no member,
-// and its first receipt is number 1.
+// What a fresh instance is created with (§2): its instance id, and optionally a
+// retention, the most verified claims it keeps -- none kept without one. It
+// trusts no authority, holds no epoch, has recorded no admission, revoked no
+// member and kept no claim, and its first receipt is number 1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fresh {
     pub instance: InstanceId,
+    pub retention: Option<u64>,
 }

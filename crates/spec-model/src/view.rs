@@ -5,17 +5,19 @@ use alloc::vec::Vec;
 use serde_json::Value;
 use serde_json::json;
 
-use crate::admission::Admission;
-use crate::backing::Backing;
-use crate::certification::Certification;
-use crate::credential_answer::CredentialAnswer;
 use crate::encoding::Encoding;
-use crate::epoch_record::EpochRecord;
-use crate::instance_state::InstanceState;
+use crate::records::admission::Admission;
+use crate::records::backing::Backing;
+use crate::records::certification::Certification;
+use crate::records::credential_answer::CredentialAnswer;
+use crate::records::epoch_record::EpochRecord;
+use crate::records::instance_state::InstanceState;
+use crate::records::verified_claim::VerifiedClaim;
 
 // What an instance shows of its books, in the specification's encoding and
-// canonical order (§1): epochs ascending, admissions in the order presented,
-// the rest as the encoding orders them.
+// canonical order (§1): epochs ascending, admissions and the claims kept in the
+// order presented and held, the rest as the encoding orders them; the claims
+// kept shown only when the instance has a retention.
 pub struct View;
 
 impl View {
@@ -24,7 +26,7 @@ impl View {
     pub fn checkpoint(state: &InstanceState) -> Value {
         let mut epochs: Vec<&EpochRecord> = state.epochs.iter().collect();
         epochs.sort_by_key(|record| record.epoch);
-        json!({
+        let mut checkpoint = json!({
             "instance": {
                 "node": Encoding::number(state.node),
                 "incarnation": Encoding::number(state.incarnation),
@@ -34,7 +36,14 @@ impl View {
             "admissions": state.admissions.iter().map(Self::admission).collect::<Vec<Value>>(),
             "revoked": Encoding::numbers(&state.revoked),
             "next_receipt": Encoding::number(state.next_receipt),
-        })
+        });
+        if let Some(retention) = state.retention {
+            checkpoint["verified"] = json!({
+                "retention": Encoding::number(retention),
+                "claims": state.verified.iter().map(Self::verified_claim).collect::<Vec<Value>>(),
+            });
+        }
+        checkpoint
     }
 
     // An epoch's record (§5), as `ShowEpoch` and the checkpoint show it.
@@ -70,8 +79,19 @@ impl View {
     fn backing(backing: &Backing) -> Value {
         json!({
             "root": Encoding::variant(&backing.root, json!({})),
-            "rule": Encoding::variant(&backing.rule, json!({})),
+            "rule": backing.rule.clone(),
             "signers": Encoding::numbers(&backing.signers),
         })
+    }
+
+    // A claim kept (§5): its epoch, the claim -- its slot written only when
+    // it has one -- and the signers behind it.
+    fn verified_claim(kept: &VerifiedClaim) -> Value {
+        let mut claim =
+            json!({"kind": Encoding::number(kept.kind), "digest": Encoding::bytes(&kept.digest)});
+        if let Some(slot) = kept.slot {
+            claim["slot"] = Encoding::number(slot);
+        }
+        json!({"epoch": Encoding::number(kept.epoch), "claim": claim, "signers": Encoding::numbers(&kept.signers)})
     }
 }

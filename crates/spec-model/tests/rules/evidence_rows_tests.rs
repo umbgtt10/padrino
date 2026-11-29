@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 use padrino_spec_model::call::Call;
-use padrino_spec_model::certification::Certification;
 use padrino_spec_model::encoding::Encoding;
-use padrino_spec_model::epoch_record::EpochRecord;
-use padrino_spec_model::instance_state::InstanceState;
-use padrino_spec_model::key::Key;
-use padrino_spec_model::member::Member;
+use padrino_spec_model::records::certification::Certification;
+use padrino_spec_model::records::epoch_record::EpochRecord;
+use padrino_spec_model::records::instance_state::InstanceState;
+use padrino_spec_model::records::key::Key;
+use padrino_spec_model::records::member::Member;
 use padrino_spec_model::rules::evidence_rows::EvidenceRows;
 use padrino_spec_model::statement::Statement;
 use padrino_spec_model::subject::Subject;
@@ -40,6 +40,8 @@ fn books(revoked: &[u64]) -> InstanceState {
         }],
         admissions: vec![],
         revoked: revoked.to_vec(),
+        retention: None,
+        verified: Vec::new(),
         next_receipt: 1,
     }
 }
@@ -117,6 +119,64 @@ fn answer_of_key_not_held_to_a_signature_in_a_scheme_its_signer_has_no_key_in() 
 
     // Assert
     assert_eq!(answer, Some(json!({"signer": "2"})));
+}
+
+#[test]
+fn answer_of_named_signer_absent_is_the_signer_named_when_the_evidence_lacks_it() {
+    // Arrange
+    let ruled = |rule: Value| {
+        json!({"VerifyClaim": {
+            "epoch": "1", "claim": {"kind": "7", "digest": "abcd"}, "rule": rule,
+            "evidence": {"Individual": {"signatures": [signature(1, 1, &[]), signature(2, 1, &[])]}},
+        }})
+    };
+    let commands = [
+        ruled(json!({"Named": {"signer": "3"}})),
+        ruled(json!({"Named": {"signer": "2"}})),
+        ruled(json!({"AnyMember": {}})),
+    ];
+
+    // Act
+    let answers = commands.map(|command| {
+        EvidenceRows::answer(
+            "named-signer-absent",
+            &Call::from_value(&command),
+            &books(&[]),
+            &INJECTED,
+        )
+    });
+
+    // Assert
+    assert_eq!(answers, [Some(json!({"signer": "3"})), None, None]);
+}
+
+#[test]
+fn answer_of_rule_not_met_is_the_number_behind_evidence_short_of_its_quorum() {
+    // Arrange
+    let ruled = |rule: Value| {
+        json!({"VerifyClaim": {
+            "epoch": "1", "claim": {"kind": "7", "digest": "abcd"}, "rule": rule,
+            "evidence": {"Individual": {"signatures": [signature(1, 1, &[]), signature(2, 1, &[])]}},
+        }})
+    };
+    let commands = [
+        ruled(json!({"AtLeast": {"signers": "3"}})),
+        ruled(json!({"AtLeast": {"signers": "2"}})),
+        ruled(json!({"AnyMember": {}})),
+    ];
+
+    // Act
+    let answers = commands.map(|command| {
+        EvidenceRows::answer(
+            "rule-not-met",
+            &Call::from_value(&command),
+            &books(&[]),
+            &INJECTED,
+        )
+    });
+
+    // Assert
+    assert_eq!(answers, [Some(json!({"signers": "2"})), None, None]);
 }
 
 #[test]
@@ -233,6 +293,7 @@ fn answer_of_signature_invalid_to_a_forged_signature_and_a_genuine_one() {
     let statement = Statement::of(&Subject::Claim {
         kind: 7,
         digest: &[0xab, 0xcd],
+        slot: None,
     });
     let forged = claim_signed(json!([signature(2, 1, &toy(&[0x23], &statement))]));
     let genuine = claim_signed(json!([signature(2, 1, &toy(&[0x22], &statement))]));

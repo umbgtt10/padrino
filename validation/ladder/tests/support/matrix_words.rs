@@ -61,6 +61,10 @@ impl MatrixWords {
     }
 
     pub fn warrant(root: &str) -> Value {
-        json!({"root": {root: {}}, "rule": {"AnyMember": {}}, "evidence": {"Individual": {"signatures": []}}})
+        Self::warrant_under(root, &json!({"AnyMember": {}}))
+    }
+
+    pub fn warrant_under(root: &str, rule: &Value) -> Value {
+        json!({"root": {root: {}}, "rule": rule, "evidence": {"Individual": {"signatures": []}}})
     }
 }

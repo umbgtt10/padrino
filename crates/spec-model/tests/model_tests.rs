@@ -29,6 +29,7 @@ fn signed_claim(scheme: &str) -> Value {
     let statement = Statement::of(&Subject::Claim {
         kind: 7,
         digest: &[0xab, 0xcd],
+        slot: None,
     });
     let bytes = Encoding::bytes(&[&[0x22], statement.as_slice()].concat());
     json!({"VerifyClaim": {

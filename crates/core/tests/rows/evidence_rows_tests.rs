@@ -21,10 +21,13 @@ use std::rc::Rc;
 const STATEMENT: &[u8] = b"statement";
 
 fn books(revoked: &[u64]) -> Books {
-    let mut books = Books::new(InstanceId {
-        node: 1,
-        incarnation: 1,
-    });
+    let mut books = Books::new(
+        InstanceId {
+            node: 1,
+            incarnation: 1,
+        },
+        None,
+    );
     books.trust(holder(7));
     books.hold(EpochRecord {
         epoch: 1,
@@ -90,8 +93,12 @@ fn check_against_an_epoch_s_set_counts_no_authority_as_a_signer() {
     let set = SignerSet::Epoch(books.epoch(1).expect("epoch 1"));
 
     // Act
-    let answer =
-        EvidenceRows::new(&books, &capabilities).check(&evidence(vec![genuine(7)]), set, STATEMENT);
+    let answer = EvidenceRows::new(&books, &capabilities).check(
+        &evidence(vec![genuine(7)]),
+        set,
+        STATEMENT,
+        false,
+    );
 
     // Assert
     assert_eq!(answer, Err(Failure::UnknownSigner { signer: 7 }));
@@ -108,6 +115,7 @@ fn check_against_the_authorities_counts_no_revocation() {
         &evidence(vec![genuine(7)]),
         SignerSet::Authorities,
         STATEMENT,
+        false,
     );
 
     // Assert
@@ -126,6 +134,7 @@ fn check_of_a_key_not_held_fails_naming_the_lowest_before_any_forgery() {
         &evidence(vec![forged(2, 1), forged(3, 2)]),
         set,
         STATEMENT,
+        false,
     );
 
     // Assert
@@ -144,6 +153,7 @@ fn check_of_a_revoked_signer_fails_naming_the_lowest_before_any_scheme() {
         &evidence(vec![genuine(3), forged(2, 9)]),
         set,
         STATEMENT,
+        false,
     );
 
     // Assert
@@ -162,6 +172,7 @@ fn check_of_a_scheme_not_injected_fails_naming_the_lowest_before_any_key() {
         &evidence(vec![forged(2, 2), forged(3, 8), forged(2, 9)]),
         set,
         STATEMENT,
+        false,
     );
 
     // Assert
@@ -180,6 +191,7 @@ fn check_of_a_signature_that_does_not_verify_fails_naming_the_lowest() {
         &evidence(vec![forged(3, 1), genuine(2)]),
         set,
         STATEMENT,
+        false,
     );
 
     // Assert
@@ -198,10 +210,37 @@ fn check_of_an_unknown_signer_fails_naming_the_lowest_before_any_revocation() {
         &evidence(vec![genuine(9), genuine(5), genuine(3)]),
         set,
         STATEMENT,
+        false,
     );
 
     // Assert
     assert_eq!(answer, Err(Failure::UnknownSigner { signer: 5 }));
+}
+
+#[test]
+fn check_of_evidence_seen_before_spares_the_verifier_and_checks_every_other_row() {
+    // Arrange
+    let books = books(&[3]);
+    let asked = Rc::new(Cell::new(0));
+    let capabilities = Capabilities {
+        singles: vec![Box::new(ToySingles::new(1, Rc::clone(&asked)))],
+        batches: vec![],
+    };
+    let set = SignerSet::Epoch(books.epoch(1).expect("epoch 1"));
+    let rows = EvidenceRows::new(&books, &capabilities);
+
+    // Act
+    let answers = [
+        rows.check(&evidence(vec![forged(2, 1)]), set, STATEMENT, true),
+        rows.check(&evidence(vec![genuine(3)]), set, STATEMENT, true),
+    ];
+
+    // Assert
+    assert_eq!(
+        answers,
+        [Ok(vec![2]), Err(Failure::SignerRevoked { signer: 3 })]
+    );
+    assert_eq!(asked.get(), 0);
 }
 
 #[test]
@@ -216,6 +255,7 @@ fn check_of_genuine_evidence_holds_naming_its_signers_ascending() {
         &evidence(vec![genuine(3), genuine(2)]),
         set,
         STATEMENT,
+        false,
     );
 
     // Assert

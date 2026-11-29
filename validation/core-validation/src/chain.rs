@@ -20,19 +20,22 @@ const STRANGER: u64 = 99;
 
 // One chain of epochs, as a cluster's operator and members would make it: the
 // first founded with members 1, 2 and 3; each after it, epoch e, certified under
-// the chain by a genuine signature of member e - 1, the lowest of the epoch
-// before, its members e, e + 1 and e + 2 -- each holding one key, in scheme 1,
-// its bytes the id and the scheme. Beside each honest link, two forgeries of
-// another set: one signed by a stranger, one by the same member with bytes it
-// never made.
+// the chain by genuine signatures of the lowest `quorum` members of the epoch
+// before -- under AtLeast for a quorum above 1, AnyMember otherwise -- its
+// members e, e + 1 and e + 2, each holding one key, in scheme 1, its bytes the
+// id and the scheme. Beside each honest link, forgeries of another set: one
+// signed by a stranger, one by the same members with bytes they never made,
+// and, for a quorum above 1, one genuinely signed by a single member, short of
+// the quorum.
 pub struct Chain {
     epochs: u64,
+    quorum: u64,
 }
 
 impl Chain {
     #[must_use]
-    pub fn new(epochs: u64) -> Self {
-        Self { epochs }
+    pub fn new(epochs: u64, quorum: u64) -> Self {
+        Self { epochs, quorum }
     }
 
     #[must_use]
@@ -47,12 +50,19 @@ impl Chain {
     pub fn links(&self) -> Vec<ChainLink> {
         (2..=self.epochs)
             .flat_map(|epoch| {
-                let signer = epoch - 1;
-                [
-                    Self::link(epoch, &Self::members_of(epoch), signer, true),
-                    Self::link(epoch, &[STRANGER], STRANGER, true),
-                    Self::link(epoch, &[signer, STRANGER], signer, false),
-                ]
+                let sponsors: Vec<u64> = Self::members_of(epoch - 1)
+                    .into_iter()
+                    .take(usize::try_from(self.quorum).expect("a small quorum"))
+                    .collect();
+                let mut links = vec![
+                    self.link(epoch, &Self::members_of(epoch), &sponsors, true),
+                    self.link(epoch, &[STRANGER], &[STRANGER], true),
+                    self.link(epoch, &[sponsors[0], STRANGER], &sponsors, false),
+                ];
+                if self.quorum > 1 {
+                    links.push(self.link(epoch, &[sponsors[0], STRANGER], &sponsors[..1], true));
+                }
+                links
             })
             .collect()
     }
@@ -78,17 +88,30 @@ impl Chain {
         vec![u8::try_from(id).expect("a small id"), 1]
     }
 
-    // A certification of the set given, signed by the signer -- genuinely, or
-    // with bytes no key made -- and honest when the set is the chain's own.
-    fn link(epoch: u64, ids: &[u64], signer: u64, genuine: bool) -> ChainLink {
+    // A certification of the set given, signed by the signers -- genuinely, or
+    // with bytes no key made -- under the chain's quorum, and honest when the
+    // set is the chain's own.
+    fn link(&self, epoch: u64, ids: &[u64], signers: &[u64], genuine: bool) -> ChainLink {
         let members = Self::holders(ids);
-        let bytes = if genuine {
-            ToyScheme::signature(
-                &Self::key_bytes(signer),
-                &Statement::epoch_set(epoch, &members),
-            )
+        let statement = Statement::epoch_set(epoch, &members);
+        let signatures = signers
+            .iter()
+            .map(|signer| Signature {
+                signer: *signer,
+                scheme: 1,
+                bytes: if genuine {
+                    ToyScheme::signature(&Self::key_bytes(*signer), &statement)
+                } else {
+                    Vec::new()
+                },
+            })
+            .collect();
+        let rule = if self.quorum > 1 {
+            Rule::AtLeast {
+                signers: self.quorum,
+            }
         } else {
-            Vec::new()
+            Rule::AnyMember
         };
         ChainLink {
             epoch,
@@ -96,14 +119,8 @@ impl Chain {
             members,
             warrant: Warrant {
                 root: Root::Chain,
-                rule: Rule::AnyMember,
-                evidence: Evidence::Individual {
-                    signatures: vec![Signature {
-                        signer,
-                        scheme: 1,
-                        bytes,
-                    }],
-                },
+                rule,
+                evidence: Evidence::Individual { signatures },
             },
         }
     }

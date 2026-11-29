@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "urn:padrino:spec:0.2.0:schema",
- "title": "padrino 0.2.0 -- the data model",
+ "$id": "urn:padrino:spec:0.3.0:schema",
+ "title": "padrino 0.3.0 -- the data model",
  "description": "Every command, receipt, output, rejection, failure and the checkpoint, and the forms of a conformance vector, of the decision table and of the released vectors. Normative with SPEC.md.",
  "$ref": "#/$defs/vector",
  "$defs": {
@@ -145,7 +145,7 @@
    ]
   },
   "rule": {
-   "description": "What evidence must show once every signature in it is genuine: in this version, any member.",
+   "description": "What evidence must show once every signature in it is genuine: any member, at least a number of signers, or one signer named.",
    "oneOf": [
     {
      "type": "object",
@@ -156,6 +156,48 @@
      "properties": {
       "AnyMember": {
        "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "AtLeast"
+     ],
+     "properties": {
+      "AtLeast": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signers"
+       ],
+       "properties": {
+        "signers": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "Named"
+     ],
+     "properties": {
+      "Named": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signer"
+       ],
+       "properties": {
+        "signer": {
+         "$ref": "#/$defs/u64"
+        }
+       }
       }
      }
     }
@@ -212,7 +254,7 @@
    }
   },
   "claim": {
-   "description": "A kind the protocol chooses and a digest, never interpreted.",
+   "description": "A kind the protocol chooses, a digest and optionally a slot, never interpreted.",
    "type": "object",
    "additionalProperties": false,
    "required": [
@@ -225,6 +267,9 @@
     },
     "digest": {
      "$ref": "#/$defs/bytes"
+    },
+    "slot": {
+     "$ref": "#/$defs/u64"
     }
    }
   },
@@ -369,8 +414,76 @@
     }
    }
   },
+  "verified_claim": {
+   "description": "A claim held and kept: its epoch, the claim and the signers behind it.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "epoch",
+    "claim",
+    "signers"
+   ],
+   "properties": {
+    "epoch": {
+     "$ref": "#/$defs/u64"
+    },
+    "claim": {
+     "$ref": "#/$defs/claim"
+    },
+    "signers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/u64"
+     },
+     "uniqueItems": true,
+     "minItems": 1
+    }
+   }
+  },
+  "verified": {
+   "description": "The verified claims' book, shown when the instance has a retention: the retention and the claims kept, in the order held.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "retention",
+    "claims"
+   ],
+   "properties": {
+    "retention": {
+     "$ref": "#/$defs/u64"
+    },
+    "claims": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/verified_claim"
+     }
+    }
+   }
+  },
+  "equivocation": {
+   "description": "A signer behind two or more claims kept of one kind and slot whose digests differ: the signer and those digests, ascending.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "signer",
+    "digests"
+   ],
+   "properties": {
+    "signer": {
+     "$ref": "#/$defs/u64"
+    },
+    "digests": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/bytes"
+     },
+     "uniqueItems": true,
+     "minItems": 2
+    }
+   }
+  },
   "checkpoint": {
-   "description": "The books, as ShowBooks answers them: the instance id, the authorities, the epochs, the admissions in the order presented, the members revoked, and the next receipt's number.",
+   "description": "The books, as ShowBooks answers them: the instance id, the authorities, the epochs, the admissions in the order presented, the members revoked, the verified claims when the instance has a retention, and the next receipt's number.",
    "type": "object",
    "additionalProperties": false,
    "required": [
@@ -410,13 +523,16 @@
      },
      "uniqueItems": true
     },
+    "verified": {
+     "$ref": "#/$defs/verified"
+    },
     "next_receipt": {
      "$ref": "#/$defs/u64"
     }
    }
   },
   "fresh": {
-   "description": "What a fresh instance is created with: its instance id.",
+   "description": "What a fresh instance is created with: its instance id, and optionally a retention -- the most verified claims it keeps.",
    "type": "object",
    "additionalProperties": false,
    "required": [
@@ -425,6 +541,9 @@
    "properties": {
     "instance": {
      "$ref": "#/$defs/instance_id"
+    },
+    "retention": {
+     "$ref": "#/$defs/u64"
     }
    }
   },
@@ -641,6 +760,31 @@
        ],
        "properties": {
         "epoch": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ShowEquivocations"
+     ],
+     "properties": {
+      "ShowEquivocations": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "kind",
+        "slot"
+       ],
+       "properties": {
+        "kind": {
+         "$ref": "#/$defs/u64"
+        },
+        "slot": {
          "$ref": "#/$defs/u64"
         }
        }
@@ -974,6 +1118,48 @@
        }
       }
      }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "RuleNotMet"
+     ],
+     "properties": {
+      "RuleNotMet": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signers"
+       ],
+       "properties": {
+        "signers": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "NamedSignerAbsent"
+     ],
+     "properties": {
+      "NamedSignerAbsent": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signer"
+       ],
+       "properties": {
+        "signer": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
     }
    ]
   },
@@ -1103,6 +1289,30 @@
        "properties": {
         "checkpoint": {
          "$ref": "#/$defs/checkpoint"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "EquivocationsShown"
+     ],
+     "properties": {
+      "EquivocationsShown": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "equivocations"
+       ],
+       "properties": {
+        "equivocations": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/equivocation"
+         }
         }
        }
       }

@@ -65,14 +65,14 @@
 //! }
 //!
 //! let mut padrino = Padrino::new(
-//!     Origin::Fresh(Fresh { instance: InstanceId { node: 1, incarnation: 1 } }),
+//!     Origin::Fresh(Fresh { instance: InstanceId { node: 1, incarnation: 1 }, retention: None }),
 //!     Capabilities { singles: vec![Box::new(StandIn)], batches: vec![] },
 //!     Box::new(NoOpObserver),
 //! );
 //! let member = Member { id: 1, keys: vec![Key { scheme: 1, bytes: vec![0x01] }] };
 //! let _ = padrino.process(Command::FoundEpoch { epoch: 1, members: vec![member] });
 //!
-//! let claim = Claim { kind: 7, digest: vec![0xab; 32] };
+//! let claim = Claim { kind: 7, digest: vec![0xab; 32], slot: None };
 //! let bytes = [&[0x01], Statement::claim(&claim).as_slice()].concat();
 //! let evidence = Evidence::Individual { signatures: vec![Signature { signer: 1, scheme: 1, bytes }] };
 //! let receipt = padrino.process(Command::VerifyClaim { epoch: 1, claim, rule: Rule::AnyMember, evidence });

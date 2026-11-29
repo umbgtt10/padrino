@@ -5,8 +5,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 use serde_json::Value;
 
-use crate::member::Member;
-use crate::signature::Signature;
+use crate::records::member::Member;
+use crate::records::signature::Signature;
 use crate::value_reader::ValueReader;
 
 // A command, read in the specification's encoding: its name and what it
@@ -27,11 +27,12 @@ impl<'a> Call<'a> {
 
     // A claim's kind and digest (§13).
     #[must_use]
-    pub fn claim(&self) -> (u64, Vec<u8>) {
+    pub fn claim(&self) -> (u64, Vec<u8>, Option<u64>) {
         let claim = &self.payload["claim"];
         (
             ValueReader::number(&claim["kind"]),
             ValueReader::bytes(&claim["digest"]),
+            claim.get("slot").map(ValueReader::number),
         )
     }
 
@@ -78,12 +79,10 @@ impl<'a> Call<'a> {
 
     // The rule the evidence must meet, by name: the warrant's, or the claim's.
     #[must_use]
-    pub fn rule(&self) -> &'a str {
-        let rule = self
-            .payload
+    pub fn rule(&self) -> &'a Value {
+        self.payload
             .get("warrant")
-            .map_or(&self.payload["rule"], |warrant| &warrant["rule"]);
-        ValueReader::variant(rule).0
+            .map_or(&self.payload["rule"], |warrant| &warrant["rule"])
     }
 
     // The evidence's signatures: the warrant's, or the claim's.

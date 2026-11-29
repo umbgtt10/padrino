@@ -9,7 +9,7 @@ use serde_json::json;
 use crate::answer::Answer;
 use crate::call::Call;
 use crate::encoding::Encoding;
-use crate::instance_state::InstanceState;
+use crate::records::instance_state::InstanceState;
 use crate::rules::book_rows::BookRows;
 use crate::rules::changes::Changes;
 use crate::rules::effect_rows::EffectRows;

@@ -3,9 +3,10 @@
 
 use alloc::vec::Vec;
 
-use crate::admission::Admission;
-use crate::epoch_record::EpochRecord;
-use crate::member::Member;
+use crate::records::admission::Admission;
+use crate::records::epoch_record::EpochRecord;
+use crate::records::member::Member;
+use crate::records::verified_claim::VerifiedClaim;
 
 // What an instance is (§2, §5): its id, the authorities it trusts -- each an id
 // and its keys, as a member is -- its epochs, its admissions in the order
@@ -19,5 +20,7 @@ pub struct InstanceState {
     pub epochs: Vec<EpochRecord>,
     pub admissions: Vec<Admission>,
     pub revoked: Vec<u64>,
+    pub retention: Option<u64>,
+    pub verified: Vec<VerifiedClaim>,
     pub next_receipt: u64,
 }

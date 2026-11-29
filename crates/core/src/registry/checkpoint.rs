@@ -7,11 +7,12 @@ use crate::instance_id::InstanceId;
 use crate::member::Member;
 use crate::registry::admission::Admission;
 use crate::registry::epoch_record::EpochRecord;
+use crate::registry::verified_book::VerifiedBook;
 
 // The books written out (§15), each in canonical order: the instance id, the
 // authorities by id, every epoch's record ascending, every admission in the
-// order presented, the members revoked ascending, and the next receipt's
-// number.
+// order presented, the members revoked ascending, the verified claims' book
+// when the instance has a retention, and the next receipt's number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Checkpoint {
     pub instance: InstanceId,
@@ -19,5 +20,6 @@ pub struct Checkpoint {
     pub epochs: Vec<EpochRecord>,
     pub admissions: Vec<Admission>,
     pub revoked: Vec<u64>,
+    pub verified: Option<VerifiedBook>,
     pub next_receipt: u64,
 }

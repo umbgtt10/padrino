@@ -4,8 +4,8 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::key::Key;
-use crate::member::Member;
+use crate::records::key::Key;
+use crate::records::member::Member;
 use crate::subject::Subject;
 
 // The statements every signature covers (§6): the seven bytes of `padrino`,
@@ -27,9 +27,13 @@ impl Statement {
     #[must_use]
     pub fn of(subject: &Subject) -> Vec<u8> {
         let (name, parts) = match subject {
-            Subject::Claim { kind, digest } => {
-                (0x01, vec![Self::number(*kind), Self::bytes(digest)])
-            }
+            Subject::Claim { kind, digest, slot } => (
+                0x01,
+                [Self::number(*kind), Self::bytes(digest)]
+                    .into_iter()
+                    .chain(slot.map(Self::number))
+                    .collect(),
+            ),
             Subject::EpochSet { epoch, members } => (
                 0x02,
                 vec![Self::number(*epoch), Self::list(&Listed::Members(members))],

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 use padrino_spec_model::call::Call;
-use padrino_spec_model::certification::Certification;
-use padrino_spec_model::epoch_record::EpochRecord;
-use padrino_spec_model::instance_state::InstanceState;
-use padrino_spec_model::member::Member;
+use padrino_spec_model::records::certification::Certification;
+use padrino_spec_model::records::epoch_record::EpochRecord;
+use padrino_spec_model::records::instance_state::InstanceState;
+use padrino_spec_model::records::member::Member;
 use padrino_spec_model::rules::book_rows::BookRows;
 use serde_json::Value;
 use serde_json::json;
@@ -40,6 +40,8 @@ fn holding(epochs: &[u64], revoked: &[u64]) -> InstanceState {
             .collect(),
         admissions: vec![],
         revoked: revoked.to_vec(),
+        retention: None,
+        verified: Vec::new(),
         next_receipt: 1,
     }
 }

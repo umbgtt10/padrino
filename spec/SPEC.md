@@ -1,6 +1,6 @@
 # padrino — the specification
 
-**Version 0.2.0.** The four parts of this specification are versioned together: this prose, the data model in
+**Version 0.3.0.** The four parts of this specification are versioned together: this prose, the data model in
 [`schema.json`](schema.json), the decision table in [`matrix.json`](matrix.json) and the conformance vectors in
 [`vectors/`](vectors/). It is normative; the `padrino` crate is one implementation of it, and where the two disagree
 the specification is right ([`P0-ADR-SpecificationIsNormativeCrateIsReference`](../docs/ADRs/P0-ADR-SpecificationIsNormativeCrateIsReference.md)).
@@ -9,7 +9,12 @@ the specification is right ([`P0-ADR-SpecificationIsNormativeCrateIsReference`](
 reports every call to; the authorities it trusts; epochs from either root, founded and certified; admission, a
 newcomer's credential presented, answered and recorded; revocation; a claim checked by individual signatures under
 the rule any member; the queries `ShowEpoch` and `ShowBooks`, the checkpoint; the statements every signature covers;
-and the toy scheme the vectors are signed in. What later versions add is §16.
+and the toy scheme the vectors are signed in.
+
+**What 0.3.0 adds:** the rules `AtLeast { signers }` and `Named { signer }` and their failures, so an epoch's change, a
+credential or a claim may be warranted by a quorum or by one signer named; a claim's optional slot; the verified
+claims' book, kept with a retention the deployment states, a claim's evidence seen twice verified once; and the
+equivocation query, `ShowEquivocations`. Every vector of 0.2.0 is answered alike. What later versions add is §16.
 
 ## 1. Conventions
 
@@ -42,13 +47,13 @@ every vector released here passes unchanged there
 
 ## 2. An instance
 
-**An instance is created fresh**, with an instance id, the capabilities it is injected with (§4), and an observer
-(§3). The instance id is a node and an incarnation; it tells one instance's receipts from another's. The caller
+**An instance is created fresh**, with an instance id, optionally a retention -- the most verified claims it keeps
+(§5) -- the capabilities it is injected with (§4), and an observer (§3). The instance id is a node and an incarnation; it tells one instance's receipts from another's. The caller
 guarantees that an incarnation never repeats for its node: a node that restarts is a new instance
 ([`P1-ADR-TheLogIsTheRecord`](../docs/ADRs/P1-ADR-TheLogIsTheRecord.md)).
 
-**A fresh instance** trusts no authority, holds no epoch, has recorded no admission and revoked no member, and its
-first receipt is number 1.
+**A fresh instance** trusts no authority, holds no epoch, has recorded no admission, revoked no member and kept no
+verified claim, and its first receipt is number 1.
 
 ## 3. One entry point, one output
 
@@ -113,6 +118,11 @@ An epoch, once held, never changes.
 
 **The revocations** are the members revoked, each once (§12).
 
+**The verified claims** are the claims held (§13), each its epoch, the claim and the signers behind it, in the order
+held, never two of the same epoch, claim and signers -- kept only when the instance is given a retention. Once they
+number the retention, the oldest is forgotten as the next is kept, so they never number more. Without a retention none
+is kept, and the book is not shown.
+
 **Keys.** A holder -- a member, an authority, a newcomer -- holds at most one key a scheme. A holder may hold none.
 
 ## 6. Statements
@@ -131,7 +141,7 @@ names it:
 
 | statement | byte | then |
 |---|---|---|
-| a claim's | `01` | its kind, as a u64; its digest, as bytes |
+| a claim's | `01` | its kind, as a u64; its digest, as bytes; its slot, as a u64, written only when the claim has one |
 | an epoch's set | `02` | the epoch, as a u64; its members |
 | a credential's | `03` | the epoch it is presented in, as a u64; the newcomer, as a u64; the newcomer's keys |
 
@@ -143,8 +153,10 @@ For example, the statement of the claim of kind 7 and digest `abcd` is
 **Evidence** is signatures, in one of the shapes this specification names. 0.2.0 names one:
 - **`Individual { signatures }`**: signatures each made by one signer, each a signer's id, a scheme and bytes.
 
-**A rule** is what evidence must show once every signature in it is genuine. 0.2.0 names one:
-- **`AnyMember`**: at least one signature.
+**A rule** is what evidence must show once every signature in it is genuine. 0.3.0 names three:
+- **`AnyMember`**: at least one signature;
+- **`AtLeast { signers }`**: at least `signers` signers behind the evidence -- a quorum;
+- **`Named { signer }`**: the evidence names `signer` among its signers.
 
 **A warrant** is a root, a rule and evidence: what certifies an epoch's set or a credential. **The root** names the
 signer set the evidence is checked against ([`P1-ADR-TwoTrustRootsInOneDeployment`](../docs/ADRs/P1-ADR-TwoTrustRootsInOneDeployment.md)):
@@ -171,9 +183,12 @@ A claim's evidence (§13) is checked against the members of the epoch it names.
 | `scheme-not-injected` | a signature is in a scheme not injected | `EvidenceFailed(SchemeNotInjected { scheme })`, the lowest such scheme |
 | `key-not-held` | a signer holds no key in its signature's scheme | `EvidenceFailed(KeyNotHeld { signer })`, the lowest such signer |
 | `signature-invalid` | a signature does not verify, under its signer's key in its scheme, over the statement | `EvidenceFailed(SignatureInvalid { signer })`, the lowest such signer |
+| `rule-not-met` | the rule is `AtLeast { signers }`, and fewer signers are behind the evidence | `EvidenceFailed(RuleNotMet { signers })`, the number behind it |
+| `named-signer-absent` | the rule is `Named { signer }`, and the evidence does not name it | `EvidenceFailed(NamedSignerAbsent { signer })`, the signer named |
 
-**Evidence holds** when none of these applies and its rule is met. Under `AnyMember` it is then met, the evidence
-holding a signature. **The signers behind it** are every signer the evidence names, in ascending order.
+**Evidence holds** when none of these applies. Under `AnyMember` its rule is then met, the evidence holding a
+signature; under `AtLeast { signers }` with `signers` 0 or 1, likewise. **The signers behind it** are every signer the
+evidence names, in ascending order.
 
 ## 8. `TrustAuthority`
 
@@ -216,7 +231,7 @@ holding a signature. **The signers behind it** are every signer the evidence nam
 | `epoch-not-next` | an epoch is held, and `epoch` is not one more than the latest | `CommandRejected(NotTheNextEpoch { latest })`, the latest |
 | `no-preceding-epoch` | no epoch is held, and the warrant's root is `Chain` | `CommandRejected(NoPrecedingEpoch)` |
 | `revoked-member` | a member is revoked | `CommandRejected(RevokedMember { member })`, the lowest such member |
-| `unknown-signer` ... `signature-invalid` | §7, against the authorities or the latest epoch's members, as the root says | `EvidenceFailed(...)` |
+| `unknown-signer` ... `named-signer-absent` | §7, against the authorities or the latest epoch's members, as the root says | `EvidenceFailed(...)` |
 | `epoch-certified` | otherwise | `EpochCertified` |
 
 **Certified:** the epoch is held, with its members and the certification `Certified`, carrying the warrant's root,
@@ -239,7 +254,7 @@ the newcomer ([`P1-ADR-AnAdmissionIsRecordedNotGranted`](../docs/ADRs/P1-ADR-AnA
 | `epoch-not-held` | `epoch` is not held | `CommandRejected(EpochNotHeld)` |
 | `revoked-member` | `newcomer` is revoked | `CommandRejected(RevokedMember { member })`, the newcomer |
 | `already-a-member` | `newcomer` is a member of `epoch` | `CommandRejected(AlreadyAMember)` |
-| `unknown-signer` ... `signature-invalid` | §7, against the authorities or the members of `epoch`, as the root says | `EvidenceFailed(...)`, **recorded** |
+| `unknown-signer` ... `named-signer-absent` | §7, against the authorities or the members of `epoch`, as the root says | `EvidenceFailed(...)`, **recorded** |
 | `newcomer-admitted` | otherwise | `NewcomerAdmitted`, **recorded** |
 
 **Recorded:** an admission is added to the books, after those before it: the newcomer; the epoch; its keys, in
@@ -262,20 +277,39 @@ recorded.
 **Revoked:** the member is revoked, in every epoch, from here on. Any id may be revoked, a member of an epoch or
 not. No epoch's record changes.
 
-## 13. `VerifyClaim`
+## 13. `VerifyClaim`, and `ShowEquivocations`
 
-**Carries:** `epoch`; `claim`, a kind and a digest; `rule`; `evidence`. The statement is the claim's (§6). padrino
-never interprets the kind or the digest ([`P1-ADR-AClaimIsAKindAndADigest`](../docs/ADRs/P1-ADR-AClaimIsAKindAndADigest.md)).
+**`VerifyClaim` carries:** `epoch`; `claim`, a kind, a digest and optionally a slot -- where in the protocol's run it
+was made, a height and a round, a view; `rule`; `evidence`. The statement is the claim's (§6). padrino never
+interprets the kind, the digest or the slot ([`P1-ADR-AClaimIsAKindAndADigest`](../docs/ADRs/P1-ADR-AClaimIsAKindAndADigest.md)).
 
 | row | situation | output |
 |---|---|---|
 | `no-signatures` | §7 | `CommandRejected(NoSignatures)` |
 | `repeated-signer` | §7 | `CommandRejected(RepeatedSigner { signer })` |
 | `epoch-not-held` | `epoch` is not held | `CommandRejected(EpochNotHeld)` |
-| `unknown-signer` ... `signature-invalid` | §7, against the members of `epoch` | `EvidenceFailed(...)` |
+| `unknown-signer` ... `named-signer-absent` | §7, against the members of `epoch` | `EvidenceFailed(...)` |
 | `claim-held` | otherwise | `ClaimHeld { signers }`, the signers behind the evidence |
 
-**Changes nothing** but the receipt number.
+**Kept:** a claim held is added to the verified claims (§5), when the instance has a retention and they hold none of
+the same epoch, claim and signers. Nothing else changes but the receipt number.
+
+**A claim's evidence seen twice is verified once.** Evidence identical, signature for signature, to the evidence a
+claim kept was held on -- the same epoch, the same claim -- need not be verified again: its signatures verified, and the
+`signature-invalid` row cannot apply to it. Every other row still does. The answer is the same either way; only the
+capabilities are spared.
+
+**`ShowEquivocations` carries:** `kind`; `slot`. It asks the verified claims kept, and **changes nothing** but the
+receipt number.
+
+| row | situation | output |
+|---|---|---|
+| `equivocations-shown` | always | `EquivocationsShown { equivocations }` |
+
+**An equivocation** is a signer behind two or more claims kept of that kind and slot whose digests differ, in any
+epochs: the signer, and those digests, each once, in ascending order of their bytes. They are listed in ascending
+order of signer; with no retention, or no such signer, the list is empty. A claim with no slot is never compared.
+What an equivocation means, and what to do with the signer, are the protocol's.
 
 ## 14. `ShowEpoch`
 
@@ -295,15 +329,14 @@ never interprets the kind or the digest ([`P1-ADR-AClaimIsAKindAndADigest`](../d
 | `books-shown` | always | `BooksShown { checkpoint }` |
 
 **The checkpoint** is the instance id, the authorities, every epoch's record, every admission, the members revoked,
-each in canonical order, and the next receipt's number. It describes the state after its own call: its next receipt
+each in canonical order, the verified claims with their retention when the instance has one, and the next receipt's
+number. It describes the state after its own call: its next receipt
 number is one more than the number of the receipt that carries it.
 
 ## 16. Not yet
 
 The order of building is [`IMPLEMENTATION-PLAN.md`](../docs/IMPLEMENTATION-PLAN.md). Each later version only adds.
 
-- **0.3.0:** the rules `AtLeast { signers }` and `Named { signer }`, and their failures; a claim's optional slot; the
-  verified claims' book, with a retention the deployment states; the equivocation query.
 - **0.4.0:** the evidence `Aggregate` and `Threshold`; shares checked and combined; an epoch's optional group key.
 - **0.5.0 and on:** the common coin's shares; key-generation transcripts; decryption shares.
 - **When a protocol asks:** restoring from a checkpoint; a bound on the admissions; a revocation's warrant; ceasing to
@@ -316,7 +349,8 @@ statement's bytes; a signature verifies under a key over a statement exactly whe
 ([`P1-ADR-ConformanceOnAToyScheme`](../docs/ADRs/P1-ADR-ConformanceOnAToyScheme.md)). It is no cryptography: anyone can
 forge it, and it is injected only where conformance is the point.
 
-**A vector is an origin, steps, and a final state.** The origin is fresh, with an instance id. Its instance is
+**A vector is an origin, steps, and a final state.** The origin is fresh, with an instance id and, from 0.3.0, a
+retention when the vector keeps verified claims. Its instance is
 injected with the toy scheme for schemes 1 and 2, and no other. Each step is a command and the receipt it must be
 answered with. The final state is the checkpoint a `ShowBooks` issued after the last step must answer.
 

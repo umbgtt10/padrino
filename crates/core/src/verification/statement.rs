@@ -16,6 +16,7 @@ const CREDENTIAL: u8 = 0x03;
 // statement, then its parts -- a u64 as eight bytes, most significant first;
 // bytes as their number, then themselves; keys by scheme and members by id, each
 // list as its number, then each entry's scheme or id followed by the rest of it.
+// A claim's slot, when it has one, follows its digest.
 pub struct Statement;
 
 impl Statement {
@@ -24,6 +25,7 @@ impl Statement {
         Self::named(CLAIM)
             .chain(claim.kind.to_be_bytes())
             .chain(Self::counted(&claim.digest))
+            .chain(claim.slot.into_iter().flat_map(u64::to_be_bytes))
             .collect()
     }
 

@@ -59,7 +59,10 @@ fn holder(id: u64) -> Member {
 
 fn instance(observer: Box<dyn Observer>) -> Padrino {
     Padrino::new(
-        Origin::Fresh(Fresh { instance: INSTANCE }),
+        Origin::Fresh(Fresh {
+            instance: INSTANCE,
+            retention: None,
+        }),
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
             batches: vec![],
@@ -100,6 +103,7 @@ fn new_of_a_fresh_origin_answers_books_holding_nothing() {
                     epochs: vec![],
                     admissions: vec![],
                     revoked: vec![],
+                    verified: None,
                     next_receipt: 2,
                 }
             }
@@ -131,6 +135,7 @@ fn process_sends_each_command_to_what_it_says() {
     let claim = Claim {
         kind: 7,
         digest: vec![0xab],
+        slot: None,
     };
     let certified = Statement::epoch_set(2, &[holder(3)]);
     let credential = Statement::credential(2, 4, &[]);
@@ -162,6 +167,7 @@ fn process_sends_each_command_to_what_it_says() {
         },
         Command::RevokeMember { member: 3 },
         Command::ShowEpoch { epoch: 1 },
+        Command::ShowEquivocations { kind: 7, slot: 0 },
     ];
 
     // Act
@@ -186,6 +192,9 @@ fn process_sends_each_command_to_what_it_says() {
                     members: vec![holder(2)],
                     certification: Certification::Founded,
                 }
+            },
+            Output::EquivocationsShown {
+                equivocations: vec![]
             },
         ]
     );

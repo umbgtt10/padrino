@@ -3,6 +3,7 @@
 
 use alloc::vec::Vec;
 
+use crate::failure::Failure;
 use crate::key::Key;
 use crate::member::Member;
 use crate::output::Output;
@@ -12,14 +13,17 @@ use crate::registry::books::Books;
 use crate::registry::certification::Certification;
 use crate::registry::credential_answer::CredentialAnswer;
 use crate::registry::epoch_record::EpochRecord;
+use crate::registry::verified_claim::VerifiedClaim;
 use crate::rows::book_rows::BookRows;
 use crate::rows::evidence_rows::EvidenceRows;
 use crate::rows::form_rows::FormRows;
+use crate::rows::rule_rows::RuleRows;
 use crate::rows::signer_set::SignerSet;
 use crate::verification::capabilities::Capabilities;
 use crate::verification::statement::Statement;
 use crate::warrants::claim::Claim;
 use crate::warrants::evidence::Evidence;
+use crate::warrants::rule::Rule;
 use crate::warrants::warrant::Warrant;
 
 // What each command does (§8 to §15): its rows in the matrix's order -- its
@@ -27,7 +31,9 @@ use crate::warrants::warrant::Warrant;
 // output, and the change the books take when the command takes effect. A
 // rejection changes nothing, and neither does a failure, but a credential's,
 // which is recorded as its answer (§11). Verifying and recording are one step
-// (P1-ADR-VerifyAndRecordAreOneStep).
+// (P1-ADR-VerifyAndRecordAreOneStep). Once its evidence holds, a command's rule
+// is asked; a claim held is kept, and its evidence seen again is not verified
+// again (§13).
 pub struct Clerk {
     books: Books,
     capabilities: Capabilities,
@@ -43,19 +49,22 @@ impl Clerk {
     }
 
     pub fn certify(&mut self, epoch: u64, members: &[Member], warrant: &Warrant) -> Output {
-        let checked = FormRows::members(members)
+        let asked = FormRows::members(members)
             .and_then(|()| FormRows::evidence(&warrant.evidence))
-            .and_then(|()| BookRows::new(&self.books).certifying(epoch, warrant.root, members))
-            .map_err(Output::CommandRejected)
-            .and_then(|set| {
-                self.evidence_rows()
-                    .check(
-                        &warrant.evidence,
-                        set,
-                        &Statement::epoch_set(epoch, members),
-                    )
-                    .map_err(Output::EvidenceFailed)
-            });
+            .and_then(|()| BookRows::new(&self.books).certifying(epoch, warrant.root, members));
+        let set = match asked {
+            Ok(set) => set,
+            Err(rejection) => return Output::CommandRejected(rejection),
+        };
+        let checked = Self::ruled(
+            warrant.rule,
+            self.evidence_rows().check(
+                &warrant.evidence,
+                set,
+                &Statement::epoch_set(epoch, members),
+                false,
+            ),
+        );
         match checked {
             Ok(signers) => {
                 self.books.hold(EpochRecord {
@@ -69,7 +78,7 @@ impl Clerk {
                 });
                 Output::EpochCertified
             }
-            Err(output) => output,
+            Err(failure) => Output::EvidenceFailed(failure),
         }
     }
 
@@ -102,10 +111,14 @@ impl Clerk {
             .and_then(|()| FormRows::evidence(&warrant.evidence))
             .and_then(|()| BookRows::new(&self.books).presenting(epoch, newcomer, warrant.root));
         let checked = match asked {
-            Ok(set) => self.evidence_rows().check(
-                &warrant.evidence,
-                set,
-                &Statement::credential(epoch, newcomer, keys),
+            Ok(set) => Self::ruled(
+                warrant.rule,
+                self.evidence_rows().check(
+                    &warrant.evidence,
+                    set,
+                    &Statement::credential(epoch, newcomer, keys),
+                    false,
+                ),
             ),
             Err(rejection) => return Output::CommandRejected(rejection),
         };
@@ -155,6 +168,13 @@ impl Clerk {
         }
     }
 
+    #[must_use]
+    pub fn show_equivocations(&self, kind: u64, slot: u64) -> Output {
+        Output::EquivocationsShown {
+            equivocations: self.books.equivocations(kind, slot),
+        }
+    }
+
     pub fn trust(&mut self, authority: u64, keys: &[Key]) -> Output {
         if let Err(rejection) =
             FormRows::keys(keys).and_then(|()| BookRows::new(&self.books).trusting(authority))
@@ -168,19 +188,37 @@ impl Clerk {
         Output::AuthorityTrusted
     }
 
-    #[must_use]
-    pub fn verify(&self, epoch: u64, claim: &Claim, evidence: &Evidence) -> Output {
-        let checked = FormRows::evidence(evidence)
-            .and_then(|()| BookRows::new(&self.books).held(epoch))
-            .map_err(Output::CommandRejected)
-            .and_then(|record| {
-                self.evidence_rows()
-                    .check(evidence, SignerSet::Epoch(record), &Statement::claim(claim))
-                    .map_err(Output::EvidenceFailed)
-            });
+    pub fn verify(&mut self, epoch: u64, claim: &Claim, rule: Rule, evidence: &Evidence) -> Output {
+        let Evidence::Individual { signatures } = evidence;
+        let asked =
+            FormRows::evidence(evidence).and_then(|()| BookRows::new(&self.books).held(epoch));
+        let record = match asked {
+            Ok(record) => record,
+            Err(rejection) => return Output::CommandRejected(rejection),
+        };
+        let seen = self.books.seen(epoch, claim, signatures);
+        let checked = Self::ruled(
+            rule,
+            self.evidence_rows().check(
+                evidence,
+                SignerSet::Epoch(record),
+                &Statement::claim(claim),
+                seen,
+            ),
+        );
         match checked {
-            Ok(signers) => Output::ClaimHeld { signers },
-            Err(output) => output,
+            Ok(signers) => {
+                self.books.keep(
+                    VerifiedClaim {
+                        epoch,
+                        claim: claim.clone(),
+                        signers: signers.clone(),
+                    },
+                    signatures,
+                );
+                Output::ClaimHeld { signers }
+            }
+            Err(failure) => Output::EvidenceFailed(failure),
         }
     }
 
@@ -195,5 +233,10 @@ impl Clerk {
             .iter()
             .map(|signature| signature.signer)
             .collect()
+    }
+
+    // Evidence that holds, checked against its rule (§7).
+    fn ruled(rule: Rule, checked: Result<Vec<u64>, Failure>) -> Result<Vec<u64>, Failure> {
+        checked.and_then(|signers| RuleRows::met(rule, &signers).map(|()| signers))
     }
 }

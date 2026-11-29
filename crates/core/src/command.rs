@@ -44,5 +44,9 @@ pub enum Command {
     ShowEpoch {
         epoch: u64,
     },
+    ShowEquivocations {
+        kind: u64,
+        slot: u64,
+    },
     ShowBooks,
 }

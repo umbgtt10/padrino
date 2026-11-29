@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 use padrino_spec_model::encoding::Encoding;
-use padrino_spec_model::key::Key;
-use padrino_spec_model::member::Member;
+use padrino_spec_model::records::key::Key;
+use padrino_spec_model::records::member::Member;
 use serde_json::json;
 
 #[test]

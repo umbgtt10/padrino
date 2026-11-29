@@ -21,6 +21,7 @@ fn run_with_nodes_restarting_fresh_agrees_across_incarnations_and_completes() {
             let setup = ClusterSetup {
                 nodes: 4,
                 epochs: 6,
+                quorum: 1,
                 rounds: 3,
                 faults,
                 seed,

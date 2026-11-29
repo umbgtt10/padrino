@@ -9,8 +9,8 @@ use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
 
-use crate::key::Key;
-use crate::member::Member;
+use crate::records::key::Key;
+use crate::records::member::Member;
 
 // The specification's encoding written (§1): a u64 as its decimal digits,
 // bytes as their lowercase hexadecimal digits, a value of an enumeration as an

@@ -6,11 +6,12 @@ use serde_json::Value;
 
 use crate::call::Call;
 use crate::encoding::Encoding;
-use crate::instance_state::InstanceState;
-use crate::member::Member;
+use crate::records::instance_state::InstanceState;
+use crate::records::member::Member;
 use crate::statement::Statement;
 use crate::subject::Subject;
 use crate::toy_scheme::ToyScheme;
+use crate::value_reader::ValueReader;
 
 // The rows the evidence answers, after the books (§7): given a row, what its
 // failure carries when it applies, or nothing -- for a row that is not about
@@ -31,6 +32,7 @@ impl EvidenceRows {
         injected: &[u64],
     ) -> Option<Value> {
         let name = match row {
+            "rule-not-met" | "named-signer-absent" => return Self::ruled(row, call),
             "scheme-not-injected" => "scheme",
             "unknown-signer" | "signer-revoked" | "key-not-held" | "signature-invalid" => "signer",
             _ => return None,
@@ -86,6 +88,31 @@ impl EvidenceRows {
         lowest.map(|lowest| Encoding::variant(name, Encoding::number(lowest)))
     }
 
+    // What the rule decides, once every signature is genuine (§7): a quorum
+    // short, carrying the number behind the evidence, or a signer named and
+    // absent, carrying it -- each only of its own rule.
+    fn ruled(row: &str, call: &Call) -> Option<Value> {
+        let signers: Vec<u64> = call
+            .signatures()
+            .iter()
+            .map(|signature| signature.signer)
+            .collect();
+        let (rule, carried) = ValueReader::variant(call.rule());
+        match (row, rule) {
+            ("rule-not-met", "AtLeast") => {
+                let quorum = ValueReader::number(&carried["signers"]);
+                (u64::try_from(signers.len()).expect("a count") < quorum)
+                    .then(|| Encoding::variant("signers", Encoding::number(signers.len() as u64)))
+            }
+            ("named-signer-absent", "Named") => {
+                let named = ValueReader::number(&carried["signer"]);
+                (!signers.contains(&named))
+                    .then(|| Encoding::variant("signer", Encoding::number(named)))
+            }
+            _ => None,
+        }
+    }
+
     // The signers the evidence is checked against, and whether they are an
     // epoch's, which is what makes a revocation count.
     fn signer_set(call: &Call, state: &InstanceState) -> (Vec<Member>, bool) {
@@ -121,10 +148,11 @@ impl EvidenceRows {
                 })
             }
             _ => {
-                let (kind, digest) = call.claim();
+                let (kind, digest, slot) = call.claim();
                 Statement::of(&Subject::Claim {
                     kind,
                     digest: &digest,
+                    slot,
                 })
             }
         }

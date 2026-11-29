@@ -2,20 +2,23 @@
 // SPDX-License-Identifier: MIT
 
 use alloc::string::String;
+use alloc::vec::Vec;
 use serde_json::Value;
 
-use crate::admission::Admission;
-use crate::backing::Backing;
 use crate::call::Call;
-use crate::certification::Certification;
-use crate::credential_answer::CredentialAnswer;
-use crate::epoch_record::EpochRecord;
-use crate::instance_state::InstanceState;
+use crate::records::admission::Admission;
+use crate::records::backing::Backing;
+use crate::records::certification::Certification;
+use crate::records::credential_answer::CredentialAnswer;
+use crate::records::epoch_record::EpochRecord;
+use crate::records::instance_state::InstanceState;
+use crate::records::verified_claim::VerifiedClaim;
 
 // The change a row makes to the books (§8 to §12), applied to the books given:
 // an authority trusted; an epoch held, founded or certified with its warrant's
 // backing; a credential recorded after those before it, admitted, or refused
-// with the failure its evidence met (§11); a member revoked. Every other row
+// with the failure its evidence met (§11); a member revoked; a claim held,
+// kept under the instance's retention (§13). Every other row
 // changes nothing -- a rejection, a query, any other command's failure. The
 // books keep what the command gave, in its order: the view writes the
 // canonical order (§1).
@@ -45,6 +48,7 @@ impl Changes {
                 CredentialAnswer::Refused(failure.clone()),
             )),
             ("member-revoked", _) => after.revoked.push(call.number("member")),
+            ("claim-held", _) => after.verified = Self::kept(call, state),
             _ => {}
         }
         after
@@ -64,13 +68,44 @@ impl Changes {
     fn backing(call: &Call) -> Backing {
         Backing {
             root: String::from(call.root().expect("a warranted command names its root")),
-            rule: String::from(call.rule()),
+            rule: call.rule().clone(),
             signers: call
                 .signatures()
                 .iter()
                 .map(|signature| signature.signer)
                 .collect(),
         }
+    }
+
+    // The claims kept once a claim is held (§5): it added after the others,
+    // when there is a retention and none alike is kept, the oldest forgotten
+    // past the retention.
+    fn kept(call: &Call, state: &InstanceState) -> Vec<VerifiedClaim> {
+        let mut kept = state.verified.clone();
+        let Some(retention) = state.retention else {
+            return kept;
+        };
+        let (kind, digest, slot) = call.claim();
+        let mut signers: Vec<u64> = call
+            .signatures()
+            .iter()
+            .map(|signature| signature.signer)
+            .collect();
+        signers.sort_unstable();
+        let claim = VerifiedClaim {
+            epoch: call.number("epoch"),
+            kind,
+            digest,
+            slot,
+            signers,
+        };
+        if !kept.contains(&claim) {
+            kept.push(claim);
+        }
+        let excess = kept
+            .len()
+            .saturating_sub(usize::try_from(retention).unwrap_or(usize::MAX));
+        kept.split_off(excess)
     }
 
     fn record(call: &Call, certification: Certification) -> EpochRecord {

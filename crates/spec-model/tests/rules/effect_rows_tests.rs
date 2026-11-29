@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 use padrino_spec_model::call::Call;
-use padrino_spec_model::certification::Certification;
-use padrino_spec_model::epoch_record::EpochRecord;
-use padrino_spec_model::instance_state::InstanceState;
-use padrino_spec_model::key::Key;
-use padrino_spec_model::member::Member;
+use padrino_spec_model::records::certification::Certification;
+use padrino_spec_model::records::epoch_record::EpochRecord;
+use padrino_spec_model::records::instance_state::InstanceState;
+use padrino_spec_model::records::key::Key;
+use padrino_spec_model::records::member::Member;
+use padrino_spec_model::records::verified_claim::VerifiedClaim;
 use padrino_spec_model::rules::effect_rows::EffectRows;
 use serde_json::Value;
 use serde_json::json;
@@ -35,6 +36,8 @@ fn books() -> InstanceState {
         }],
         admissions: vec![],
         revoked: vec![],
+        retention: None,
+        verified: Vec::new(),
         next_receipt: 1,
     }
 }
@@ -162,5 +165,43 @@ fn answer_of_epoch_shown_is_the_record_of_the_epoch_named() {
             "members": [{"member": "2", "keys": [{"scheme": "1", "bytes": "22"}]}],
             "certification": {"Founded": {}},
         }}))
+    );
+}
+
+#[test]
+fn answer_of_equivocations_shown_lists_each_signer_behind_two_digests_of_the_kind_and_slot() {
+    // Arrange
+    let claim = |kind: u64, digest: u8, slot: Option<u64>, signers: &[u64]| VerifiedClaim {
+        epoch: 1,
+        kind,
+        digest: vec![digest],
+        slot,
+        signers: signers.to_vec(),
+    };
+    let state = InstanceState {
+        retention: Some(8),
+        verified: vec![
+            claim(7, 0xbb, Some(9), &[1]),
+            claim(7, 0xaa, Some(9), &[1, 2]),
+            claim(7, 0xcc, Some(8), &[2]),
+            claim(8, 0xdd, Some(9), &[2]),
+            claim(7, 0xee, None, &[2]),
+            claim(7, 0xaa, Some(9), &[3]),
+            claim(7, 0xbb, Some(9), &[3]),
+        ],
+        ..books()
+    };
+    let command = json!({"ShowEquivocations": {"kind": "7", "slot": "9"}});
+
+    // Act
+    let answer = EffectRows::answer("equivocations-shown", &Call::from_value(&command), &state);
+
+    // Assert
+    assert_eq!(
+        answer,
+        Some(json!({"equivocations": [
+            {"signer": "1", "digests": ["aa", "bb"]},
+            {"signer": "3", "digests": ["aa", "bb"]},
+        ]}))
     );
 }

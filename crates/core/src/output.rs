@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 use crate::failure::Failure;
 use crate::registry::checkpoint::Checkpoint;
 use crate::registry::epoch_record::EpochRecord;
+use crate::registry::equivocation::Equivocation;
 use crate::rejection::Rejection;
 
 // What happened (§3): a past participle when a command takes effect or a query
@@ -22,6 +23,7 @@ pub enum Output {
     ClaimHeld { signers: Vec<u64> },
     EpochShown { record: EpochRecord },
     BooksShown { checkpoint: Checkpoint },
+    EquivocationsShown { equivocations: Vec<Equivocation> },
     EvidenceFailed(Failure),
     CommandRejected(Rejection),
 }

@@ -3,9 +3,9 @@
 
 use alloc::vec::Vec;
 
-use crate::backing::Backing;
-use crate::credential_answer::CredentialAnswer;
-use crate::key::Key;
+use crate::records::backing::Backing;
+use crate::records::credential_answer::CredentialAnswer;
+use crate::records::key::Key;
 
 // A credential presented and its answer (§11).
 #[derive(Clone, Debug, PartialEq, Eq)]
