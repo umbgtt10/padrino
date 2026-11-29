@@ -1,0 +1,233 @@
+// Copyright (c) 2026 Umberto Gotti
+// SPDX-License-Identifier: MIT
+
+use crate::support::recording_observer::Calls;
+use crate::support::recording_observer::RecordingObserver;
+use crate::support::toy_signature::ToySignature;
+use crate::support::toy_singles::ToySingles;
+use padrino::command::Command;
+use padrino::fresh::Fresh;
+use padrino::instance_id::InstanceId;
+use padrino::key::Key;
+use padrino::member::Member;
+use padrino::no_op_observer::NoOpObserver;
+use padrino::origin::Origin;
+use padrino::output::Output;
+use padrino::padrino::Padrino;
+use padrino::receipt::Receipt;
+use padrino::registry::certification::Certification;
+use padrino::registry::checkpoint::Checkpoint;
+use padrino::registry::epoch_record::EpochRecord;
+use padrino::rejection::Rejection;
+use padrino::traits::observer::Observer;
+use padrino::verification::capabilities::Capabilities;
+use padrino::verification::statement::Statement;
+use padrino::warrants::claim::Claim;
+use padrino::warrants::evidence::Evidence;
+use padrino::warrants::root::Root;
+use padrino::warrants::rule::Rule;
+use padrino::warrants::signature::Signature;
+use padrino::warrants::warrant::Warrant;
+use std::cell::Cell;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+const INSTANCE: InstanceId = InstanceId {
+    node: 2,
+    incarnation: 3,
+};
+
+fn evidence(signer: u64, statement: &[u8]) -> Evidence {
+    Evidence::Individual {
+        signatures: vec![Signature {
+            signer,
+            scheme: 1,
+            bytes: ToySignature::of(&key_bytes(signer), statement),
+        }],
+    }
+}
+
+fn holder(id: u64) -> Member {
+    Member {
+        id,
+        keys: vec![Key {
+            scheme: 1,
+            bytes: key_bytes(id),
+        }],
+    }
+}
+
+fn instance(observer: Box<dyn Observer>) -> Padrino {
+    Padrino::new(
+        Origin::Fresh(Fresh { instance: INSTANCE }),
+        Capabilities {
+            singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
+            batches: vec![],
+        },
+        observer,
+    )
+}
+
+fn key_bytes(id: u64) -> Vec<u8> {
+    vec![u8::try_from(id * 0x11).expect("a small id")]
+}
+
+fn warrant(root: Root, evidence: Evidence) -> Warrant {
+    Warrant {
+        root,
+        rule: Rule::AnyMember,
+        evidence,
+    }
+}
+
+#[test]
+fn new_of_a_fresh_origin_answers_books_holding_nothing() {
+    // Arrange
+    let mut padrino = instance(Box::new(NoOpObserver));
+
+    // Act
+    let receipt = padrino.process(Command::ShowBooks);
+
+    // Assert
+    assert_eq!(
+        receipt,
+        Receipt {
+            number: 1,
+            output: Output::BooksShown {
+                checkpoint: Checkpoint {
+                    instance: INSTANCE,
+                    authorities: vec![],
+                    epochs: vec![],
+                    admissions: vec![],
+                    revoked: vec![],
+                    next_receipt: 2,
+                }
+            }
+        }
+    );
+}
+
+#[test]
+fn process_numbers_each_receipt_one_more_than_the_last_whatever_its_output() {
+    // Arrange
+    let mut padrino = instance(Box::new(NoOpObserver));
+
+    // Act
+    let numbers = [
+        padrino.process(Command::ShowEpoch { epoch: 9 }),
+        padrino.process(Command::RevokeMember { member: 3 }),
+        padrino.process(Command::RevokeMember { member: 3 }),
+    ]
+    .map(|receipt| receipt.number);
+
+    // Assert
+    assert_eq!(numbers, [1, 2, 3]);
+}
+
+#[test]
+fn process_sends_each_command_to_what_it_says() {
+    // Arrange
+    let mut padrino = instance(Box::new(NoOpObserver));
+    let claim = Claim {
+        kind: 7,
+        digest: vec![0xab],
+    };
+    let certified = Statement::epoch_set(2, &[holder(3)]);
+    let credential = Statement::credential(2, 4, &[]);
+    let commands = vec![
+        Command::TrustAuthority {
+            authority: 7,
+            keys: holder(7).keys,
+        },
+        Command::FoundEpoch {
+            epoch: 1,
+            members: vec![holder(2)],
+        },
+        Command::CertifyEpoch {
+            epoch: 2,
+            members: vec![holder(3)],
+            warrant: warrant(Root::Authority, evidence(7, &certified)),
+        },
+        Command::PresentCredential {
+            newcomer: 4,
+            keys: vec![],
+            epoch: 2,
+            warrant: warrant(Root::Chain, evidence(3, &credential)),
+        },
+        Command::VerifyClaim {
+            epoch: 2,
+            claim: claim.clone(),
+            rule: Rule::AnyMember,
+            evidence: evidence(3, &Statement::claim(&claim)),
+        },
+        Command::RevokeMember { member: 3 },
+        Command::ShowEpoch { epoch: 1 },
+    ];
+
+    // Act
+    let outputs: Vec<Output> = commands
+        .into_iter()
+        .map(|command| padrino.process(command).output)
+        .collect();
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::AuthorityTrusted,
+            Output::EpochFounded,
+            Output::EpochCertified,
+            Output::NewcomerAdmitted,
+            Output::ClaimHeld { signers: vec![3] },
+            Output::MemberRevoked,
+            Output::EpochShown {
+                record: EpochRecord {
+                    epoch: 1,
+                    members: vec![holder(2)],
+                    certification: Certification::Founded,
+                }
+            },
+        ]
+    );
+}
+
+#[test]
+fn process_tells_the_observer_each_call_once_with_its_receipt() {
+    // Arrange
+    let calls: Calls = Rc::new(RefCell::new(Vec::new()));
+    let mut padrino = instance(Box::new(RecordingObserver::new(Rc::clone(&calls))));
+
+    // Act
+    let receipts = [
+        padrino.process(Command::RevokeMember { member: 3 }),
+        padrino.process(Command::RevokeMember { member: 3 }),
+    ];
+
+    // Assert
+    assert_eq!(
+        receipts.map(|receipt| receipt.output),
+        [
+            Output::MemberRevoked,
+            Output::CommandRejected(Rejection::AlreadyRevoked)
+        ]
+    );
+    assert_eq!(
+        *calls.borrow(),
+        [
+            (
+                Command::RevokeMember { member: 3 },
+                Receipt {
+                    number: 1,
+                    output: Output::MemberRevoked
+                }
+            ),
+            (
+                Command::RevokeMember { member: 3 },
+                Receipt {
+                    number: 2,
+                    output: Output::CommandRejected(Rejection::AlreadyRevoked)
+                }
+            ),
+        ]
+    );
+}
