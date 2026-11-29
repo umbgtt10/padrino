@@ -20,6 +20,10 @@
 extern crate alloc;
 
 pub mod claim;
+pub mod evidence;
 pub mod key;
 pub mod member;
+pub mod rejection;
+pub mod rows;
+pub mod signature;
 pub mod statement;
