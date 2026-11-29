@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+mod book_rows_tests;
 mod form_rows_tests;
 mod repeats_tests;

@@ -1,0 +1,227 @@
+// Copyright (c) 2026 Umberto Gotti
+// SPDX-License-Identifier: MIT
+
+use padrino::certification::Certification;
+use padrino::epoch_record::EpochRecord;
+use padrino::instance_id::InstanceId;
+use padrino::member::Member;
+use padrino::registry::books::Books;
+use padrino::rejection::Rejection;
+use padrino::root::Root;
+use padrino::rows::book_rows::BookRows;
+
+fn books() -> Books {
+    Books::new(InstanceId {
+        node: 1,
+        incarnation: 1,
+    })
+}
+
+fn founded(epoch: u64, ids: &[u64]) -> EpochRecord {
+    EpochRecord {
+        epoch,
+        members: members(ids),
+        certification: Certification::Founded,
+    }
+}
+
+fn members(ids: &[u64]) -> Vec<Member> {
+    ids.iter()
+        .map(|id| Member {
+            id: *id,
+            keys: vec![],
+        })
+        .collect()
+}
+
+#[test]
+fn certifying_a_revoked_member_is_rejected_naming_the_lowest() {
+    // Arrange
+    let mut books = books();
+    books.revoke(5);
+    books.revoke(3);
+
+    // Act
+    let answer = BookRows::new(&books).certifying(7, Root::Authority, &members(&[5, 3, 1]));
+
+    // Assert
+    assert_eq!(answer, Err(Rejection::RevokedMember { member: 3 }));
+}
+
+#[test]
+fn certifying_after_the_latest_is_rejected_unless_it_is_the_next() {
+    // Arrange
+    let mut books = books();
+    books.hold(founded(1, &[1]));
+    let rows = BookRows::new(&books);
+
+    // Act
+    let answers = [
+        rows.certifying(3, Root::Chain, &members(&[1])),
+        rows.certifying(2, Root::Chain, &members(&[1])),
+    ];
+
+    // Assert
+    assert_eq!(
+        answers,
+        [Err(Rejection::NotTheNextEpoch { latest: 1 }), Ok(())]
+    );
+}
+
+#[test]
+fn certifying_at_the_top_of_u64_is_rejected_as_not_the_next() {
+    // Arrange
+    let mut books = books();
+    books.hold(founded(u64::MAX, &[1]));
+
+    // Act
+    let answer = BookRows::new(&books).certifying(0, Root::Authority, &members(&[1]));
+
+    // Assert
+    assert_eq!(answer, Err(Rejection::NotTheNextEpoch { latest: u64::MAX }));
+}
+
+#[test]
+fn certifying_with_no_epoch_held_is_rejected_under_the_chain_alone() {
+    // Arrange
+    let books = books();
+    let rows = BookRows::new(&books);
+
+    // Act
+    let answers = [
+        rows.certifying(7, Root::Chain, &members(&[1])),
+        rows.certifying(7, Root::Authority, &members(&[1])),
+    ];
+
+    // Assert
+    assert_eq!(answers, [Err(Rejection::NoPrecedingEpoch), Ok(())]);
+}
+
+#[test]
+fn founding_a_revoked_member_is_rejected_naming_the_lowest() {
+    // Arrange
+    let mut books = books();
+    books.revoke(4);
+    books.revoke(2);
+
+    // Act
+    let answer = BookRows::new(&books).founding(&members(&[4, 2, 1]));
+
+    // Assert
+    assert_eq!(answer, Err(Rejection::RevokedMember { member: 2 }));
+}
+
+#[test]
+fn founding_when_an_epoch_is_held_is_rejected_as_already_founded() {
+    // Arrange
+    let mut books = books();
+    books.hold(founded(1, &[1]));
+    books.revoke(2);
+
+    // Act
+    let answer = BookRows::new(&books).founding(&members(&[2]));
+
+    // Assert
+    assert_eq!(answer, Err(Rejection::AlreadyFounded));
+}
+
+#[test]
+fn founding_with_no_epoch_held_and_no_member_revoked_is_asked() {
+    // Arrange
+    let books = books();
+
+    // Act
+    let answer = BookRows::new(&books).founding(&members(&[1]));
+
+    // Assert
+    assert_eq!(answer, Ok(()));
+}
+
+#[test]
+fn held_of_an_epoch_held_is_its_record_and_of_another_rejected() {
+    // Arrange
+    let mut books = books();
+    books.hold(founded(1, &[1]));
+    let rows = BookRows::new(&books);
+
+    // Act
+    let answers = [rows.held(1).cloned(), rows.held(2).cloned()];
+
+    // Assert
+    assert_eq!(
+        answers,
+        [Ok(founded(1, &[1])), Err(Rejection::EpochNotHeld)]
+    );
+}
+
+#[test]
+fn presenting_a_member_of_the_epoch_is_rejected_as_already_one() {
+    // Arrange
+    let mut books = books();
+    books.hold(founded(1, &[1, 2]));
+    let rows = BookRows::new(&books);
+
+    // Act
+    let answers = [rows.presenting(1, 2), rows.presenting(1, 3)];
+
+    // Assert
+    assert_eq!(answers, [Err(Rejection::AlreadyAMember), Ok(())]);
+}
+
+#[test]
+fn presenting_a_revoked_newcomer_is_rejected_naming_it() {
+    // Arrange
+    let mut books = books();
+    books.hold(founded(1, &[2]));
+    books.revoke(2);
+
+    // Act
+    let answer = BookRows::new(&books).presenting(1, 2);
+
+    // Assert
+    assert_eq!(answer, Err(Rejection::RevokedMember { member: 2 }));
+}
+
+#[test]
+fn presenting_in_an_epoch_not_held_is_rejected() {
+    // Arrange
+    let mut books = books();
+    books.revoke(3);
+
+    // Act
+    let answer = BookRows::new(&books).presenting(1, 3);
+
+    // Assert
+    assert_eq!(answer, Err(Rejection::EpochNotHeld));
+}
+
+#[test]
+fn revoking_a_member_revoked_is_rejected_as_already_revoked() {
+    // Arrange
+    let mut books = books();
+    books.revoke(3);
+    let rows = BookRows::new(&books);
+
+    // Act
+    let answers = [rows.revoking(3), rows.revoking(4)];
+
+    // Assert
+    assert_eq!(answers, [Err(Rejection::AlreadyRevoked), Ok(())]);
+}
+
+#[test]
+fn trusting_an_authority_trusted_is_rejected_as_already_trusted() {
+    // Arrange
+    let mut books = books();
+    books.trust(Member {
+        id: 7,
+        keys: vec![],
+    });
+    let rows = BookRows::new(&books);
+
+    // Act
+    let answers = [rows.trusting(7), rows.trusting(8)];
+
+    // Assert
+    assert_eq!(answers, [Err(Rejection::AuthorityAlreadyTrusted), Ok(())]);
+}
