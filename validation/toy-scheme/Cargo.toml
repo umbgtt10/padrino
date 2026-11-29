@@ -1,0 +1,21 @@
+# The specification's toy scheme (§17), as capabilities: what the ladder, the
+# cluster simulation and the memory tier inject, from one package
+# (P1-ADR-ConformanceOnAToyScheme). Never in the crate: a forgeable scheme one
+# import away from production. Never published.
+[package]
+name = "padrino-toy-scheme"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+autotests = false
+
+[dependencies]
+padrino.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "all_tests"
+path = "tests/all_tests.rs"

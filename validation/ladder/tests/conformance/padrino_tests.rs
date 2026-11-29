@@ -4,42 +4,31 @@
 // The conformance tier, the crate: every vector run against padrino through its
 // one entry point, injected with the toy scheme for schemes 1 and 2 and no
 // other (§17) -- each step's receipt, the closing ShowBooks's checkpoint, the
-// same answered whether the scheme checks one signature at a time or in batches
-// (P1-ADR-BatchesAnswerAsSingles), and every call reported to the observer as
-// it was answered.
+// same answered with the scheme as single signatures alone and as single
+// signatures and batches (P1-ADR-BatchesAnswerAsSingles), and every call
+// reported to the observer as it was answered.
 
 use crate::support::recording_observer::Calls;
 use crate::support::recording_observer::RecordingObserver;
 use crate::support::spec_files::SpecFiles;
 use crate::support::spec_reader::SpecReader;
 use crate::support::spec_writer::SpecWriter;
-use crate::support::toy_scheme::ToyScheme;
 use padrino::command::Command;
 use padrino::no_op_observer::NoOpObserver;
 use padrino::padrino::Padrino;
 use padrino::traits::observer::Observer;
-use padrino::traits::signature_batches::SignatureBatches;
-use padrino::traits::single_signatures::SingleSignatures;
 use padrino::verification::capabilities::Capabilities;
+use padrino_toy_scheme::toy_capabilities::ToyCapabilities;
 use serde_json::Value;
 use serde_json::json;
 
+const SCHEMES: [u64; 2] = [1, 2];
+
 fn capabilities(batched: bool) -> Capabilities {
-    let schemes = || [ToyScheme::new(1), ToyScheme::new(2)];
     if batched {
-        Capabilities {
-            singles: vec![],
-            batches: schemes()
-                .map(|scheme| Box::new(scheme) as Box<dyn SignatureBatches>)
-                .into(),
-        }
+        ToyCapabilities::singles_and_batches(&SCHEMES)
     } else {
-        Capabilities {
-            singles: schemes()
-                .map(|scheme| Box::new(scheme) as Box<dyn SingleSignatures>)
-                .into(),
-            batches: vec![],
-        }
+        ToyCapabilities::singles(&SCHEMES)
     }
 }
 

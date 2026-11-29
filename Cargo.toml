@@ -4,7 +4,7 @@
 # would put validation/** and xtask/** inside its package directory, and stern
 # would read them as the crate's.
 [workspace]
-members = ["crates/core", "crates/spec-model", "validation/ladder", "xtask"]
+members = ["crates/core", "crates/spec-model", "validation/ladder", "validation/toy-scheme", "xtask"]
 resolver = "2"
 
 [workspace.package]
@@ -22,6 +22,7 @@ published = ["padrino"]
 [workspace.dependencies]
 padrino = { path = "crates/core" }
 padrino-spec-model = { path = "crates/spec-model" }
+padrino-toy-scheme = { path = "validation/toy-scheme" }
 boon = "0.6"
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
 sha2 = "0.11.2"
