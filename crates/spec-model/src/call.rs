@@ -40,7 +40,9 @@ impl<'a> Call<'a> {
     #[must_use]
     pub fn holders(&self) -> Vec<Member> {
         match self.payload.get("members") {
-            Some(members) => ValueReader::list(members).map(ValueReader::member).collect(),
+            Some(members) => ValueReader::list(members)
+                .map(ValueReader::member)
+                .collect(),
             None => {
                 let id = self
                     .payload

@@ -101,7 +101,13 @@ fn holders_of_an_authority_trusted_are_the_authority_and_its_keys() {
     let holders = Call::from_value(&command).holders();
 
     // Assert
-    assert_eq!(holders, vec![Member { id: 5, keys: vec![] }]);
+    assert_eq!(
+        holders,
+        vec![Member {
+            id: 5,
+            keys: vec![]
+        }]
+    );
 }
 
 #[test]
