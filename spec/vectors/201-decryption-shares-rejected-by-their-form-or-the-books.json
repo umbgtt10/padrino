@@ -1,0 +1,218 @@
+{
+  "description": "No shares, a member twice, or an epoch not held are rejected; a stranger's share fails.",
+  "rows": [
+    "epoch-founded",
+    "no-signatures",
+    "repeated-signer",
+    "epoch-not-held",
+    "unknown-signer"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "FoundEpoch": {
+          "epoch": "1",
+          "members": [
+            {
+              "member": "1",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a1"
+                }
+              ]
+            },
+            {
+              "member": "2",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a2"
+                }
+              ]
+            },
+            {
+              "member": "3",
+              "keys": [
+                {
+                  "scheme": "1",
+                  "bytes": "a3"
+                }
+              ]
+            }
+          ],
+          "group_key": {
+            "scheme": "1",
+            "bytes": "9a",
+            "threshold": "2"
+          }
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EpochFounded": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "CheckDecryptionShares": {
+          "epoch": "1",
+          "ciphertext": "c1c2",
+          "shares": []
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "CommandRejected": {
+            "NoSignatures": {}
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "CheckDecryptionShares": {
+          "epoch": "1",
+          "ciphertext": "c1c2",
+          "shares": [
+            {
+              "signer": "1",
+              "bytes": "a1c1c2"
+            },
+            {
+              "signer": "1",
+              "bytes": "a1c1c2"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "CommandRejected": {
+            "RepeatedSigner": {
+              "signer": "1"
+            }
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "CheckDecryptionShares": {
+          "epoch": "9",
+          "ciphertext": "c1c2",
+          "shares": [
+            {
+              "signer": "1",
+              "bytes": "a1c1c2"
+            },
+            {
+              "signer": "2",
+              "bytes": "a2c1c2"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "4",
+        "output": {
+          "CommandRejected": {
+            "EpochNotHeld": {}
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "CheckDecryptionShares": {
+          "epoch": "1",
+          "ciphertext": "c1c2",
+          "shares": [
+            {
+              "signer": "9",
+              "bytes": "a9c1c2"
+            },
+            {
+              "signer": "1",
+              "bytes": "a1c1c2"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "5",
+        "output": {
+          "EvidenceFailed": {
+            "UnknownSigner": {
+              "signer": "9"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [
+      {
+        "epoch": "1",
+        "members": [
+          {
+            "member": "1",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a1"
+              }
+            ]
+          },
+          {
+            "member": "2",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a2"
+              }
+            ]
+          },
+          {
+            "member": "3",
+            "keys": [
+              {
+                "scheme": "1",
+                "bytes": "a3"
+              }
+            ]
+          }
+        ],
+        "group_key": {
+          "scheme": "1",
+          "bytes": "9a",
+          "threshold": "2"
+        },
+        "certification": {
+          "Founded": {}
+        }
+      }
+    ],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "7"
+  }
+}

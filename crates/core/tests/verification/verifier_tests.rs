@@ -5,8 +5,9 @@ use crate::support::toy_batches::ToyBatches;
 use crate::support::toy_groups::ToyGroups;
 use crate::support::toy_signature::ToySignature;
 use crate::support::toy_singles::ToySingles;
-use padrino::registry::group_key::GroupKey;
 use padrino::traits::aggregate_signatures::AggregateSignatures;
+use padrino::traits::decryption_shares::DecryptionShares;
+use padrino::traits::key_generations::KeyGenerations;
 use padrino::traits::signature_batches::SignatureBatches;
 use padrino::traits::single_signatures::SingleSignatures;
 use padrino::traits::threshold_signatures::ThresholdSignatures;
@@ -28,14 +29,6 @@ fn counter() -> Rc<Cell<usize>> {
     Rc::new(Cell::new(0))
 }
 
-fn group(scheme: u64) -> GroupKey {
-    GroupKey {
-        scheme,
-        bytes: vec![],
-        threshold: 1,
-    }
-}
-
 fn signed(signer: u64, scheme: u64, bytes: &[u8]) -> KeyedSignature<'_> {
     KeyedSignature {
         signer,
@@ -50,37 +43,6 @@ fn singles(scheme: u64, counted: &Rc<Cell<usize>>) -> Box<dyn SingleSignatures> 
 }
 
 #[test]
-fn aggregate_and_threshold_of_a_scheme_are_the_first_injected_for_it_or_none() {
-    // Arrange
-    let capabilities = Capabilities {
-        singles: vec![],
-        batches: vec![],
-        aggregates: vec![Box::new(ToyGroups::new(1)), Box::new(ToyGroups::new(1))],
-        thresholds: vec![Box::new(ToyGroups::new(2))],
-    };
-    let verifier = Verifier::new(&capabilities);
-
-    // Act
-    let found = [
-        verifier.aggregate(1).map(AggregateSignatures::scheme),
-        verifier.aggregate(2).map(AggregateSignatures::scheme),
-        verifier
-            .threshold(&group(2))
-            .map(ThresholdSignatures::scheme),
-        verifier
-            .threshold(&group(1))
-            .map(ThresholdSignatures::scheme),
-    ];
-
-    // Assert
-    assert_eq!(found, [Some(1), None, Some(2), None]);
-    assert!(eq(
-        verifier.aggregate(1).expect("an aggregate capability"),
-        capabilities.aggregates[0].as_ref()
-    ));
-}
-
-#[test]
 fn failing_checks_a_scheme_in_one_batch_when_batches_are_injected() {
     // Arrange
     let (asked, batched) = (counter(), counter());
@@ -89,6 +51,8 @@ fn failing_checks_a_scheme_in_one_batch_when_batches_are_injected() {
         batches: vec![batches(1, &batched, 0)],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     };
     let genuine = ToySignature::of(KEY, STATEMENT);
     let signatures = [
@@ -114,6 +78,8 @@ fn failing_checks_a_scheme_one_by_one_without_batches() {
         batches: vec![],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     };
     let genuine = ToySignature::of(KEY, STATEMENT);
     let signatures = [signed(2, 1, &genuine), signed(3, 1, &genuine)];
@@ -135,6 +101,8 @@ fn failing_checks_each_scheme_with_its_own_capability() {
         batches: vec![batches(2, &batched, 0)],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     };
     let signatures = [signed(6, 1, &[]), signed(4, 2, &[]), signed(7, 2, &[])];
 
@@ -155,6 +123,8 @@ fn failing_counts_a_signature_a_batch_leaves_unanswered_as_failing() {
         batches: vec![batches(1, &batched, 1)],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     };
     let genuine = ToySignature::of(KEY, STATEMENT);
     let signatures = [signed(2, 1, &genuine), signed(9, 1, &genuine)];
@@ -174,6 +144,8 @@ fn failing_of_a_scheme_not_injected_counts_its_signatures_as_failing() {
         batches: vec![],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     };
     let genuine = ToySignature::of(KEY, STATEMENT);
     let signatures = [signed(4, 3, &genuine), signed(2, 3, &genuine)];
@@ -194,6 +166,8 @@ fn failing_of_forged_signatures_is_the_lowest_signer_at_fault() {
         batches: vec![],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     };
     let genuine = ToySignature::of(KEY, STATEMENT);
     let forged = ToySignature::of(&[0x0b], STATEMENT);
@@ -219,6 +193,8 @@ fn failing_uses_the_first_of_two_capabilities_of_one_kind() {
         batches: vec![],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     };
     let genuine = ToySignature::of(KEY, STATEMENT);
 
@@ -231,6 +207,80 @@ fn failing_uses_the_first_of_two_capabilities_of_one_kind() {
 }
 
 #[test]
+fn first_of_aggregates_and_thresholds_is_the_first_injected_for_the_scheme_or_none() {
+    // Arrange
+    let capabilities = Capabilities {
+        singles: vec![],
+        batches: vec![],
+        aggregates: vec![Box::new(ToyGroups::new(1)), Box::new(ToyGroups::new(1))],
+        thresholds: vec![Box::new(ToyGroups::new(2))],
+        generations: vec![],
+        decryptions: vec![],
+    };
+    let aggregate = |scheme: u64| {
+        Verifier::first(
+            &capabilities.aggregates,
+            scheme,
+            AggregateSignatures::scheme,
+        )
+    };
+    let threshold = |scheme: u64| {
+        Verifier::first(
+            &capabilities.thresholds,
+            scheme,
+            ThresholdSignatures::scheme,
+        )
+    };
+
+    // Act
+    let found = [
+        aggregate(1).map(AggregateSignatures::scheme),
+        aggregate(2).map(AggregateSignatures::scheme),
+        threshold(2).map(ThresholdSignatures::scheme),
+        threshold(1).map(ThresholdSignatures::scheme),
+    ];
+
+    // Assert
+    assert_eq!(found, [Some(1), None, Some(2), None]);
+    assert!(eq(
+        aggregate(1).expect("an aggregate capability"),
+        capabilities.aggregates[0].as_ref()
+    ));
+}
+
+#[test]
+fn first_of_key_generations_and_decryption_shares_is_the_first_injected_for_the_scheme_or_none() {
+    // Arrange
+    let capabilities = Capabilities {
+        singles: vec![],
+        batches: vec![],
+        aggregates: vec![],
+        thresholds: vec![],
+        generations: vec![Box::new(ToyGroups::new(1)), Box::new(ToyGroups::new(1))],
+        decryptions: vec![Box::new(ToyGroups::new(2))],
+    };
+    let generation =
+        |scheme: u64| Verifier::first(&capabilities.generations, scheme, KeyGenerations::scheme);
+    let decryption =
+        |scheme: u64| Verifier::first(&capabilities.decryptions, scheme, DecryptionShares::scheme);
+
+    // Act
+    let found = [
+        generation(1).map(KeyGenerations::scheme),
+        generation(2).map(KeyGenerations::scheme),
+        decryption(2).map(DecryptionShares::scheme),
+        decryption(1).map(DecryptionShares::scheme),
+    ];
+
+    // Assert
+    assert_eq!(found, [Some(1), None, Some(2), None]);
+    assert!(eq(
+        generation(1).expect("a key generation capability"),
+        capabilities.generations[0].as_ref()
+    ));
+}
+
+#[test]
 fn injects_of_a_scheme_holds_with_either_capability_and_not_without() {
     // Arrange
     let capabilities = Capabilities {
@@ -238,6 +288,8 @@ fn injects_of_a_scheme_holds_with_either_capability_and_not_without() {
         batches: vec![batches(2, &counter(), 0)],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     };
     let verifier = Verifier::new(&capabilities);
 

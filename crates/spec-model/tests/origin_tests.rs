@@ -25,6 +25,7 @@ fn state_of_a_fresh_origin_holds_nothing_and_its_first_receipt_is_1() {
             revoked: vec![],
             retention: None,
             verified: Vec::new(),
+            transcripts: Vec::new(),
             next_receipt: 1,
         }
     );

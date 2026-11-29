@@ -14,16 +14,19 @@ use crate::registry::certification::Certification;
 use crate::registry::checkpoint::Checkpoint;
 use crate::registry::epoch_record::EpochRecord;
 use crate::registry::equivocation::Equivocation;
+use crate::registry::group_key::GroupKey;
+use crate::registry::transcript::Transcript;
 use crate::registry::verified_book::VerifiedBook;
 use crate::registry::verified_claim::VerifiedClaim;
 use crate::warrants::claim::Claim;
 use crate::warrants::evidence::Evidence;
 
 // The books (§5), and the count of the calls they answered: the authorities,
-// the epochs, the admissions, the revocations and the verified claims, each kept in canonical order
-// as it is changed -- holders by id, keys by scheme, signers ascending -- so a
-// checkpoint is the books as they are. The epochs held are consecutive, held in
-// ascending order, so the latest is the last.
+// the epochs, the admissions, the revocations, the transcripts and the verified
+// claims, each kept in canonical order as it is changed -- holders by id, keys
+// by scheme, signers ascending -- so a checkpoint is the books as they are. The
+// epochs held are consecutive, held in ascending order, so the latest is the
+// last; a transcript is only ever for the next, so they number one at most.
 pub struct Books {
     instance: InstanceId,
     authorities: Vec<Member>,
@@ -32,6 +35,7 @@ pub struct Books {
     revoked: BTreeSet<u64>,
     retention: Option<u64>,
     verified: Vec<KeptClaim>,
+    transcripts: Vec<Transcript>,
     next_receipt: u64,
 }
 
@@ -46,6 +50,7 @@ impl Books {
             revoked: BTreeSet::new(),
             retention,
             verified: Vec::new(),
+            transcripts: Vec::new(),
             next_receipt: 1,
         }
     }
@@ -71,6 +76,7 @@ impl Books {
                     .map(|kept| kept.claim.clone())
                     .collect(),
             }),
+            transcripts: self.transcripts.clone(),
             next_receipt: self.next_receipt,
         }
     }
@@ -109,7 +115,10 @@ impl Books {
             .collect()
     }
 
+    // An epoch held, taking the group key a transcript held for it.
     pub fn hold(&mut self, record: EpochRecord) {
+        self.transcripts
+            .retain(|transcript| transcript.epoch != record.epoch);
         let certification = match record.certification {
             Certification::Certified(backing) => Certification::Certified(Self::ascending(backing)),
             Certification::Founded => Certification::Founded,
@@ -159,6 +168,15 @@ impl Books {
         self.epochs.last().map(|record| record.epoch)
     }
 
+    // The group key a transcript holds for the epoch.
+    #[must_use]
+    pub fn pending(&self, epoch: u64) -> Option<&GroupKey> {
+        self.transcripts
+            .iter()
+            .find(|transcript| transcript.epoch == epoch)
+            .map(|transcript| &transcript.group_key)
+    }
+
     pub fn record(&mut self, admission: Admission) {
         self.admissions.push(Admission {
             keys: Self::by_scheme(admission.keys),
@@ -178,6 +196,11 @@ impl Books {
         self.verified.iter().any(|kept| {
             kept.claim.epoch == epoch && kept.claim.claim == *claim && kept.evidence == *evidence
         })
+    }
+
+    // A group key held for the epoch, until the epoch is held.
+    pub fn transcribe(&mut self, epoch: u64, group_key: GroupKey) {
+        self.transcripts.push(Transcript { epoch, group_key });
     }
 
     pub fn trust(&mut self, authority: Member) {

@@ -9,3 +9,4 @@ pub mod rule_rows;
 pub mod share_rows;
 pub mod signer_rows;
 pub mod signer_set;
+pub mod transcript_rows;

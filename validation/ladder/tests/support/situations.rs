@@ -12,8 +12,9 @@ pub type Signers = Vec<(u64, u64, bool)>;
 
 // The situations the exhaustive matrix asks every command in, each named and
 // set up by the commands that lead to it -- authority 7 holding a key in
-// scheme 1, epoch 1 founded with members 1 and 2, each holding one -- and the
-// evidence of every kind the rows tell apart.
+// scheme 1, epoch 1 founded with members 1 and 2, each holding one, and a
+// transcript of theirs yielding epoch 2's group key -- and the evidence of every
+// kind the rows tell apart.
 pub struct Situations;
 
 impl Situations {
@@ -67,7 +68,7 @@ impl Situations {
             ("the top epoch", vec![top]),
             (
                 "an equivocation kept",
-                vec![found, in_slot_9("aa"), in_slot_9("bb")],
+                vec![found.clone(), in_slot_9("aa"), in_slot_9("bb")],
             ),
             ("a group key held", vec![keyed(1)]),
             (
@@ -79,6 +80,13 @@ impl Situations {
                 vec![keyed(2)],
             ),
             ("a group key in a scheme not injected", vec![keyed(3)]),
+            (
+                "a transcript recorded",
+                vec![
+                    found.clone(),
+                    json!({"RecordTranscript": {"epoch": "2", "scheme": "1", "transcript": MatrixWords::transcript(&[1, 2], 1, 0x9a)}}),
+                ],
+            ),
         ]
     }
 

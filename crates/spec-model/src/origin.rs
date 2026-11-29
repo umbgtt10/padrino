@@ -25,6 +25,7 @@ impl Origin {
             revoked: Vec::new(),
             retention: value["Fresh"].get("retention").map(ValueReader::number),
             verified: Vec::new(),
+            transcripts: Vec::new(),
             next_receipt: 1,
         }
     }

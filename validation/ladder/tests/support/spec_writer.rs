@@ -13,6 +13,7 @@ use padrino::registry::checkpoint::Checkpoint;
 use padrino::registry::credential_answer::CredentialAnswer;
 use padrino::registry::epoch_record::EpochRecord;
 use padrino::registry::equivocation::Equivocation;
+use padrino::registry::group_key::GroupKey;
 use padrino::registry::verified_claim::VerifiedClaim;
 use padrino::rejection::Rejection;
 use padrino::warrants::claim::Claim;
@@ -77,6 +78,18 @@ impl SpecWriter {
             "revoked": Self::numbers(&checkpoint.revoked),
             "next_receipt": Self::number(checkpoint.next_receipt),
         });
+        if !checkpoint.transcripts.is_empty() {
+            written["transcripts"] = checkpoint
+                .transcripts
+                .iter()
+                .map(|transcript| {
+                    json!({
+                        "epoch": Self::number(transcript.epoch),
+                        "group_key": Self::group_key(&transcript.group_key),
+                    })
+                })
+                .collect();
+        }
         if let Some(book) = &checkpoint.verified {
             written["verified"] = json!({
                 "retention": Self::number(book.retention),
@@ -104,7 +117,16 @@ impl SpecWriter {
             Failure::NoGroupKey => Self::variant("NoGroupKey", json!({})),
             Failure::AggregateInvalid => Self::variant("AggregateInvalid", json!({})),
             Failure::ThresholdInvalid => Self::variant("ThresholdInvalid", json!({})),
+            Failure::TranscriptInvalid => Self::variant("TranscriptInvalid", json!({})),
         }
+    }
+
+    fn group_key(key: &GroupKey) -> Value {
+        json!({
+            "scheme": Self::number(key.scheme),
+            "bytes": Self::bytes(&key.bytes),
+            "threshold": Self::number(key.threshold),
+        })
     }
 
     fn holders(holders: &[Member], name: &str) -> Value {
@@ -168,6 +190,14 @@ impl SpecWriter {
                 "SharesCombined",
                 json!({"signature": Self::bytes(signature)}),
             ),
+            Output::TranscriptRecorded { group_key } => Self::variant(
+                "TranscriptRecorded",
+                json!({"group_key": Self::group_key(group_key)}),
+            ),
+            Output::DecryptionSharesChecked { signers } => Self::variant(
+                "DecryptionSharesChecked",
+                json!({"signers": Self::numbers(signers)}),
+            ),
             Output::EvidenceFailed(failure) => {
                 Self::variant("EvidenceFailed", Self::failure(*failure))
             }
@@ -188,11 +218,7 @@ impl SpecWriter {
             "certification": certification,
         });
         if let Some(key) = &record.group_key {
-            written["group_key"] = json!({
-                "scheme": Self::number(key.scheme),
-                "bytes": Self::bytes(&key.bytes),
-                "threshold": Self::number(key.threshold),
-            });
+            written["group_key"] = Self::group_key(key);
         }
         written
     }
@@ -212,6 +238,10 @@ impl SpecWriter {
                 Self::named("NotTheNextEpoch", "latest", latest)
             }
             Rejection::NoPrecedingEpoch => Self::variant("NoPrecedingEpoch", json!({})),
+            Rejection::TranscriptAlreadyRecorded => {
+                Self::variant("TranscriptAlreadyRecorded", json!({}))
+            }
+            Rejection::GroupKeyContested => Self::variant("GroupKeyContested", json!({})),
             Rejection::EpochNotHeld => Self::variant("EpochNotHeld", json!({})),
             Rejection::RevokedMember { member } => Self::named("RevokedMember", "member", member),
             Rejection::AlreadyAMember => Self::variant("AlreadyAMember", json!({})),

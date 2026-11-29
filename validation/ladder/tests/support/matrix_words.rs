@@ -103,6 +103,17 @@ impl MatrixWords {
         json!({"signer": Self::number(signer), "bytes": Self::bytes(&bytes)})
     }
 
+    // The transcript of a key generation the members given ran, holding keys
+    // in the scheme, yielding the group key of the byte given and threshold 2.
+    pub fn transcript(members: &[u64], scheme: u64, group_key: u8) -> Value {
+        let keys: Vec<Vec<u8>> = members
+            .iter()
+            .map(|member| Self::key_bytes(*member, scheme))
+            .collect();
+        let keys: Vec<&[u8]> = keys.iter().map(Vec::as_slice).collect();
+        Self::bytes(&ToyScheme::transcript(&keys, &[group_key], 2))
+    }
+
     // A threshold signature under the group key of bytes 9a: genuine, or forged.
     pub fn threshold(genuine: bool, statement: &[u8]) -> Value {
         let bytes = if genuine {

@@ -70,6 +70,16 @@ impl Padrino {
                 claim,
                 shares,
             } => self.clerk.combine(*epoch, claim, shares),
+            Command::RecordTranscript {
+                epoch,
+                scheme,
+                transcript,
+            } => self.clerk.transcribe(*epoch, *scheme, transcript),
+            Command::CheckDecryptionShares {
+                epoch,
+                ciphertext,
+                shares,
+            } => self.clerk.check_decryption(*epoch, ciphertext, shares),
             Command::ShowBooks => self.clerk.show_books(),
         };
         let receipt = Receipt { number, output };

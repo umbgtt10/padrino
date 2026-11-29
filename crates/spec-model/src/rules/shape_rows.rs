@@ -44,7 +44,7 @@ impl ShapeRows {
             ) => {
                 let mut sorted = signers.clone();
                 sorted.sort_unstable();
-                let statement = call.statement();
+                let statement = call.statement(state);
                 let expected: Vec<u8> = sorted
                     .iter()
                     .flat_map(|signer| {
@@ -59,8 +59,11 @@ impl ShapeRows {
                 (*signature != expected).then(|| json!({}))
             }
             ("threshold-invalid", Shape::Threshold(signature)) => {
-                let expected =
-                    [group.map_or(Vec::new(), |key| key.bytes), call.statement()].concat();
+                let expected = [
+                    group.map_or(Vec::new(), |key| key.bytes),
+                    call.statement(state),
+                ]
+                .concat();
                 (*signature != expected).then(|| json!({}))
             }
             ("rule-not-met", Shape::Shares(shares)) => {

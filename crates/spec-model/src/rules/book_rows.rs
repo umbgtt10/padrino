@@ -7,6 +7,7 @@ use serde_json::json;
 use crate::call::Call;
 use crate::encoding::Encoding;
 use crate::records::instance_state::InstanceState;
+use crate::rules::group_keys::GroupKeys;
 
 // The rows the books answer, after the command's form and before its
 // evidence (§8 to §14): given a row, what its rejection carries when it
@@ -31,9 +32,15 @@ impl BookRows {
             "epoch-not-next" => latest
                 .filter(|latest| latest.checked_add(1) != Some(call.number("epoch")))
                 .map(|latest| json!({"latest": Encoding::number(latest)})),
-            "no-preceding-epoch" => {
-                (latest.is_none() && call.root() == Some("Chain")).then(|| json!({}))
+            "no-preceding-epoch" => (latest.is_none()
+                && (call.root() == Some("Chain") || call.name() == "RecordTranscript"))
+                .then(|| json!({})),
+            "transcript-already-recorded" => {
+                GroupKeys::pending(call.number("epoch"), state).map(|_| json!({}))
             }
+            "group-key-contested" => GroupKeys::pending(call.number("epoch"), state)
+                .filter(|pending| call.group_key().is_some_and(|key| key != **pending))
+                .map(|_| json!({})),
             "epoch-not-held" => {
                 let epoch = call.number("epoch");
                 (!state.epochs.iter().any(|record| record.epoch == epoch)).then(|| json!({}))

@@ -15,6 +15,8 @@ pub enum Rejection {
     AlreadyFounded,
     NotTheNextEpoch { latest: u64 },
     NoPrecedingEpoch,
+    TranscriptAlreadyRecorded,
+    GroupKeyContested,
     EpochNotHeld,
     RevokedMember { member: u64 },
     AlreadyAMember,

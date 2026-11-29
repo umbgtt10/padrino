@@ -6,6 +6,7 @@ use padrino::member::Member;
 use padrino::registry::books::Books;
 use padrino::registry::certification::Certification;
 use padrino::registry::epoch_record::EpochRecord;
+use padrino::registry::group_key::GroupKey;
 use padrino::rejection::Rejection;
 use padrino::rows::book_rows::BookRows;
 use padrino::rows::signer_set::SignerSet;
@@ -30,6 +31,14 @@ fn founded(epoch: u64, ids: &[u64]) -> EpochRecord {
     }
 }
 
+fn group_key(byte: u8) -> GroupKey {
+    GroupKey {
+        scheme: 1,
+        bytes: vec![byte],
+        threshold: 2,
+    }
+}
+
 fn members(ids: &[u64]) -> Vec<Member> {
     ids.iter()
         .map(|id| Member {
@@ -47,7 +56,7 @@ fn certifying_a_revoked_member_is_rejected_naming_the_lowest() {
     books.revoke(3);
 
     // Act
-    let answer = BookRows::new(&books).certifying(7, Root::Authority, &members(&[5, 3, 1]));
+    let answer = BookRows::new(&books).certifying(7, Root::Authority, &members(&[5, 3, 1]), None);
 
     // Assert
     assert_eq!(answer, Err(Rejection::RevokedMember { member: 3 }));
@@ -62,8 +71,8 @@ fn certifying_after_the_latest_is_rejected_unless_it_is_the_next() {
 
     // Act
     let answers = [
-        rows.certifying(3, Root::Chain, &members(&[1])),
-        rows.certifying(2, Root::Chain, &members(&[1])),
+        rows.certifying(3, Root::Chain, &members(&[1]), None),
+        rows.certifying(2, Root::Chain, &members(&[1]), None),
     ];
 
     // Assert
@@ -83,10 +92,33 @@ fn certifying_at_the_top_of_u64_is_rejected_as_not_the_next() {
     books.hold(founded(u64::MAX, &[1]));
 
     // Act
-    let answer = BookRows::new(&books).certifying(0, Root::Authority, &members(&[1]));
+    let answer = BookRows::new(&books).certifying(0, Root::Authority, &members(&[1]), None);
 
     // Assert
     assert_eq!(answer, Err(Rejection::NotTheNextEpoch { latest: u64::MAX }));
+}
+
+#[test]
+fn certifying_with_another_group_key_than_a_transcript_s_is_rejected_as_contested() {
+    // Arrange
+    let mut books = books();
+    books.hold(founded(1, &[1]));
+    books.transcribe(2, group_key(0x9b));
+    books.revoke(4);
+    let rows = BookRows::new(&books);
+
+    // Act
+    let answers = [
+        rows.certifying(2, Root::Chain, &members(&[4]), Some(&group_key(0x9c))),
+        rows.certifying(2, Root::Chain, &members(&[1]), Some(&group_key(0x9b))),
+        rows.certifying(2, Root::Chain, &members(&[1]), None),
+    ];
+
+    // Assert
+    assert_eq!(
+        answers.map(|answer| answer.err()),
+        [Some(Rejection::GroupKeyContested), None, None]
+    );
 }
 
 #[test]
@@ -97,8 +129,8 @@ fn certifying_with_no_epoch_held_is_rejected_under_the_chain_alone() {
 
     // Act
     let answers = [
-        rows.certifying(7, Root::Chain, &members(&[1])),
-        rows.certifying(7, Root::Authority, &members(&[1])),
+        rows.certifying(7, Root::Chain, &members(&[1]), None),
+        rows.certifying(7, Root::Authority, &members(&[1]), None),
     ];
 
     // Assert
@@ -240,6 +272,44 @@ fn revoking_a_member_revoked_is_rejected_as_already_revoked() {
 
     // Assert
     assert_eq!(answers, [Err(Rejection::AlreadyRevoked), Ok(())]);
+}
+
+#[test]
+fn transcribing_is_rejected_unless_for_the_next_epoch_after_one_held_and_not_yet_recorded() {
+    // Arrange
+    let empty = books();
+    let mut held = books();
+    held.hold(founded(1, &[1]));
+    let mut recorded = books();
+    recorded.hold(founded(1, &[1]));
+    recorded.transcribe(2, group_key(0x9b));
+
+    // Act
+    let answers = [
+        BookRows::new(&empty)
+            .transcribing(1)
+            .map(|record| record.epoch),
+        BookRows::new(&held)
+            .transcribing(3)
+            .map(|record| record.epoch),
+        BookRows::new(&recorded)
+            .transcribing(2)
+            .map(|record| record.epoch),
+        BookRows::new(&held)
+            .transcribing(2)
+            .map(|record| record.epoch),
+    ];
+
+    // Assert
+    assert_eq!(
+        answers,
+        [
+            Err(Rejection::NoPrecedingEpoch),
+            Err(Rejection::NotTheNextEpoch { latest: 1 }),
+            Err(Rejection::TranscriptAlreadyRecorded),
+            Ok(1),
+        ]
+    );
 }
 
 #[test]

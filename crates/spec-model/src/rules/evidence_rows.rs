@@ -38,6 +38,9 @@ impl EvidenceRows {
             "unknown-signer" | "signer-revoked" | "key-not-held" | "signature-invalid" => "signer",
             _ => return None,
         };
+        if call.name() == "RecordTranscript" {
+            return None;
+        }
         let shape = call.shape();
         let (set, an_epoch_s, group) = SignerSets::of(call, state);
         let group_scheme = group.as_ref().map_or(0, |key| key.scheme);
@@ -98,7 +101,7 @@ impl EvidenceRows {
                 .min(),
             _ => {
                 let individual = matches!(shape, Shape::Individual(_) | Shape::Shares(_));
-                let statement = call.statement();
+                let statement = call.statement(state);
                 named
                     .iter()
                     .filter(|(signer, scheme, bytes)| {

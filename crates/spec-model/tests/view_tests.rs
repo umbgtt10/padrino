@@ -32,6 +32,7 @@ fn fresh() -> InstanceState {
         revoked: vec![],
         retention: None,
         verified: Vec::new(),
+        transcripts: Vec::new(),
         next_receipt: 1,
     }
 }
@@ -62,6 +63,44 @@ fn checkpoint_of_a_fresh_state_holds_its_instance_and_empty_books() {
             "revoked": [],
             "next_receipt": "1"
         })
+    );
+}
+
+#[test]
+fn checkpoint_of_books_holding_no_transcript_shows_none() {
+    // Arrange
+    let state = fresh();
+
+    // Act
+    let checkpoint = View::checkpoint(&state);
+
+    // Assert
+    assert_eq!(checkpoint.get("transcripts"), None);
+}
+
+#[test]
+fn checkpoint_of_books_holding_transcripts_shows_their_group_keys_ascending() {
+    // Arrange
+    let key = |bytes: u8| GroupKey {
+        scheme: 1,
+        bytes: vec![bytes],
+        threshold: 2,
+    };
+    let state = InstanceState {
+        transcripts: vec![(3, key(0x9c)), (2, key(0x9b))],
+        ..fresh()
+    };
+
+    // Act
+    let checkpoint = View::checkpoint(&state);
+
+    // Assert
+    assert_eq!(
+        checkpoint["transcripts"],
+        json!([
+            {"epoch": "2", "group_key": {"scheme": "1", "bytes": "9b", "threshold": "2"}},
+            {"epoch": "3", "group_key": {"scheme": "1", "bytes": "9c", "threshold": "2"}},
+        ])
     );
 }
 
@@ -124,6 +163,7 @@ fn checkpoint_of_books_lists_each_in_canonical_order() {
         revoked: vec![9, 4],
         retention: None,
         verified: Vec::new(),
+        transcripts: Vec::new(),
         next_receipt: 7,
         ..fresh()
     };

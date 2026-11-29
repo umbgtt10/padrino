@@ -32,7 +32,13 @@ enum Evidenced {
 // not only the rejections; one branch of the evidence is a single member's
 // signature in any scheme, genuine or not, so each fault of §7 arises alone.
 // Claims come in two kinds, two digests and two slots or none, under every
-// rule, so equivocations arise and the query finds them.
+// rule, so equivocations arise and the query finds them. One founding in two
+// is epoch 1 of all four members with a group key in scheme 1, decryption
+// shares lean towards epochs 1 and 2, and transcripts towards it -- epoch 2,
+// genuine, in scheme 1, for all four -- so they are recorded and recorded
+// again; the group key one yields, of byte 9b, is none a certification brings,
+// so any it brings contests it, and one certification in three brings none for
+// epoch 2, signed by member 1 under the chain as though it took that key.
 pub struct RandomCommands;
 
 impl RandomCommands {
@@ -47,6 +53,9 @@ impl RandomCommands {
                     "authority": MatrixWords::number(authority), "keys": MatrixWords::keys(authority, &schemes),
                 }})
             }),
+            2 => Just(json!({"FoundEpoch": {
+                "epoch": "1", "members": MatrixWords::members(&[1, 2, 3, 4]), "group_key": MatrixWords::group_key(1),
+            }})),
             2 => (Self::epoch(), Self::ids(), Self::group_key()).prop_map(|(epoch, members, group_key)| {
                 let mut founding = json!({"FoundEpoch": {"epoch": MatrixWords::number(epoch), "members": MatrixWords::members(&members)}});
                 if let Some(key) = group_key {
@@ -54,17 +63,46 @@ impl RandomCommands {
                 }
                 founding
             }),
-            4 => (Self::epoch(), Self::ids(), Self::root(), Self::rule(), Self::evidence()).prop_map(
-                |(epoch, members, root, rule, evidence)| {
-                    Self::evidenced(
-                        json!({"CertifyEpoch": {
-                            "epoch": MatrixWords::number(epoch), "members": MatrixWords::members(&members),
-                            "warrant": MatrixWords::warrant_under(root, &rule),
-                        }}),
-                        evidence,
-                    )
+            4 => (Self::epoch(), Self::ids(), Self::group_key(), Self::root(), Self::rule(), Self::evidence()).prop_map(
+                |(epoch, members, group_key, root, rule, evidence)| {
+                    let mut certification = json!({"CertifyEpoch": {
+                        "epoch": MatrixWords::number(epoch), "members": MatrixWords::members(&members),
+                        "warrant": MatrixWords::warrant_under(root, &rule),
+                    }});
+                    if let Some(key) = group_key {
+                        certification["CertifyEpoch"]["group_key"] = key;
+                    }
+                    Self::evidenced(certification, evidence)
                 }
             ),
+            2 => Self::ids().prop_map(|members| {
+                let template = json!({"CertifyEpoch": {
+                    "epoch": "2", "members": MatrixWords::members(&members), "group_key": Self::transcripts_key(),
+                    "warrant": MatrixWords::warrant("Chain"),
+                }});
+                let statement = Signing::statement(&template);
+                let mut certification = Signing::signed_over(template, &[(1, 1, true)], &statement);
+                certification["CertifyEpoch"].as_object_mut().expect("a payload").remove("group_key");
+                certification
+            }),
+            3 => (select(vec![2, 2, 2, 2, 0, 1, 3, 4]), select(vec![1, 1, 1, 1, 2, 3]), Self::ran(), select(vec![true, true, true, true, false])).prop_map(
+                |(epoch, scheme, members, genuine)| {
+                    let transcript = if genuine { MatrixWords::transcript(&members, scheme, 0x9b) } else { json!("") };
+                    json!({"RecordTranscript": {
+                        "epoch": MatrixWords::number(epoch), "scheme": MatrixWords::number(scheme), "transcript": transcript,
+                    }})
+                }
+            ),
+            2 => (select(vec![1, 1, 2, 0, 3, 4]), Self::shares()).prop_map(|(epoch, shares)| {
+                let ciphertext = [0xc1];
+                let shares: Vec<Value> = shares
+                    .iter()
+                    .map(|(signer, genuine)| MatrixWords::share(*signer, 1, *genuine, &ciphertext))
+                    .collect();
+                json!({"CheckDecryptionShares": {
+                    "epoch": MatrixWords::number(epoch), "ciphertext": MatrixWords::bytes(&ciphertext), "shares": shares,
+                }})
+            }),
             3 => (Self::id(), Self::schemes(), Self::epoch(), Self::root(), Self::rule(), Self::evidence()).prop_map(
                 |(newcomer, schemes, epoch, root, rule, evidence)| {
                     Self::evidenced(
@@ -174,6 +212,21 @@ impl RandomCommands {
             4 => subsequence(vec![1, 2, 3, 4], 1..=4),
             1 => vec(select(vec![1, 2, 3, 4]), 0..4),
         ]
+    }
+
+    // The members a key generation ran among: mostly all four, as the leaning
+    // founding names them; else any of them.
+    fn ran() -> impl Strategy<Value = Vec<u64>> {
+        prop_oneof![
+            3 => Just(vec![1, 2, 3, 4]),
+            1 => subsequence(vec![1, 2, 3, 4], 1..=4),
+        ]
+    }
+
+    // The group key a genuine transcript in scheme 1 yields: bytes 9b,
+    // threshold 2.
+    fn transcripts_key() -> Value {
+        json!({"scheme": "1", "bytes": "9b", "threshold": "2"})
     }
 
     fn root() -> impl Strategy<Value = &'static str> {

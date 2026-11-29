@@ -10,7 +10,8 @@ use serde_json::json;
 
 // A command signed over its own statement (§6) -- its warrant's evidence, or a
 // claim's -- by the signers given, each a signer, a scheme and whether its
-// signature is genuine; or given evidence of any shape.
+// signature is genuine; or over another statement; or given evidence of any
+// shape. Decryption shares are over their ciphertext (§13).
 pub struct Signing;
 
 impl Signing {
@@ -30,10 +31,15 @@ impl Signing {
 
     pub fn signed(command: Value, signers: &[(u64, u64, bool)]) -> Value {
         let statement = Self::statement(&command);
+        Self::signed_over(command, signers, &statement)
+    }
+
+    // A command signed over the statement given, not its own.
+    pub fn signed_over(command: Value, signers: &[(u64, u64, bool)], statement: &[u8]) -> Value {
         let signatures: Vec<Value> = signers
             .iter()
             .map(|(signer, scheme, genuine)| {
-                MatrixWords::signature(*signer, *scheme, *genuine, &statement)
+                MatrixWords::signature(*signer, *scheme, *genuine, statement)
             })
             .collect();
         Self::evidenced(command, json!({"Individual": {"signatures": signatures}}))
@@ -57,6 +63,7 @@ impl Signing {
             Command::VerifyClaim { claim, .. } | Command::CombineShares { claim, .. } => {
                 Statement::claim(&claim)
             }
+            Command::CheckDecryptionShares { ciphertext, .. } => ciphertext,
             other => panic!("{other:?} carries no evidence"),
         }
     }

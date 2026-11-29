@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 use serde_json::Value;
 use serde_json::json;
@@ -11,13 +12,15 @@ use crate::records::backing::Backing;
 use crate::records::certification::Certification;
 use crate::records::credential_answer::CredentialAnswer;
 use crate::records::epoch_record::EpochRecord;
+use crate::records::group_key::GroupKey;
 use crate::records::instance_state::InstanceState;
 use crate::records::verified_claim::VerifiedClaim;
 
 // What an instance shows of its books, in the specification's encoding and
 // canonical order (§1): epochs ascending, admissions and the claims kept in the
 // order presented and held, the rest as the encoding orders them; the claims
-// kept shown only when the instance has a retention.
+// kept shown only when the instance has a retention, the transcripts only when
+// any is held.
 pub struct View;
 
 impl View {
@@ -37,6 +40,17 @@ impl View {
             "revoked": Encoding::numbers(&state.revoked),
             "next_receipt": Encoding::number(state.next_receipt),
         });
+        if !state.transcripts.is_empty() {
+            let by_epoch: BTreeMap<u64, &GroupKey> = state
+                .transcripts
+                .iter()
+                .map(|(epoch, key)| (*epoch, key))
+                .collect();
+            checkpoint["transcripts"] = by_epoch
+                .into_iter()
+                .map(|(epoch, key)| json!({"epoch": Encoding::number(epoch), "group_key": Encoding::group_key(key)}))
+                .collect();
+        }
         if let Some(retention) = state.retention {
             checkpoint["verified"] = json!({
                 "retention": Encoding::number(retention),
@@ -61,11 +75,7 @@ impl View {
             "certification": certification,
         });
         if let Some(key) = &record.group_key {
-            shown["group_key"] = json!({
-                "scheme": Encoding::number(key.scheme),
-                "bytes": Encoding::bytes(&key.bytes),
-                "threshold": Encoding::number(key.threshold),
-            });
+            shown["group_key"] = Encoding::group_key(key);
         }
         shown
     }

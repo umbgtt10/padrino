@@ -9,6 +9,8 @@ use crate::registry::epoch_record::EpochRecord;
 use crate::rows::rule_rows::RuleRows;
 use crate::rows::signer_rows::SignerRows;
 use crate::rows::signer_set::SignerSet;
+use crate::traits::aggregate_signatures::AggregateSignatures;
+use crate::traits::threshold_signatures::ThresholdSignatures;
 use crate::verification::capabilities::Capabilities;
 use crate::verification::keyed_signature::KeyedSignature;
 use crate::verification::verifier::Verifier;
@@ -63,9 +65,12 @@ impl<'a> EvidenceRows<'a> {
             } => {
                 signers.known(named)?;
                 signers.unrevoked(named)?;
-                let aggregates = verifier
-                    .aggregate(*scheme)
-                    .ok_or(Failure::SchemeNotInjected { scheme: *scheme })?;
+                let aggregates = Verifier::first(
+                    &self.capabilities.aggregates,
+                    *scheme,
+                    AggregateSignatures::scheme,
+                )
+                .ok_or(Failure::SchemeNotInjected { scheme: *scheme })?;
                 let pairs: Vec<(u64, u64)> =
                     named.iter().map(|signer| (*signer, *scheme)).collect();
                 signers.keyed(&pairs)?;
@@ -92,11 +97,14 @@ impl<'a> EvidenceRows<'a> {
                 else {
                     return Err(Failure::NoGroupKey);
                 };
-                let thresholds = verifier
-                    .threshold(group)
-                    .ok_or(Failure::SchemeNotInjected {
-                        scheme: group.scheme,
-                    })?;
+                let thresholds = Verifier::first(
+                    &self.capabilities.thresholds,
+                    group.scheme,
+                    ThresholdSignatures::scheme,
+                )
+                .ok_or(Failure::SchemeNotInjected {
+                    scheme: group.scheme,
+                })?;
                 RuleRows::met_by_threshold(rule, group.threshold)?;
                 if !seen && !thresholds.verifies(&group.bytes, statement, signature) {
                     return Err(Failure::ThresholdInvalid);

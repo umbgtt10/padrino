@@ -9,6 +9,7 @@ use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
 
+use crate::records::group_key::GroupKey;
 use crate::records::key::Key;
 use crate::records::member::Member;
 
@@ -30,6 +31,15 @@ impl Encoding {
 
     // Holders by id -- an epoch's members, or the authorities -- each its id,
     // under the name the form gives it, and its keys.
+    #[must_use]
+    pub fn group_key(key: &GroupKey) -> Value {
+        json!({
+            "scheme": Self::number(key.scheme),
+            "bytes": Self::bytes(&key.bytes),
+            "threshold": Self::number(key.threshold),
+        })
+    }
+
     #[must_use]
     pub fn holders(holders: &[Member], name: &str) -> Value {
         let mut sorted: Vec<&Member> = holders.iter().collect();

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 use padrino::traits::aggregate_signatures::AggregateSignatures;
+use padrino::traits::decryption_shares::DecryptionShares;
+use padrino::traits::key_generations::KeyGenerations;
 use padrino::traits::signature_batches::SignatureBatches;
 use padrino::traits::single_signatures::SingleSignatures;
 use padrino::traits::threshold_signatures::ThresholdSignatures;
@@ -30,6 +32,29 @@ fn combine_of_any_shares_is_the_threshold_signature_under_the_group_key() {
 }
 
 #[test]
+fn group_key_of_a_transcript_is_the_key_it_ends_with_when_it_starts_with_the_members_keys() {
+    // Arrange
+    let toy = ToyScheme::new(1);
+    let genuine = ToyScheme::transcript(&[&[0xa1], &[0xa2]], &[0x9b], 2);
+    let forgeries = [
+        ToyScheme::transcript(&[&[0xa2], &[0xa1]], &[0x9b], 2),
+        genuine[..genuine.len() - 1].to_vec(),
+        [&genuine[..], &[0]].concat(),
+        vec![0xa1, 0xa2],
+    ];
+
+    // Act
+    let yielded = toy.group_key(&[&[0xa1], &[0xa2]], &genuine);
+    let forged = forgeries.map(|transcript| toy.group_key(&[&[0xa1], &[0xa2]], &transcript));
+
+    // Assert
+    assert_eq!(
+        (yielded, forged),
+        (Some((vec![0x9b], 2)), [None, None, None, None])
+    );
+}
+
+#[test]
 fn scheme_of_the_toy_scheme_is_the_number_it_was_given() {
     // Arrange
     let toy = ToyScheme::new(2);
@@ -40,10 +65,12 @@ fn scheme_of_the_toy_scheme_is_the_number_it_was_given() {
         SignatureBatches::scheme(&toy),
         AggregateSignatures::scheme(&toy),
         ThresholdSignatures::scheme(&toy),
+        KeyGenerations::scheme(&toy),
+        DecryptionShares::scheme(&toy),
     ];
 
     // Assert
-    assert_eq!(schemes, [2, 2, 2, 2]);
+    assert_eq!(schemes, [2, 2, 2, 2, 2, 2]);
 }
 
 #[test]
@@ -53,6 +80,24 @@ fn signature_of_a_statement_is_the_key_followed_by_the_statement() {
 
     // Assert
     assert_eq!(signature, [0x0a, 0x0b, b'a', b'b']);
+}
+
+#[test]
+fn transcript_of_keys_and_a_group_key_is_the_keys_then_the_key_counted_then_its_threshold() {
+    // Arrange & Act
+    let transcript = ToyScheme::transcript(&[&[0xa1], &[0xa2]], &[0x9b], 2);
+
+    // Assert
+    assert_eq!(
+        transcript,
+        [
+            &[0xa1, 0xa2][..],
+            &1_u64.to_be_bytes(),
+            &[0x9b],
+            &2_u64.to_be_bytes()
+        ]
+        .concat()
+    );
 }
 
 #[test]
@@ -73,6 +118,22 @@ fn verifies_holds_of_the_signature_alone() {
 
     // Assert
     assert_eq!(verified, [true, false, false, false]);
+}
+
+#[test]
+fn verifies_of_a_decryption_share_holds_of_its_member_s_toy_signature_of_the_ciphertext_alone() {
+    // Arrange
+    let toy = ToyScheme::new(1);
+    let share = ToyScheme::signature(KEY, b"ciphertext");
+
+    // Act
+    let verdicts = [
+        DecryptionShares::verifies(&toy, KEY, b"ciphertext", &share),
+        DecryptionShares::verifies(&toy, KEY, b"other", &share),
+    ];
+
+    // Assert
+    assert_eq!(verdicts, [true, false]);
 }
 
 #[test]

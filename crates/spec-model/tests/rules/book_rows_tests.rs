@@ -4,6 +4,7 @@
 use padrino_spec_model::call::Call;
 use padrino_spec_model::records::certification::Certification;
 use padrino_spec_model::records::epoch_record::EpochRecord;
+use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::instance_state::InstanceState;
 use padrino_spec_model::records::member::Member;
 use padrino_spec_model::rules::book_rows::BookRows;
@@ -43,6 +44,7 @@ fn holding(epochs: &[u64], revoked: &[u64]) -> InstanceState {
         revoked: revoked.to_vec(),
         retention: None,
         verified: Vec::new(),
+        transcripts: Vec::new(),
         next_receipt: 1,
     }
 }
@@ -215,6 +217,40 @@ fn answer_of_epoch_not_next_carries_the_latest_and_never_follows_the_top_of_u64(
 }
 
 #[test]
+fn answer_of_group_key_contested_to_a_certification_bringing_another_key_the_same_or_none() {
+    // Arrange
+    let mut state = holding(&[1], &[]);
+    state.transcripts = vec![(
+        2,
+        GroupKey {
+            scheme: 1,
+            bytes: vec![0x9b],
+            threshold: 2,
+        },
+    )];
+    let bringing = |bytes: &str| {
+        let mut command = certifying("2", "Chain");
+        command["CertifyEpoch"]["group_key"] =
+            json!({"scheme": "1", "bytes": bytes, "threshold": "2"});
+        command
+    };
+    let commands = [
+        bringing("9c"),
+        bringing("9b"),
+        certifying("2", "Chain"),
+        certifying("3", "Chain"),
+    ];
+
+    // Act
+    let answers = commands.map(|command| {
+        BookRows::answer("group-key-contested", &Call::from_value(&command), &state)
+    });
+
+    // Assert
+    assert_eq!(answers, [Some(json!({})), None, None, None]);
+}
+
+#[test]
 fn answer_of_no_preceding_epoch_to_a_chain_with_no_epoch_held_only() {
     // Arrange
     let chain = certifying("1", "Chain");
@@ -244,6 +280,19 @@ fn answer_of_no_preceding_epoch_to_a_chain_with_no_epoch_held_only() {
 }
 
 #[test]
+fn answer_of_no_preceding_epoch_to_a_transcript_with_no_epoch_held_and_with_one() {
+    // Arrange
+    let command = json!({"RecordTranscript": {"epoch": "1", "scheme": "1", "transcript": ""}});
+
+    // Act
+    let answers = [holding(&[], &[]), holding(&[1], &[])]
+        .map(|state| BookRows::answer("no-preceding-epoch", &Call::from_value(&command), &state));
+
+    // Assert
+    assert_eq!(answers, [Some(json!({})), None]);
+}
+
+#[test]
 fn answer_of_revoked_member_is_the_lowest_holder_revoked() {
     // Arrange
     let state = holding(&[1], &[6, 3]);
@@ -269,4 +318,33 @@ fn answer_of_revoked_member_is_the_lowest_holder_revoked() {
             None
         ]
     );
+}
+
+#[test]
+fn answer_of_transcript_already_recorded_to_its_epoch_and_another() {
+    // Arrange
+    let mut state = holding(&[1], &[]);
+    state.transcripts = vec![(
+        2,
+        GroupKey {
+            scheme: 1,
+            bytes: vec![0x9b],
+            threshold: 2,
+        },
+    )];
+    let commands = ["2", "3"].map(
+        |epoch| json!({"RecordTranscript": {"epoch": epoch, "scheme": "1", "transcript": ""}}),
+    );
+
+    // Act
+    let answers = commands.map(|command| {
+        BookRows::answer(
+            "transcript-already-recorded",
+            &Call::from_value(&command),
+            &state,
+        )
+    });
+
+    // Assert
+    assert_eq!(answers, [Some(json!({})), None]);
 }

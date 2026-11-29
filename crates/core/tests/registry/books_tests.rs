@@ -13,6 +13,8 @@ use padrino::registry::checkpoint::Checkpoint;
 use padrino::registry::credential_answer::CredentialAnswer;
 use padrino::registry::epoch_record::EpochRecord;
 use padrino::registry::equivocation::Equivocation;
+use padrino::registry::group_key::GroupKey;
+use padrino::registry::transcript::Transcript;
 use padrino::registry::verified_book::VerifiedBook;
 use padrino::registry::verified_claim::VerifiedClaim;
 use padrino::warrants::claim::Claim;
@@ -59,6 +61,14 @@ fn founded(epoch: u64, members: Vec<Member>) -> EpochRecord {
         members,
         group_key: None,
         certification: Certification::Founded,
+    }
+}
+
+fn group_key(byte: u8) -> GroupKey {
+    GroupKey {
+        scheme: 1,
+        bytes: vec![byte],
+        threshold: 2,
     }
 }
 
@@ -136,6 +146,7 @@ fn checkpoint_of_new_books_holds_nothing_and_numbers_the_next_receipt_1() {
             admissions: vec![],
             revoked: vec![],
             verified: None,
+            transcripts: vec![],
             next_receipt: 1,
         }
     );
@@ -169,6 +180,7 @@ fn checkpoint_shows_every_book_in_canonical_order() {
             admissions: vec![admission(9, &[1, 2], &[3, 5]), admission(6, &[], &[1])],
             revoked: vec![2, 5],
             verified: None,
+            transcripts: vec![],
             next_receipt: 1,
         }
     );
@@ -309,6 +321,19 @@ fn latest_of_the_books_is_the_highest_epoch_held_or_none() {
 }
 
 #[test]
+fn pending_of_an_epoch_is_the_group_key_a_transcript_holds_for_it() {
+    // Arrange
+    let mut books = Books::new(INSTANCE, None);
+    books.transcribe(2, group_key(0x9b));
+
+    // Act
+    let pending = [2, 3].map(|epoch| books.pending(epoch).cloned());
+
+    // Assert
+    assert_eq!(pending, [Some(group_key(0x9b)), None]);
+}
+
+#[test]
 fn seen_holds_of_the_evidence_a_claim_kept_was_held_on_alone() {
     // Arrange
     let mut books = Books::new(INSTANCE, Some(2));
@@ -326,4 +351,28 @@ fn seen_holds_of_the_evidence_a_claim_kept_was_held_on_alone() {
 
     // Assert
     assert_eq!(seen, [true, false, false, false]);
+}
+
+#[test]
+fn transcribe_holds_a_group_key_for_its_epoch_until_the_epoch_is_held() {
+    // Arrange
+    let mut books = Books::new(INSTANCE, None);
+    books.hold(founded(1, vec![member(1, &[1])]));
+
+    // Act
+    books.transcribe(2, group_key(0x9b));
+    let recorded = books.checkpoint().transcripts;
+    books.hold(certified(2, &[1]));
+
+    // Assert
+    assert_eq!(
+        (recorded, books.checkpoint().transcripts),
+        (
+            vec![Transcript {
+                epoch: 2,
+                group_key: group_key(0x9b),
+            }],
+            vec![]
+        )
+    );
 }

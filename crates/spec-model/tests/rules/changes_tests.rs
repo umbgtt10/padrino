@@ -54,6 +54,7 @@ fn books() -> InstanceState {
         revoked: vec![],
         retention: None,
         verified: Vec::new(),
+        transcripts: Vec::new(),
         next_receipt: 1,
     }
 }
@@ -238,6 +239,37 @@ fn applied_of_claim_held_keeps_it_under_a_retention_forgetting_the_oldest() {
 }
 
 #[test]
+fn applied_of_epoch_certified_bringing_no_group_key_takes_the_transcript_s() {
+    // Arrange
+    let pending = GroupKey {
+        scheme: 1,
+        bytes: vec![0x9b],
+        threshold: 2,
+    };
+    let state = InstanceState {
+        transcripts: vec![(2, pending.clone())],
+        ..books()
+    };
+    let command = json!({"CertifyEpoch": {
+        "epoch": "2", "members": [{"member": "3", "keys": []}], "warrant": warrant(),
+    }});
+
+    // Act
+    let after = Changes::applied(
+        "epoch-certified",
+        &json!({"EpochCertified": {}}),
+        &Call::from_value(&command),
+        &state,
+    );
+
+    // Assert
+    assert_eq!(
+        (after.epochs[1].group_key.clone(), after.transcripts),
+        (Some(pending), Vec::new())
+    );
+}
+
+#[test]
 fn applied_of_epoch_certified_holds_the_epoch_with_the_warrant_s_backing() {
     // Arrange
     let command = json!({"CertifyEpoch": {
@@ -393,5 +425,33 @@ fn applied_of_newcomer_admitted_records_it_admitted_after_those_before() {
     assert_eq!(
         after.admissions,
         [earlier, admission(9, CredentialAnswer::Admitted)]
+    );
+}
+
+#[test]
+fn applied_of_transcript_recorded_holds_its_group_key_for_its_epoch() {
+    // Arrange
+    let command = json!({"RecordTranscript": {"epoch": "2", "scheme": "1", "transcript": ""}});
+    let output = json!({"TranscriptRecorded": {"group_key": {"scheme": "1", "bytes": "9b", "threshold": "2"}}});
+
+    // Act
+    let after = Changes::applied(
+        "transcript-recorded",
+        &output,
+        &Call::from_value(&command),
+        &books(),
+    );
+
+    // Assert
+    assert_eq!(
+        after.transcripts,
+        [(
+            2,
+            GroupKey {
+                scheme: 1,
+                bytes: vec![0x9b],
+                threshold: 2,
+            }
+        )]
     );
 }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
+use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::key::Key;
 use padrino_spec_model::records::member::Member;
 use padrino_spec_model::value_reader::ValueReader;
@@ -16,6 +17,25 @@ fn bytes_of_hexadecimal_digits_are_their_bytes() {
 
     // Assert
     assert_eq!(bytes, [vec![], vec![0x00, 0xff, 0x7a]]);
+}
+
+#[test]
+fn group_key_of_a_group_key_value_is_its_scheme_bytes_and_threshold() {
+    // Arrange
+    let value = json!({"scheme": "1", "bytes": "9b", "threshold": "2"});
+
+    // Act
+    let key = ValueReader::group_key(&value);
+
+    // Assert
+    assert_eq!(
+        key,
+        GroupKey {
+            scheme: 1,
+            bytes: vec![0x9b],
+            threshold: 2,
+        }
+    );
 }
 
 #[test]

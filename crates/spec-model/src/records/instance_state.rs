@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 
 use crate::records::admission::Admission;
 use crate::records::epoch_record::EpochRecord;
+use crate::records::group_key::GroupKey;
 use crate::records::member::Member;
 use crate::records::verified_claim::VerifiedClaim;
 
@@ -22,5 +23,6 @@ pub struct InstanceState {
     pub revoked: Vec<u64>,
     pub retention: Option<u64>,
     pub verified: Vec<VerifiedClaim>,
+    pub transcripts: Vec<(u64, GroupKey)>,
     pub next_receipt: u64,
 }

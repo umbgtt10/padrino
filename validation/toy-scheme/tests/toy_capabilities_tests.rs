@@ -29,9 +29,33 @@ fn singles_and_batches_inject_the_toy_scheme_both_ways_for_each_scheme() {
         .iter()
         .map(|thresholds| thresholds.scheme())
         .collect();
+    let generations: Vec<u64> = capabilities
+        .generations
+        .iter()
+        .map(|generations| generations.scheme())
+        .collect();
+    let decryptions: Vec<u64> = capabilities
+        .decryptions
+        .iter()
+        .map(|decryptions| decryptions.scheme())
+        .collect();
     assert_eq!(
-        [singles, batches, aggregates, thresholds],
-        [vec![1, 2], vec![1, 2], vec![1, 2], vec![1, 2]]
+        [
+            singles,
+            batches,
+            aggregates,
+            thresholds,
+            generations,
+            decryptions
+        ],
+        [
+            vec![1, 2],
+            vec![1, 2],
+            vec![1, 2],
+            vec![1, 2],
+            vec![1, 2],
+            vec![1, 2]
+        ]
     );
 }
 

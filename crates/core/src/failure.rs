@@ -17,4 +17,5 @@ pub enum Failure {
     NoGroupKey,
     AggregateInvalid,
     ThresholdInvalid,
+    TranscriptInvalid,
 }

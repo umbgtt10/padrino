@@ -57,5 +57,15 @@ pub enum Command {
         claim: Claim,
         shares: Vec<Share>,
     },
+    RecordTranscript {
+        epoch: u64,
+        scheme: u64,
+        transcript: Vec<u8>,
+    },
+    CheckDecryptionShares {
+        epoch: u64,
+        ciphertext: Vec<u8>,
+        shares: Vec<Share>,
+    },
     ShowBooks,
 }

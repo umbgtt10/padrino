@@ -7,6 +7,7 @@ use crate::failure::Failure;
 use crate::registry::checkpoint::Checkpoint;
 use crate::registry::epoch_record::EpochRecord;
 use crate::registry::equivocation::Equivocation;
+use crate::registry::group_key::GroupKey;
 use crate::rejection::Rejection;
 
 // What happened (§3): a past participle when a command takes effect or a query
@@ -25,6 +26,8 @@ pub enum Output {
     BooksShown { checkpoint: Checkpoint },
     EquivocationsShown { equivocations: Vec<Equivocation> },
     SharesCombined { signature: Vec<u8> },
+    TranscriptRecorded { group_key: GroupKey },
+    DecryptionSharesChecked { signers: Vec<u64> },
     EvidenceFailed(Failure),
     CommandRejected(Rejection),
 }

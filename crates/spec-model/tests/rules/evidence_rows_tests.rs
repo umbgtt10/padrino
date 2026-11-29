@@ -44,6 +44,7 @@ fn books(revoked: &[u64]) -> InstanceState {
         revoked: revoked.to_vec(),
         retention: None,
         verified: Vec::new(),
+        transcripts: Vec::new(),
         next_receipt: 1,
     }
 }
@@ -111,6 +112,19 @@ fn answer_of_a_row_not_about_the_evidence_to_a_command_carrying_none_is_none() {
 
     // Assert
     assert_eq!(answer, None);
+}
+
+#[test]
+fn answer_of_an_evidence_row_to_a_transcript_is_none() {
+    // Arrange
+    let command = json!({"RecordTranscript": {"epoch": "2", "scheme": "3", "transcript": ""}});
+
+    // Act
+    let answers = ["scheme-not-injected", "key-not-held"]
+        .map(|row| EvidenceRows::answer(row, &Call::from_value(&command), &books(&[]), &INJECTED));
+
+    // Assert
+    assert_eq!(answers, [None, None]);
 }
 
 #[test]

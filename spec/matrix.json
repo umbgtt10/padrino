@@ -1,5 +1,5 @@
 {
- "version": "0.4.0",
+ "version": "0.5.0",
  "rows": [
   {
    "id": "no-members",
@@ -39,7 +39,8 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
-    "CombineShares"
+    "CombineShares",
+    "CheckDecryptionShares"
    ],
    "situation": "the evidence holds no signature or aggregates no signer, or a combination holds no share",
    "output": "CommandRejected",
@@ -51,7 +52,8 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
-    "CombineShares"
+    "CombineShares",
+    "CheckDecryptionShares"
    ],
    "situation": "the evidence names a signer more than once",
    "output": "CommandRejected",
@@ -78,7 +80,8 @@
   {
    "id": "epoch-not-next",
    "commands": [
-    "CertifyEpoch"
+    "CertifyEpoch",
+    "RecordTranscript"
    ],
    "situation": "an epoch is held, and `epoch` is not one more than the latest",
    "output": "CommandRejected",
@@ -87,11 +90,30 @@
   {
    "id": "no-preceding-epoch",
    "commands": [
-    "CertifyEpoch"
+    "CertifyEpoch",
+    "RecordTranscript"
    ],
-   "situation": "no epoch is held, and the warrant's root is `Chain`",
+   "situation": "no epoch is held, and the warrant's root is `Chain` -- or, for a transcript, no epoch is held",
    "output": "CommandRejected",
    "rejection": "NoPrecedingEpoch"
+  },
+  {
+   "id": "transcript-already-recorded",
+   "commands": [
+    "RecordTranscript"
+   ],
+   "situation": "a transcript's group key is held for `epoch`",
+   "output": "CommandRejected",
+   "rejection": "TranscriptAlreadyRecorded"
+  },
+  {
+   "id": "group-key-contested",
+   "commands": [
+    "CertifyEpoch"
+   ],
+   "situation": "a transcript's group key is held for `epoch`, and `group_key` is another",
+   "output": "CommandRejected",
+   "rejection": "GroupKeyContested"
   },
   {
    "id": "epoch-not-held",
@@ -99,7 +121,8 @@
     "PresentCredential",
     "VerifyClaim",
     "ShowEpoch",
-    "CombineShares"
+    "CombineShares",
+    "CheckDecryptionShares"
    ],
    "situation": "`epoch` is not held",
    "output": "CommandRejected",
@@ -140,7 +163,8 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
-    "CombineShares"
+    "CombineShares",
+    "CheckDecryptionShares"
    ],
    "situation": "a signer is not in the set the evidence is checked against",
    "output": "EvidenceFailed",
@@ -152,7 +176,8 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
-    "CombineShares"
+    "CombineShares",
+    "CheckDecryptionShares"
    ],
    "situation": "the set is an epoch's, and a signer is revoked",
    "output": "EvidenceFailed",
@@ -164,7 +189,8 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
-    "CombineShares"
+    "CombineShares",
+    "CheckDecryptionShares"
    ],
    "situation": "a threshold signature or shares, and the set is not an epoch's that has a group key",
    "output": "EvidenceFailed",
@@ -176,7 +202,9 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
-    "CombineShares"
+    "CombineShares",
+    "RecordTranscript",
+    "CheckDecryptionShares"
    ],
    "situation": "a signature is in a scheme not injected",
    "output": "EvidenceFailed",
@@ -188,7 +216,9 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
-    "CombineShares"
+    "CombineShares",
+    "RecordTranscript",
+    "CheckDecryptionShares"
    ],
    "situation": "a signer holds no key in its signature's scheme",
    "output": "EvidenceFailed",
@@ -200,7 +230,8 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
-    "CombineShares"
+    "CombineShares",
+    "CheckDecryptionShares"
    ],
    "situation": "a signature does not verify, under its signer's key in its scheme, over the statement",
    "output": "EvidenceFailed",
@@ -223,7 +254,8 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
-    "CombineShares"
+    "CombineShares",
+    "CheckDecryptionShares"
    ],
    "situation": "the rule is `AtLeast { signers }`, and fewer signers are behind the evidence",
    "output": "EvidenceFailed",
@@ -252,6 +284,15 @@
    "failure": "ThresholdInvalid"
   },
   {
+   "id": "transcript-invalid",
+   "commands": [
+    "RecordTranscript"
+   ],
+   "situation": "the transcript, given the latest epoch's members' keys in `scheme`, yields no group key",
+   "output": "EvidenceFailed",
+   "failure": "TranscriptInvalid"
+  },
+  {
    "id": "authority-trusted",
    "commands": [
     "TrustAuthority"
@@ -274,6 +315,14 @@
    ],
    "situation": "otherwise: the epoch is held, certified by the warrant's root, rule and signers",
    "output": "EpochCertified"
+  },
+  {
+   "id": "transcript-recorded",
+   "commands": [
+    "RecordTranscript"
+   ],
+   "situation": "otherwise: the group key the transcript yields, held for `epoch`",
+   "output": "TranscriptRecorded"
   },
   {
    "id": "newcomer-admitted",
@@ -306,6 +355,14 @@
    ],
    "situation": "otherwise: the shares, each verified and as many as the group key's threshold, combined",
    "output": "SharesCombined"
+  },
+  {
+   "id": "decryption-shares-checked",
+   "commands": [
+    "CheckDecryptionShares"
+   ],
+   "situation": "otherwise: the shares, each verified and as many as the group key's threshold",
+   "output": "DecryptionSharesChecked"
   },
   {
    "id": "epoch-shown",

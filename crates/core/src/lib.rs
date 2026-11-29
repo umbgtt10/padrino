@@ -69,7 +69,7 @@
 //!
 //! let mut padrino = Padrino::new(
 //!     Origin::Fresh(Fresh { instance: InstanceId { node: 1, incarnation: 1 }, retention: None }),
-//!     Capabilities { singles: vec![Box::new(StandIn)], batches: vec![], aggregates: vec![], thresholds: vec![] },
+//!     Capabilities { singles: vec![Box::new(StandIn)], batches: vec![], aggregates: vec![], thresholds: vec![], generations: vec![], decryptions: vec![] },
 //!     Box::new(NoOpObserver),
 //! );
 //! let member = Member { id: 1, keys: vec![Key { scheme: 1, bytes: vec![0x01] }] };

@@ -13,10 +13,13 @@ use crate::records::credential_answer::CredentialAnswer;
 use crate::records::epoch_record::EpochRecord;
 use crate::records::instance_state::InstanceState;
 use crate::records::verified_claim::VerifiedClaim;
+use crate::rules::group_keys::GroupKeys;
+use crate::value_reader::ValueReader;
 
 // The change a row makes to the books (§8 to §12), applied to the books given:
 // an authority trusted; an epoch held, founded or certified with its warrant's
-// backing; a credential recorded after those before it, admitted, or refused
+// backing and its group key, taking a transcript's (§10); a transcript's group
+// key held for its epoch; a credential recorded after those before it, admitted, or refused
 // with the failure its evidence met (§11); a member revoked; a claim held,
 // kept under the instance's retention (§13). Every other row
 // changes nothing -- a rejection, a query, any other command's failure. The
@@ -33,12 +36,22 @@ impl Changes {
             .filter(|_| call.name() == "PresentCredential");
         match (row, failure) {
             ("authority-trusted", _) => after.authorities.extend(call.holders()),
-            ("epoch-founded", _) => after
-                .epochs
-                .push(Self::record(call, Certification::Founded)),
-            ("epoch-certified", _) => after.epochs.push(Self::record(
-                call,
-                Certification::Certified(Self::backing(call)),
+            ("epoch-founded", _) => {
+                after
+                    .epochs
+                    .push(Self::record(call, state, Certification::Founded))
+            }
+            ("epoch-certified", _) => {
+                let record =
+                    Self::record(call, state, Certification::Certified(Self::backing(call)));
+                after
+                    .transcripts
+                    .retain(|(epoch, _)| *epoch != record.epoch);
+                after.epochs.push(record);
+            }
+            ("transcript-recorded", _) => after.transcripts.push((
+                call.number("epoch"),
+                ValueReader::group_key(&output["TranscriptRecorded"]["group_key"]),
             )),
             ("newcomer-admitted", _) => after
                 .admissions
@@ -100,11 +113,11 @@ impl Changes {
         kept.split_off(excess)
     }
 
-    fn record(call: &Call, certification: Certification) -> EpochRecord {
+    fn record(call: &Call, state: &InstanceState, certification: Certification) -> EpochRecord {
         EpochRecord {
             epoch: call.number("epoch"),
             members: call.holders(),
-            group_key: call.group_key(),
+            group_key: GroupKeys::effective(call, state),
             certification,
         }
     }

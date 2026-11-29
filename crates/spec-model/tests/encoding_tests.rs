@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 use padrino_spec_model::encoding::Encoding;
+use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::key::Key;
 use padrino_spec_model::records::member::Member;
 use serde_json::json;
@@ -13,6 +14,25 @@ fn bytes_of_bytes_are_their_lowercase_hexadecimal_digits() {
 
     // Assert
     assert_eq!(written, [json!(""), json!("00ab0f")]);
+}
+
+#[test]
+fn group_key_of_a_group_key_is_its_scheme_bytes_and_threshold() {
+    // Arrange
+    let key = GroupKey {
+        scheme: 1,
+        bytes: vec![0x9b],
+        threshold: 2,
+    };
+
+    // Act
+    let encoded = Encoding::group_key(&key);
+
+    // Assert
+    assert_eq!(
+        encoded,
+        json!({"scheme": "1", "bytes": "9b", "threshold": "2"})
+    );
 }
 
 #[test]

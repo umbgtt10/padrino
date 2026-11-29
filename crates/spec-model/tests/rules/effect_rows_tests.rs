@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 use padrino_spec_model::call::Call;
+use padrino_spec_model::encoding::Encoding;
 use padrino_spec_model::records::certification::Certification;
 use padrino_spec_model::records::epoch_record::EpochRecord;
 use padrino_spec_model::records::group_key::GroupKey;
@@ -40,6 +41,7 @@ fn books() -> InstanceState {
         revoked: vec![],
         retention: None,
         verified: Vec::new(),
+        transcripts: Vec::new(),
         next_receipt: 1,
     }
 }
@@ -118,6 +120,23 @@ fn answer_of_claim_held_to_a_threshold_signature_names_no_signer() {
 
     // Assert
     assert_eq!(answer, Some(json!({"signers": []})));
+}
+
+#[test]
+fn answer_of_decryption_shares_checked_is_their_signers_ascending() {
+    // Arrange
+    let command = json!({"CheckDecryptionShares": {"epoch": "1", "ciphertext": "c1", "shares": [
+        {"signer": "5", "bytes": ""}, {"signer": "2", "bytes": ""}]}});
+
+    // Act
+    let answer = EffectRows::answer(
+        "decryption-shares-checked",
+        &Call::from_value(&command),
+        &books(),
+    );
+
+    // Assert
+    assert_eq!(answer, Some(json!({"signers": ["2", "5"]})));
 }
 
 #[test]
@@ -244,5 +263,27 @@ fn answer_of_shares_combined_is_the_threshold_signature_under_the_group_key() {
     assert_eq!(
         answer,
         Some(json!({"signature": "9a70616472696e6f0100000000000000070000000000000001ab"}))
+    );
+}
+
+#[test]
+fn answer_of_transcript_recorded_is_the_group_key_it_yields_in_its_scheme() {
+    // Arrange
+    let transcript = [
+        &[0x22][..],
+        &1_u64.to_be_bytes(),
+        &[0x9b],
+        &2_u64.to_be_bytes(),
+    ]
+    .concat();
+    let command = json!({"RecordTranscript": {"epoch": "2", "scheme": "1", "transcript": Encoding::bytes(&transcript)}});
+
+    // Act
+    let answer = EffectRows::answer("transcript-recorded", &Call::from_value(&command), &books());
+
+    // Assert
+    assert_eq!(
+        answer,
+        Some(json!({"group_key": {"scheme": "1", "bytes": "9b", "threshold": "2"}}))
     );
 }

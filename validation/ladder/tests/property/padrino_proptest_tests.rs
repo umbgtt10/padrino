@@ -5,8 +5,9 @@
 // crate against the specification's model receipt by receipt, and the
 // invariants around every call -- receipts one more on every call, no epoch
 // ever changed once held, no more claims kept than the retention, no claim
-// held on a revoked or unknown signer, a
-// refusal changing nothing and a refused credential only the admissions -- and
+// held on a revoked or unknown signer, a certified epoch holding the group key
+// it brings or else its transcript's, which it takes, a refusal changing
+// nothing and a refused credential only the admissions -- and
 // the sequences themselves shown to reach every row of the matrix, so no
 // property holds for want of its case. No failure is persisted: a case found is
 // kept as a unit test instead.
@@ -107,6 +108,22 @@ proptest! {
                 }
                 Output::EvidenceFailed(_) => prop_assert_eq!(after, unchanged(&before)),
                 _ => {}
+            }
+        }
+    }
+
+    #[test]
+    fn process_of_any_sequence_gives_a_certified_epoch_the_key_it_brings_or_its_transcript_s(commands in RandomCommands::sequence()) {
+        // Arrange & Act
+        let steps = steps(&commands);
+
+        // Assert
+        for (before, command, output, after) in steps {
+            if let (Command::CertifyEpoch { epoch, group_key, .. }, Output::EpochCertified) = (command, output) {
+                let pending = before.transcripts.iter().find(|transcript| transcript.epoch == epoch);
+                let held = after.epochs.iter().find(|record| record.epoch == epoch).expect("certified");
+                prop_assert_eq!(&held.group_key, &group_key.or(pending.map(|transcript| transcript.group_key.clone())));
+                prop_assert!(after.transcripts.iter().all(|transcript| transcript.epoch != epoch));
             }
         }
     }

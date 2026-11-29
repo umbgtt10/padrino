@@ -16,6 +16,7 @@ use crate::rules::effect_rows::EffectRows;
 use crate::rules::evidence_rows::EvidenceRows;
 use crate::rules::form_rows::FormRows;
 use crate::rules::shape_rows::ShapeRows;
+use crate::rules::transcript_rows::TranscriptRows;
 use crate::table::decision_table::DecisionTable;
 
 // An instance as the specification states it: created from its origin,
@@ -57,6 +58,7 @@ impl Model {
                     .or_else(|| BookRows::answer(&row.id, &call, &counted))
                     .or_else(|| EvidenceRows::answer(&row.id, &call, &counted, &self.injected))
                     .or_else(|| ShapeRows::answer(&row.id, &call, &counted))
+                    .or_else(|| TranscriptRows::answer(&row.id, &call, &counted, &self.injected))
                     .or_else(|| EffectRows::answer(&row.id, &call, &counted))
                     .map(|carried| (row, carried))
             })

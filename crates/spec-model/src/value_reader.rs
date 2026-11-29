@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 use core::str::from_utf8;
 use serde_json::Value;
 
+use crate::records::group_key::GroupKey;
 use crate::records::key::Key;
 use crate::records::member::Member;
 
@@ -26,6 +27,15 @@ impl ValueReader {
                 u8::from_str_radix(pair, 16).expect("a byte in hexadecimal digits")
             })
             .collect()
+    }
+
+    #[must_use]
+    pub fn group_key(value: &Value) -> GroupKey {
+        GroupKey {
+            scheme: Self::number(&value["scheme"]),
+            bytes: Self::bytes(&value["bytes"]),
+            threshold: Self::number(&value["threshold"]),
+        }
     }
 
     #[must_use]

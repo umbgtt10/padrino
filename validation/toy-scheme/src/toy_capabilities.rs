@@ -4,6 +4,8 @@
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use padrino::traits::aggregate_signatures::AggregateSignatures;
+use padrino::traits::decryption_shares::DecryptionShares;
+use padrino::traits::key_generations::KeyGenerations;
 use padrino::traits::signature_batches::SignatureBatches;
 use padrino::traits::single_signatures::SingleSignatures;
 use padrino::traits::threshold_signatures::ThresholdSignatures;
@@ -12,7 +14,8 @@ use padrino::verification::capabilities::Capabilities;
 use crate::toy_scheme::ToyScheme;
 
 // The toy scheme injected for the schemes given, for every shape of evidence --
-// aggregates and threshold signatures beside individual signatures -- the two
+// aggregates, threshold signatures, key generations and decryption shares
+// beside individual signatures -- the two
 // ways a conforming implementation answers alike (P1-ADR-BatchesAnswerAsSingles):
 // individual signatures as single signatures alone, and as single signatures
 // and batches.
@@ -26,6 +29,8 @@ impl ToyCapabilities {
             batches: Vec::new(),
             aggregates: Self::each(schemes, |toy| Box::new(toy) as Box<dyn AggregateSignatures>),
             thresholds: Self::each(schemes, |toy| Box::new(toy) as Box<dyn ThresholdSignatures>),
+            generations: Self::each(schemes, |toy| Box::new(toy) as Box<dyn KeyGenerations>),
+            decryptions: Self::each(schemes, |toy| Box::new(toy) as Box<dyn DecryptionShares>),
         }
     }
 

@@ -4,6 +4,7 @@
 use crate::member::Member;
 use crate::registry::books::Books;
 use crate::registry::epoch_record::EpochRecord;
+use crate::registry::group_key::GroupKey;
 use crate::rejection::Rejection;
 use crate::rows::signer_set::SignerSet;
 use crate::warrants::root::Root;
@@ -23,11 +24,14 @@ impl<'a> BookRows<'a> {
 
     // Under the chain, the evidence is checked against the epoch before, the
     // latest; under the authority, against the authorities.
+    // A group key brought must be the one a transcript holds for the epoch,
+    // if one does.
     pub fn certifying(
         &self,
         epoch: u64,
         root: Root,
         members: &[Member],
+        group_key: Option<&GroupKey>,
     ) -> Result<SignerSet<'a>, Rejection> {
         let set = match (root, self.books.latest()) {
             (_, Some(latest)) if latest.checked_add(1) != Some(epoch) => {
@@ -39,6 +43,11 @@ impl<'a> BookRows<'a> {
             }
             (Root::Authority, _) => SignerSet::Authorities,
         };
+        let pending = self.books.pending(epoch);
+        Self::rejected_if(
+            group_key.is_some_and(|brought| pending.is_some_and(|held| held != brought)),
+            Rejection::GroupKeyContested,
+        )?;
         self.revoked_member(members.iter().map(|member| member.id))?;
         Ok(set)
     }
@@ -75,6 +84,21 @@ impl<'a> BookRows<'a> {
     pub fn revoking(&self, member: u64) -> Result<(), Rejection> {
         self.lowest_revoked([member])
             .map_or(Ok(()), |_| Err(Rejection::AlreadyRevoked))
+    }
+
+    // A transcript is for the epoch after the latest, run by the latest's
+    // members, recorded once.
+    pub fn transcribing(&self, epoch: u64) -> Result<&'a EpochRecord, Rejection> {
+        let latest = self.books.latest().ok_or(Rejection::NoPrecedingEpoch)?;
+        Self::rejected_if(
+            latest.checked_add(1) != Some(epoch),
+            Rejection::NotTheNextEpoch { latest },
+        )?;
+        Self::rejected_if(
+            self.books.pending(epoch).is_some(),
+            Rejection::TranscriptAlreadyRecorded,
+        )?;
+        self.held(latest)
     }
 
     pub fn trusting(&self, authority: u64) -> Result<(), Rejection> {

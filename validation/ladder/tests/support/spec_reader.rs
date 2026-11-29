@@ -61,19 +61,24 @@ impl SpecReader {
             "CombineShares" => Command::CombineShares {
                 epoch: Self::number(&payload["epoch"]),
                 claim: Self::claim(&payload["claim"]),
-                shares: Self::list(&payload["shares"])
-                    .map(|share| Share {
-                        signer: Self::number(&share["signer"]),
-                        bytes: Self::bytes(&share["bytes"]),
-                    })
-                    .collect(),
+                shares: Self::shares(&payload["shares"]),
+            },
+            "RecordTranscript" => Command::RecordTranscript {
+                epoch: Self::number(&payload["epoch"]),
+                scheme: Self::number(&payload["scheme"]),
+                transcript: Self::bytes(&payload["transcript"]),
+            },
+            "CheckDecryptionShares" => Command::CheckDecryptionShares {
+                epoch: Self::number(&payload["epoch"]),
+                ciphertext: Self::bytes(&payload["ciphertext"]),
+                shares: Self::shares(&payload["shares"]),
             },
             "ShowEquivocations" => Command::ShowEquivocations {
                 kind: Self::number(&payload["kind"]),
                 slot: Self::number(&payload["slot"]),
             },
             "ShowBooks" => Command::ShowBooks,
-            other => panic!("{other}: not a command of 0.4.0"),
+            other => panic!("{other}: not a command of 0.5.0"),
         }
     }
 
@@ -175,6 +180,15 @@ impl SpecReader {
             },
             (other, _) => panic!("{other}: not a rule of 0.3.0"),
         }
+    }
+
+    fn shares(value: &Value) -> Vec<Share> {
+        Self::list(value)
+            .map(|share| Share {
+                signer: Self::number(&share["signer"]),
+                bytes: Self::bytes(&share["bytes"]),
+            })
+            .collect()
     }
 
     fn variant(value: &Value) -> (&str, &Value) {

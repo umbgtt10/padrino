@@ -53,6 +53,8 @@ fn capabilities() -> Capabilities {
         batches: vec![],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     }
 }
 
@@ -396,6 +398,8 @@ fn check_of_evidence_seen_before_spares_the_verifier_and_checks_every_other_row(
         batches: vec![],
         aggregates: vec![],
         thresholds: vec![],
+        generations: vec![],
+        decryptions: vec![],
     };
     let set = SignerSet::Epoch(books.epoch(1).expect("epoch 1"));
     let rows = EvidenceRows::new(&books, &capabilities);

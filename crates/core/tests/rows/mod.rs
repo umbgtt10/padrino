@@ -8,3 +8,4 @@ mod repeats_tests;
 mod rule_rows_tests;
 mod share_rows_tests;
 mod signer_rows_tests;
+mod transcript_rows_tests;

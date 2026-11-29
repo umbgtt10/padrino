@@ -4,6 +4,7 @@
 use crate::support::toy_groups::ToyGroups;
 use crate::support::toy_signature::ToySignature;
 use crate::support::toy_singles::ToySingles;
+use crate::support::toy_transcript::ToyTranscript;
 use padrino::failure::Failure;
 use padrino::instance_id::InstanceId;
 use padrino::key::Key;
@@ -19,6 +20,7 @@ use padrino::registry::credential_answer::CredentialAnswer;
 use padrino::registry::epoch_record::EpochRecord;
 use padrino::registry::equivocation::Equivocation;
 use padrino::registry::group_key::GroupKey;
+use padrino::registry::transcript::Transcript;
 use padrino::registry::verified_book::VerifiedBook;
 use padrino::registry::verified_claim::VerifiedClaim;
 use padrino::rejection::Rejection;
@@ -55,6 +57,8 @@ fn clerk() -> Clerk {
             batches: vec![],
             aggregates: vec![],
             thresholds: vec![],
+            generations: vec![],
+            decryptions: vec![],
         },
     )
 }
@@ -105,6 +109,8 @@ fn grouped() -> Clerk {
             batches: vec![],
             aggregates: vec![Box::new(ToyGroups::new(1))],
             thresholds: vec![Box::new(ToyGroups::new(1))],
+            generations: vec![Box::new(ToyGroups::new(1))],
+            decryptions: vec![Box::new(ToyGroups::new(1))],
         },
     );
     let _ = clerk.found(1, &[holder(2), holder(3)], Some(&group()));
@@ -132,6 +138,8 @@ fn keeping(retention: u64, asked: &Rc<Cell<usize>>) -> Clerk {
             batches: vec![],
             aggregates: vec![],
             thresholds: vec![],
+            generations: vec![],
+            decryptions: vec![],
         },
     );
     let _ = clerk.found(1, &[holder(2), holder(3)], None);
@@ -140,6 +148,15 @@ fn keeping(retention: u64, asked: &Rc<Cell<usize>>) -> Clerk {
 
 fn key_bytes(id: u64) -> Vec<u8> {
     vec![u8::try_from(id * 0x11).expect("a small id")]
+}
+
+// The toy transcript of members 2 and 3 yielding the group key given.
+fn transcript(group_key: &GroupKey) -> Vec<u8> {
+    ToyTranscript::of(
+        &[&key_bytes(2), &key_bytes(3)],
+        &group_key.bytes,
+        group_key.threshold,
+    )
 }
 
 fn warrant(root: Root, signatures: Vec<Signature>) -> Warrant {
@@ -179,6 +196,65 @@ fn certify_answers_the_books_before_the_evidence() {
     assert_eq!(
         output,
         Output::CommandRejected(Rejection::NotTheNextEpoch { latest: 1 })
+    );
+}
+
+#[test]
+fn certify_bringing_another_group_key_than_a_transcript_s_is_rejected() {
+    // Arrange
+    let mut clerk = grouped();
+    let pending = GroupKey {
+        bytes: vec![0x9b],
+        ..group()
+    };
+    let _ = clerk.transcribe(2, 1, &transcript(&pending));
+    let statement = Statement::epoch_set(2, &[holder(3)], Some(&group()));
+
+    // Act
+    let output = clerk.certify(
+        2,
+        &[holder(3)],
+        Some(&group()),
+        &warrant(Root::Chain, vec![genuine(2, &statement)]),
+    );
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::CommandRejected(Rejection::GroupKeyContested)
+    );
+}
+
+#[test]
+fn certify_bringing_no_group_key_takes_the_one_a_transcript_holds_for_the_epoch() {
+    // Arrange
+    let mut clerk = grouped();
+    let pending = GroupKey {
+        bytes: vec![0x9b],
+        ..group()
+    };
+    let _ = clerk.transcribe(2, 1, &transcript(&pending));
+    let statement = Statement::epoch_set(2, &[holder(3)], Some(&pending));
+
+    // Act
+    let output = clerk.certify(
+        2,
+        &[holder(3)],
+        None,
+        &warrant(Root::Chain, vec![genuine(2, &statement)]),
+    );
+
+    // Assert
+    let Output::BooksShown { checkpoint } = clerk.show_books() else {
+        panic!("the books shown");
+    };
+    assert_eq!(
+        (
+            output,
+            checkpoint.epochs[1].group_key.clone(),
+            checkpoint.transcripts
+        ),
+        (Output::EpochCertified, Some(pending), vec![])
     );
 }
 
@@ -306,6 +382,60 @@ fn certify_holds_nothing_when_the_evidence_fails() {
     assert_eq!(
         clerk.show_epoch(2),
         Output::CommandRejected(Rejection::EpochNotHeld)
+    );
+}
+
+#[test]
+fn check_decryption_answers_its_form_and_books_before_the_shares() {
+    // Arrange
+    let clerk = grouped();
+    let share = |signer: u64| Share {
+        signer,
+        bytes: vec![],
+    };
+
+    // Act
+    let outputs = [
+        clerk.check_decryption(1, b"ciphertext", &[]),
+        clerk.check_decryption(1, b"ciphertext", &[share(3), share(3)]),
+        clerk.check_decryption(9, b"ciphertext", &[share(2)]),
+    ];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::CommandRejected(Rejection::NoSignatures),
+            Output::CommandRejected(Rejection::RepeatedSigner { signer: 3 }),
+            Output::CommandRejected(Rejection::EpochNotHeld),
+        ]
+    );
+}
+
+#[test]
+fn check_decryption_of_enough_genuine_shares_answers_their_signers() {
+    // Arrange
+    let clerk = grouped();
+    let shares = [3, 2].map(|signer| Share {
+        signer,
+        bytes: ToySignature::of(&key_bytes(signer), b"ciphertext"),
+    });
+
+    // Act
+    let outputs = [
+        clerk.check_decryption(1, b"ciphertext", &shares),
+        clerk.check_decryption(1, b"ciphertext", &shares[..1]),
+    ];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::DecryptionSharesChecked {
+                signers: vec![2, 3]
+            },
+            Output::EvidenceFailed(Failure::RuleNotMet { signers: 1 }),
+        ]
     );
 }
 
@@ -577,6 +707,7 @@ fn show_books_answers_the_checkpoint() {
                 admissions: vec![],
                 revoked: vec![3],
                 verified: None,
+                transcripts: vec![],
                 next_receipt: 2,
             }
         }
@@ -634,6 +765,60 @@ fn show_equivocations_names_a_signer_behind_two_digests_in_one_slot() {
                 equivocations: vec![]
             },
         ]
+    );
+}
+
+#[test]
+fn transcribe_answers_the_books_before_the_transcript() {
+    // Arrange
+    let mut empty = clerk();
+    let mut clerk = grouped();
+
+    // Act
+    let outputs = [
+        empty.transcribe(1, 1, &[]),
+        clerk.transcribe(3, 1, &[]),
+        clerk.transcribe(2, 1, &[]),
+    ];
+
+    // Assert
+    assert_eq!(
+        outputs,
+        [
+            Output::CommandRejected(Rejection::NoPrecedingEpoch),
+            Output::CommandRejected(Rejection::NotTheNextEpoch { latest: 1 }),
+            Output::EvidenceFailed(Failure::TranscriptInvalid),
+        ]
+    );
+}
+
+#[test]
+fn transcribe_holds_the_group_key_a_transcript_yields_for_the_next_epoch_once() {
+    // Arrange
+    let mut clerk = grouped();
+
+    // Act
+    let outputs = [
+        clerk.transcribe(2, 1, &transcript(&group())),
+        clerk.transcribe(2, 1, &transcript(&group())),
+    ];
+
+    // Assert
+    let Output::BooksShown { checkpoint } = clerk.show_books() else {
+        panic!("the books shown");
+    };
+    assert_eq!(
+        (outputs, checkpoint.transcripts),
+        (
+            [
+                Output::TranscriptRecorded { group_key: group() },
+                Output::CommandRejected(Rejection::TranscriptAlreadyRecorded),
+            ],
+            vec![Transcript {
+                epoch: 2,
+                group_key: group(),
+            }]
+        )
     );
 }
 

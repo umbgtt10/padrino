@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "urn:padrino:spec:0.4.0:schema",
- "title": "padrino 0.4.0 -- the data model",
+ "$id": "urn:padrino:spec:0.5.0:schema",
+ "title": "padrino 0.5.0 -- the data model",
  "description": "Every command, receipt, output, rejection, failure and the checkpoint, and the forms of a conformance vector, of the decision table and of the released vectors. Normative with SPEC.md.",
  "$ref": "#/$defs/vector",
  "$defs": {
@@ -92,6 +92,23 @@
     },
     "threshold": {
      "$ref": "#/$defs/u64"
+    }
+   }
+  },
+  "transcript": {
+   "description": "A group key a key generation yielded, held for the next epoch: the epoch and the key.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "epoch",
+    "group_key"
+   ],
+   "properties": {
+    "epoch": {
+     "$ref": "#/$defs/u64"
+    },
+    "group_key": {
+     "$ref": "#/$defs/group_key"
     }
    }
   },
@@ -618,6 +635,12 @@
     "verified": {
      "$ref": "#/$defs/verified"
     },
+    "transcripts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/transcript"
+     }
+    },
     "next_receipt": {
      "$ref": "#/$defs/u64"
     }
@@ -748,6 +771,35 @@
         },
         "warrant": {
          "$ref": "#/$defs/warrant"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "RecordTranscript"
+     ],
+     "properties": {
+      "RecordTranscript": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "epoch",
+        "scheme",
+        "transcript"
+       ],
+       "properties": {
+        "epoch": {
+         "$ref": "#/$defs/u64"
+        },
+        "scheme": {
+         "$ref": "#/$defs/u64"
+        },
+        "transcript": {
+         "$ref": "#/$defs/bytes"
         }
        }
       }
@@ -910,6 +962,38 @@
         },
         "claim": {
          "$ref": "#/$defs/claim"
+        },
+        "shares": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/share"
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "CheckDecryptionShares"
+     ],
+     "properties": {
+      "CheckDecryptionShares": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "epoch",
+        "ciphertext",
+        "shares"
+       ],
+       "properties": {
+        "epoch": {
+         "$ref": "#/$defs/u64"
+        },
+        "ciphertext": {
+         "$ref": "#/$defs/bytes"
         },
         "shares": {
          "type": "array",
@@ -1138,6 +1222,30 @@
        "$ref": "#/$defs/nothing"
       }
      }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "TranscriptAlreadyRecorded"
+     ],
+     "properties": {
+      "TranscriptAlreadyRecorded": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "GroupKeyContested"
+     ],
+     "properties": {
+      "GroupKeyContested": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
     }
    ]
   },
@@ -1326,6 +1434,18 @@
        "$ref": "#/$defs/nothing"
       }
      }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "TranscriptInvalid"
+     ],
+     "properties": {
+      "TranscriptInvalid": {
+       "$ref": "#/$defs/nothing"
+      }
+     }
     }
    ]
   },
@@ -1365,6 +1485,27 @@
      "properties": {
       "EpochCertified": {
        "$ref": "#/$defs/nothing"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "TranscriptRecorded"
+     ],
+     "properties": {
+      "TranscriptRecorded": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "group_key"
+       ],
+       "properties": {
+        "group_key": {
+         "$ref": "#/$defs/group_key"
+        }
+       }
       }
      }
     },
@@ -1499,6 +1640,31 @@
        "properties": {
         "signature": {
          "$ref": "#/$defs/bytes"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "DecryptionSharesChecked"
+     ],
+     "properties": {
+      "DecryptionSharesChecked": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "signers"
+       ],
+       "properties": {
+        "signers": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/u64"
+         },
+         "uniqueItems": true
         }
        }
       }

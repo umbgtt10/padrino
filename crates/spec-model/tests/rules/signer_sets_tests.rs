@@ -26,6 +26,7 @@ fn books() -> InstanceState {
         revoked: vec![],
         retention: None,
         verified: Vec::new(),
+        transcripts: Vec::new(),
         next_receipt: 1,
     }
 }

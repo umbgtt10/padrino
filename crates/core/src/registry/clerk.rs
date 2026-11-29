@@ -3,6 +3,7 @@
 
 use alloc::vec::Vec;
 
+use crate::failure::Failure;
 use crate::key::Key;
 use crate::member::Member;
 use crate::output::Output;
@@ -19,6 +20,7 @@ use crate::rows::evidence_rows::EvidenceRows;
 use crate::rows::form_rows::FormRows;
 use crate::rows::share_rows::ShareRows;
 use crate::rows::signer_set::SignerSet;
+use crate::rows::transcript_rows::TranscriptRows;
 use crate::verification::capabilities::Capabilities;
 use crate::verification::statement::Statement;
 use crate::warrants::claim::Claim;
@@ -34,7 +36,9 @@ use crate::warrants::warrant::Warrant;
 // which is recorded as its answer (§11). Verifying and recording are one step
 // (P1-ADR-VerifyAndRecordAreOneStep). The evidence's check asks its rule; a
 // claim held is kept, and its evidence seen again is not verified again; shares
-// are checked and combined, and change nothing (§13).
+// are checked and combined, and decryption shares checked, changing nothing
+// (§13); a transcript's group key is held for the next epoch, whose
+// certification takes it unless it brings its own (§10).
 pub struct Clerk {
     books: Books,
     capabilities: Capabilities,
@@ -58,16 +62,19 @@ impl Clerk {
     ) -> Output {
         let asked = FormRows::members(members)
             .and_then(|()| FormRows::evidence(&warrant.evidence))
-            .and_then(|()| BookRows::new(&self.books).certifying(epoch, warrant.root, members));
+            .and_then(|()| {
+                BookRows::new(&self.books).certifying(epoch, warrant.root, members, group_key)
+            });
         let set = match asked {
             Ok(set) => set,
             Err(rejection) => return Output::CommandRejected(rejection),
         };
+        let group_key = group_key.or(self.books.pending(epoch)).cloned();
         let checked = self.evidence_rows().check(
             &warrant.evidence,
             warrant.rule,
             set,
-            &Statement::epoch_set(epoch, members, group_key),
+            &Statement::epoch_set(epoch, members, group_key.as_ref()),
             false,
         );
         match checked {
@@ -75,7 +82,7 @@ impl Clerk {
                 self.books.hold(EpochRecord {
                     epoch,
                     members: members.to_vec(),
-                    group_key: group_key.cloned(),
+                    group_key,
                     certification: Certification::Certified(Backing {
                         root: warrant.root,
                         rule: warrant.rule,
@@ -88,20 +95,20 @@ impl Clerk {
         }
     }
 
+    #[must_use]
+    pub fn check_decryption(&self, epoch: u64, ciphertext: &[u8], shares: &[Share]) -> Output {
+        self.shared(epoch, shares, |rows, record| {
+            rows.decrypted(record, ciphertext, shares)
+                .map(|signers| Output::DecryptionSharesChecked { signers })
+        })
+    }
+
     pub fn combine(&self, epoch: u64, claim: &Claim, shares: &[Share]) -> Output {
-        let asked = FormRows::shares(shares).and_then(|()| BookRows::new(&self.books).held(epoch));
-        let record = match asked {
-            Ok(record) => record,
-            Err(rejection) => return Output::CommandRejected(rejection),
-        };
-        match ShareRows::new(&self.books, &self.capabilities).combined(
-            record,
-            &Statement::claim(claim),
-            shares,
-        ) {
-            Ok(signature) => Output::SharesCombined { signature },
-            Err(failure) => Output::EvidenceFailed(failure),
-        }
+        let statement = Statement::claim(claim);
+        self.shared(epoch, shares, |rows, record| {
+            rows.combined(record, &statement, shares)
+                .map(|signature| Output::SharesCombined { signature })
+        })
     }
 
     pub fn count_call(&mut self) -> u64 {
@@ -201,6 +208,22 @@ impl Clerk {
         }
     }
 
+    pub fn transcribe(&mut self, epoch: u64, scheme: u64, transcript: &[u8]) -> Output {
+        let record = match BookRows::new(&self.books).transcribing(epoch) {
+            Ok(record) => record,
+            Err(rejection) => return Output::CommandRejected(rejection),
+        };
+        match TranscriptRows::new(&self.books, &self.capabilities)
+            .yielded(record, scheme, transcript)
+        {
+            Ok(group_key) => {
+                self.books.transcribe(epoch, group_key.clone());
+                Output::TranscriptRecorded { group_key }
+            }
+            Err(failure) => Output::EvidenceFailed(failure),
+        }
+    }
+
     pub fn trust(&mut self, authority: u64, keys: &[Key]) -> Output {
         if let Err(rejection) =
             FormRows::keys(keys).and_then(|()| BookRows::new(&self.books).trusting(authority))
@@ -259,6 +282,21 @@ impl Clerk {
                 .collect(),
             Evidence::Aggregate { signers, .. } => signers.clone(),
             Evidence::Threshold { .. } => Vec::new(),
+        }
+    }
+
+    // Members' shares asked of an epoch: their form, then the books, then
+    // what the share rows decide of them.
+    fn shared(
+        &self,
+        epoch: u64,
+        shares: &[Share],
+        decided: impl FnOnce(&ShareRows, &EpochRecord) -> Result<Output, Failure>,
+    ) -> Output {
+        match FormRows::shares(shares).and_then(|()| BookRows::new(&self.books).held(epoch)) {
+            Ok(record) => decided(&ShareRows::new(&self.books, &self.capabilities), record)
+                .unwrap_or_else(Output::EvidenceFailed),
+            Err(rejection) => Output::CommandRejected(rejection),
         }
     }
 }

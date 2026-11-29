@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 use padrino_spec_model::call::Call;
+use padrino_spec_model::origin::Origin;
 use padrino_spec_model::records::group_key::GroupKey;
 use padrino_spec_model::records::key::Key;
 use padrino_spec_model::records::member::Member;
@@ -60,6 +61,19 @@ fn claim_of_a_verification_is_its_kind_and_digest_and_no_slot() {
 
     // Assert
     assert_eq!(claim, (7, vec![0xab, 0xcd], None));
+}
+
+#[test]
+fn field_of_a_name_is_what_the_command_carries_under_it_unread() {
+    // Arrange
+    let command =
+        json!({"CheckDecryptionShares": {"epoch": "1", "ciphertext": "c1c2", "shares": []}});
+
+    // Act
+    let field = Call::from_value(&command).field("ciphertext");
+
+    // Assert
+    assert_eq!(field, &json!("c1c2"));
 }
 
 #[test]
@@ -231,6 +245,20 @@ fn rule_of_a_command_is_its_warrant_s_or_its_own() {
 }
 
 #[test]
+fn shape_of_decryption_shares_is_their_shares_and_their_statement_the_ciphertext() {
+    // Arrange
+    let command = json!({"CheckDecryptionShares": {"epoch": "1", "ciphertext": "c1c2", "shares": [{"signer": "4", "bytes": "cd"}]}});
+    let empty = Origin::state(&json!({"Fresh": {"instance": {"node": "1", "incarnation": "1"}}}));
+
+    // Act
+    let call = Call::from_value(&command);
+
+    // Assert
+    assert_eq!(call.shape(), Shape::Shares(vec![(4, vec![0xcd])]));
+    assert_eq!(call.statement(&empty), [0xc1, 0xc2]);
+}
+
+#[test]
 fn shape_of_each_evidence_is_what_it_carries() {
     // Arrange
     let aggregate = json!({"VerifyClaim": {"epoch": "1", "claim": {"kind": "7", "digest": ""}, "rule": {"AnyMember": {}},
@@ -288,6 +316,34 @@ fn shape_of_individual_evidence_is_its_signatures_wherever_it_is() {
 }
 
 #[test]
+fn statement_of_a_certification_bringing_no_group_key_writes_the_transcript_s() {
+    // Arrange
+    let pending = GroupKey {
+        scheme: 1,
+        bytes: vec![0x9b],
+        threshold: 2,
+    };
+    let mut books =
+        Origin::state(&json!({"Fresh": {"instance": {"node": "1", "incarnation": "1"}}}));
+    books.transcripts = vec![(2, pending.clone())];
+    let certification = json!({"CertifyEpoch": {"epoch": "2", "members": [],
+        "warrant": {"root": {"Chain": {}}, "rule": {"AnyMember": {}}, "evidence": {"Threshold": {"signature": ""}}}}});
+
+    // Act
+    let statement = Call::from_value(&certification).statement(&books);
+
+    // Assert
+    assert_eq!(
+        statement,
+        Statement::of(&Subject::EpochSet {
+            epoch: 2,
+            members: &[],
+            group_key: Some(&pending)
+        })
+    );
+}
+
+#[test]
 fn statement_of_each_command_is_its_subject_s() {
     // Arrange
     let certification = json!({"CertifyEpoch": {"epoch": "2", "members": [], "group_key": {"scheme": "1", "bytes": "9a", "threshold": "2"},
@@ -300,7 +356,9 @@ fn statement_of_each_command_is_its_subject_s() {
     };
 
     // Act
-    let statements = [&certification, &shares].map(|command| Call::from_value(command).statement());
+    let empty = Origin::state(&json!({"Fresh": {"instance": {"node": "1", "incarnation": "1"}}}));
+    let statements =
+        [&certification, &shares].map(|command| Call::from_value(command).statement(&empty));
 
     // Assert
     assert_eq!(

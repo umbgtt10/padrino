@@ -1,6 +1,6 @@
 # padrino — the specification
 
-**Version 0.4.0.** The four parts of this specification are versioned together: this prose, the data model in
+**Version 0.5.0.** The four parts of this specification are versioned together: this prose, the data model in
 [`schema.json`](schema.json), the decision table in [`matrix.json`](matrix.json) and the conformance vectors in
 [`vectors/`](vectors/). It is normative; the `padrino` crate is one implementation of it, and where the two disagree
 the specification is right ([`P0-ADR-SpecificationIsNormativeCrateIsReference`](../docs/ADRs/P0-ADR-SpecificationIsNormativeCrateIsReference.md)).
@@ -19,7 +19,12 @@ equivocation query, `ShowEquivocations`. Every vector of 0.2.0 is answered alike
 **What 0.4.0 adds:** the evidence `Aggregate`, one signature over many signers' keys, and `Threshold`, one signature
 under an epoch's group key; an epoch's optional group key, bound into its set's statement; shares checked and combined,
 `CombineShares`; and the capabilities for aggregates and threshold signatures. Every vector of 0.2.0 and 0.3.0 is
-answered alike. What later versions add is §16.
+answered alike.
+
+**What 0.5.0 adds:** key-generation transcripts, `RecordTranscript`, the group key one yields held for the next epoch,
+which its certification takes; decryption shares checked, `CheckDecryptionShares`; the common coin, a threshold
+signature over a claim the protocol names, its shares combined as any claim's; and the capabilities for key
+generations and decryption shares. Every vector of 0.2.0 to 0.4.0 is answered alike. What later versions add is §16.
 
 ## 1. Conventions
 
@@ -102,11 +107,15 @@ signature** is a scheme and bytes.
   aggregate signature's bytes, whether it verifies;
 - **threshold signatures**, from 0.4.0: given a group key's bytes, a statement and a signature's bytes, whether it
   verifies; given a member's key, a statement and a share's bytes, whether the share verifies; and given a group key's
-  bytes, a statement and shares, in ascending order of their signers, the threshold signature they combine to.
+  bytes, a statement and shares, in ascending order of their signers, the threshold signature they combine to;
+- **key generations**, from 0.5.0: given the keys of the members that ran a key generation, in ascending order of
+  their ids, and its transcript, the group key and threshold it yields, or none if it does not hold;
+- **decryption shares**, from 0.5.0: given a member's key, a ciphertext and a decryption share's bytes, whether the
+  share verifies. padrino never decrypts and never combines decryption shares.
 
 **A scheme is injected for a shape of evidence** when a capability it needs is injected for it: an individual
 signature's, single signatures or batches; an aggregate's, aggregates; a threshold signature's or a share's, threshold
-signatures. Evidence in a scheme not injected for its shape fails (§7). padrino checks the signatures of one scheme in a piece of evidence as one batch when batches
+signatures; a transcript's, key generations; a decryption share's, decryption shares. Evidence in a scheme not injected for its shape fails (§7). padrino checks the signatures of one scheme in a piece of evidence as one batch when batches
 are injected for that scheme, and one by one otherwise; **the answer is the same however they are checked**
 ([`P1-ADR-BatchesAnswerAsSingles`](../docs/ADRs/P1-ADR-BatchesAnswerAsSingles.md)). Given two capabilities of one kind
 for one scheme, the first is used.
@@ -130,6 +139,9 @@ An epoch, once held, never changes.
 **The admissions** are the credentials presented, each with its answer, in the order presented (§11).
 
 **The revocations** are the members revoked, each once (§12).
+
+**The transcripts**, from 0.5.0, are the group keys key generations yielded (§10), each for the next epoch, held
+until that epoch is certified, which takes it.
 
 **The verified claims** are the claims held (§13), each its epoch, the claim and the signers behind it, in the order
 held, never two of the same epoch, claim and signers -- kept only when the instance is given a retention. Once they
@@ -257,16 +269,35 @@ threshold. The protocol's word: the first epoch of a chain.
 | `repeated-signer` | §7 | `CommandRejected(RepeatedSigner { signer })` |
 | `epoch-not-next` | an epoch is held, and `epoch` is not one more than the latest | `CommandRejected(NotTheNextEpoch { latest })`, the latest |
 | `no-preceding-epoch` | no epoch is held, and the warrant's root is `Chain` | `CommandRejected(NoPrecedingEpoch)` |
+| `group-key-contested` | a transcript's group key is held for `epoch`, and `group_key` is another | `CommandRejected(GroupKeyContested)` |
 | `revoked-member` | a member is revoked | `CommandRejected(RevokedMember { member })`, the lowest such member |
 | `unknown-signer` ... `threshold-invalid` | §7, against the authorities or the latest epoch's members, as the root says | `EvidenceFailed(...)` |
 | `epoch-certified` | otherwise | `EpochCertified` |
 
-**Certified:** the epoch is held, with its members, its group key when given, and the certification `Certified`,
+**The epoch's group key** is `group_key`, or, given none, the group key a transcript holds for `epoch`; the statement
+writes it.
+
+**Certified:** the epoch is held, with its members, its group key, and the certification `Certified`,
 carrying the warrant's root,
 its rule and the signers behind the evidence. Under the root `Chain`, the epoch before is the latest, so the first
 certified epoch of a chain follows its founding; under `Authority`, the first epoch the books hold may be
 certified, at any number. At the top of u64 no epoch follows the latest: a certification is refused as not the next
-epoch.
+epoch. A transcript's group key held for the epoch is no longer held: the epoch has it.
+
+**`RecordTranscript` carries**, from 0.5.0: `epoch`, the epoch the group key is for; `scheme`; `transcript`, the bytes
+of a key generation the latest epoch's members ran. The protocol's word: the next epoch's group key, generated.
+
+| row | situation | output |
+|---|---|---|
+| `epoch-not-next` | an epoch is held, and `epoch` is not one more than the latest | `CommandRejected(NotTheNextEpoch { latest })`, the latest |
+| `no-preceding-epoch` | no epoch is held | `CommandRejected(NoPrecedingEpoch)` |
+| `transcript-already-recorded` | a transcript's group key is held for `epoch` | `CommandRejected(TranscriptAlreadyRecorded)` |
+| `scheme-not-injected` | no key generations are injected for `scheme` | `EvidenceFailed(SchemeNotInjected { scheme })`, `scheme` |
+| `key-not-held` | a member of the latest epoch holds no key in `scheme` | `EvidenceFailed(KeyNotHeld { signer })`, the lowest such member |
+| `transcript-invalid` | the transcript, given the latest epoch's members' keys in `scheme`, yields no group key | `EvidenceFailed(TranscriptInvalid)` |
+| `transcript-recorded` | otherwise | `TranscriptRecorded { group_key }`, the group key it yields, in `scheme` |
+
+**Recorded:** the group key is held for `epoch`, until the epoch's certification takes it.
 
 ## 11. `PresentCredential`
 
@@ -360,6 +391,28 @@ number.
 The signature is the capability's combination of shares each verified; whoever presents it as `Threshold` evidence has
 it checked there.
 
+**The common coin**, from 0.5.0, is a threshold signature over a claim the protocol names -- its kind the coin's, its
+digest the round's -- its shares combined by `CombineShares` as any claim's. What value the coin takes from the
+signature is the protocol's.
+
+**`CheckDecryptionShares` carries**, from 0.5.0: `epoch`; `ciphertext`, bytes encrypted to the epoch's group key;
+`shares`, each a signer and the bytes of its decryption share, in the group key's scheme. **Changes nothing** but the
+receipt number; padrino never decrypts.
+
+| row | situation | output |
+|---|---|---|
+| `no-signatures` | `shares` is empty | `CommandRejected(NoSignatures)` |
+| `repeated-signer` | `shares` name a signer more than once | `CommandRejected(RepeatedSigner { signer })`, the lowest such signer |
+| `epoch-not-held` | `epoch` is not held | `CommandRejected(EpochNotHeld)` |
+| `unknown-signer` | a signer is not a member of `epoch` | `EvidenceFailed(UnknownSigner { signer })`, the lowest such signer |
+| `signer-revoked` | a signer is revoked | `EvidenceFailed(SignerRevoked { signer })`, the lowest such signer |
+| `no-group-key` | `epoch` has no group key | `EvidenceFailed(NoGroupKey)` |
+| `scheme-not-injected` | no decryption shares are injected for the group key's scheme | `EvidenceFailed(SchemeNotInjected { scheme })`, that scheme |
+| `key-not-held` | a signer holds no key in the group key's scheme | `EvidenceFailed(KeyNotHeld { signer })`, the lowest such signer |
+| `signature-invalid` | a share does not verify, under its signer's key in that scheme, over the ciphertext | `EvidenceFailed(SignatureInvalid { signer })`, the lowest such signer |
+| `rule-not-met` | the shares are fewer than the group key's threshold | `EvidenceFailed(RuleNotMet { signers })`, their number |
+| `decryption-shares-checked` | otherwise | `DecryptionSharesChecked { signers }`, the signers, ascending |
+
 ## 14. `ShowEpoch`
 
 **Carries:** `epoch`. **Changes nothing** but the receipt number.
@@ -378,15 +431,14 @@ it checked there.
 | `books-shown` | always | `BooksShown { checkpoint }` |
 
 **The checkpoint** is the instance id, the authorities, every epoch's record, every admission, the members revoked,
-each in canonical order, the verified claims with their retention when the instance has one, and the next receipt's
-number. It describes the state after its own call: its next receipt
+each in canonical order, the verified claims with their retention when the instance has one, from 0.5.0 the
+transcripts' group keys when any is held, each with its epoch, ascending, and the next receipt's number. It describes the state after its own call: its next receipt
 number is one more than the number of the receipt that carries it.
 
 ## 16. Not yet
 
 The order of building is [`IMPLEMENTATION-PLAN.md`](../docs/IMPLEMENTATION-PLAN.md). Each later version only adds.
 
-- **0.5.0 and on:** the common coin's shares; key-generation transcripts; decryption shares.
 - **When a protocol asks:** restoring from a checkpoint; a bound on the admissions; a revocation's warrant; ceasing to
   trust an authority.
 
@@ -399,7 +451,10 @@ forge it, and it is injected only where conformance is the point. From 0.4.0: an
 toy signatures of the statement under each key, in ascending order of their signers, one after another; a threshold
 signature under a group key is the group key's bytes followed by the statement's; a share under a member's key is the
 member's toy signature; and shares combine, whoever made them, to the threshold signature of the statement under the
-group key. The toy scheme is injected for every shape.
+group key. From 0.5.0: a transcript, given members' keys, is those keys one after another, in ascending order of their
+members, then the group key's bytes, as bytes, then its threshold, as a u64 -- yielding that key and threshold, and
+none if it is anything else; and a decryption share under a member's key over a ciphertext is the key's bytes followed
+by the ciphertext's. The toy scheme is injected for every shape.
 
 **A vector is an origin, steps, and a final state.** The origin is fresh, with an instance id and, from 0.3.0, a
 retention when the vector keeps verified claims. Its instance is

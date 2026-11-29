@@ -70,6 +70,8 @@ fn instance(observer: Box<dyn Observer>) -> Padrino {
             batches: vec![],
             aggregates: vec![],
             thresholds: vec![],
+            generations: vec![],
+            decryptions: vec![],
         },
         observer,
     )
@@ -108,6 +110,7 @@ fn new_of_a_fresh_origin_answers_books_holding_nothing() {
                     admissions: vec![],
                     revoked: vec![],
                     verified: None,
+                    transcripts: vec![],
                     next_receipt: 2,
                 }
             }
@@ -182,6 +185,16 @@ fn process_sends_each_command_to_what_it_says() {
                 bytes: vec![],
             }],
         },
+        Command::RecordTranscript {
+            epoch: 3,
+            scheme: 1,
+            transcript: vec![],
+        },
+        Command::CheckDecryptionShares {
+            epoch: 1,
+            ciphertext: vec![0xc1],
+            shares: vec![],
+        },
     ];
 
     // Act
@@ -212,6 +225,8 @@ fn process_sends_each_command_to_what_it_says() {
                 equivocations: vec![]
             },
             Output::EvidenceFailed(Failure::NoGroupKey),
+            Output::EvidenceFailed(Failure::SchemeNotInjected { scheme: 1 }),
+            Output::CommandRejected(Rejection::NoSignatures),
         ]
     );
 }

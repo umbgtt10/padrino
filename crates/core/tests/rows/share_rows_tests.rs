@@ -15,6 +15,7 @@ use padrino::rows::share_rows::ShareRows;
 use padrino::verification::capabilities::Capabilities;
 use padrino::warrants::share::Share;
 
+const CIPHERTEXT: &[u8] = b"ciphertext";
 const STATEMENT: &[u8] = b"statement";
 
 // Epoch 1, members 2, 3 and 4 each holding a key in scheme 1, with a group key
@@ -57,6 +58,8 @@ fn capabilities() -> Capabilities {
         batches: vec![],
         aggregates: vec![],
         thresholds: vec![Box::new(ToyGroups::new(1)), Box::new(ToyGroups::new(2))],
+        generations: vec![],
+        decryptions: vec![Box::new(ToyGroups::new(1)), Box::new(ToyGroups::new(2))],
     }
 }
 
@@ -157,4 +160,83 @@ fn combined_of_shares_in_an_epoch_with_no_group_key_fails() {
 
     // Assert
     assert_eq!(combined, Err(Failure::NoGroupKey));
+}
+
+#[test]
+fn decrypted_of_decryption_shares_fails_on_the_first_fault_in_the_matrix_s_order() {
+    // Arrange
+    let keyed = books(1, &[3]);
+    let unkeyed = books(2, &[]);
+    let foreign = books(5, &[]);
+    let ungrouped = Books::new(
+        InstanceId {
+            node: 1,
+            incarnation: 1,
+        },
+        None,
+    );
+    let capabilities = capabilities();
+    let share = |signer: u8, ciphertext: &[u8]| Share {
+        signer: u64::from(signer),
+        bytes: ToySignature::of(&[signer], ciphertext),
+    };
+    let at = |books: &Books, shares: &[Share]| {
+        ShareRows::new(books, &capabilities).decrypted(
+            books.epoch(1).expect("epoch 1"),
+            CIPHERTEXT,
+            shares,
+        )
+    };
+    let mut record = keyed.epoch(1).expect("epoch 1").clone();
+    record.group_key = None;
+
+    // Act
+    let answers = [
+        at(&keyed, &[share(9, CIPHERTEXT), share(3, CIPHERTEXT)]),
+        at(&keyed, &[share(3, CIPHERTEXT), share(2, CIPHERTEXT)]),
+        ShareRows::new(&ungrouped, &capabilities).decrypted(
+            &record,
+            CIPHERTEXT,
+            &[share(2, CIPHERTEXT)],
+        ),
+        at(&foreign, &[share(2, CIPHERTEXT), share(4, CIPHERTEXT)]),
+        at(&unkeyed, &[share(4, CIPHERTEXT), share(2, CIPHERTEXT)]),
+        at(&keyed, &[share(2, CIPHERTEXT), share(4, STATEMENT)]),
+        at(&keyed, &[share(2, CIPHERTEXT)]),
+    ];
+
+    // Assert
+    assert_eq!(
+        answers,
+        [
+            Err(Failure::UnknownSigner { signer: 9 }),
+            Err(Failure::SignerRevoked { signer: 3 }),
+            Err(Failure::NoGroupKey),
+            Err(Failure::SchemeNotInjected { scheme: 5 }),
+            Err(Failure::KeyNotHeld { signer: 2 }),
+            Err(Failure::SignatureInvalid { signer: 4 }),
+            Err(Failure::RuleNotMet { signers: 1 }),
+        ]
+    );
+}
+
+#[test]
+fn decrypted_of_enough_genuine_decryption_shares_is_their_signers_ascending() {
+    // Arrange
+    let books = books(1, &[]);
+    let capabilities = capabilities();
+    let shares = [4, 2].map(|signer: u8| Share {
+        signer: u64::from(signer),
+        bytes: ToySignature::of(&[signer], CIPHERTEXT),
+    });
+
+    // Act
+    let decrypted = ShareRows::new(&books, &capabilities).decrypted(
+        books.epoch(1).expect("epoch 1"),
+        CIPHERTEXT,
+        &shares,
+    );
+
+    // Assert
+    assert_eq!(decrypted, Ok(vec![2, 4]));
 }

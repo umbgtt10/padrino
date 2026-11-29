@@ -6,9 +6,11 @@ use alloc::vec::Vec;
 use serde_json::Value;
 
 use crate::records::group_key::GroupKey;
+use crate::records::instance_state::InstanceState;
 use crate::records::member::Member;
 use crate::records::shape::Shape;
 use crate::records::signature::Signature;
+use crate::rules::group_keys::GroupKeys;
 use crate::statement::Statement;
 use crate::subject::Subject;
 use crate::value_reader::ValueReader;
@@ -41,13 +43,15 @@ impl<'a> Call<'a> {
     }
 
     // The group key a founding or a certification brings, if any (§9, §10).
+    // What the command carries under the name given, unread.
+    #[must_use]
+    pub fn field(&self, name: &str) -> &'a Value {
+        &self.payload[name]
+    }
+
     #[must_use]
     pub fn group_key(&self) -> Option<GroupKey> {
-        self.payload.get("group_key").map(|key| GroupKey {
-            scheme: ValueReader::number(&key["scheme"]),
-            bytes: ValueReader::bytes(&key["bytes"]),
-            threshold: ValueReader::number(&key["threshold"]),
-        })
+        self.payload.get("group_key").map(ValueReader::group_key)
     }
 
     // The holders the command gives keys for: its members, or the one holder
@@ -118,7 +122,7 @@ impl<'a> Call<'a> {
     // (§13).
     #[must_use]
     pub fn shape(&self) -> Shape {
-        if self.name == "CombineShares" {
+        if matches!(self.name, "CombineShares" | "CheckDecryptionShares") {
             return Shape::Shares(
                 ValueReader::list(&self.payload["shares"])
                     .map(|share| {
@@ -157,15 +161,18 @@ impl<'a> Call<'a> {
     }
 
     // The statement the command's evidence covers (§6): an epoch's set, with
-    // the group key it brings; a credential's; or a claim's.
+    // its group key -- the one it brings, or the one a transcript holds for it
+    // (§10); a credential's; a claim's; or, for decryption shares, the
+    // ciphertext (§13).
     #[must_use]
-    pub fn statement(&self) -> Vec<u8> {
+    pub fn statement(&self, state: &InstanceState) -> Vec<u8> {
         match self.name {
             "CertifyEpoch" => Statement::of(&Subject::EpochSet {
                 epoch: self.number("epoch"),
                 members: &self.holders(),
-                group_key: self.group_key().as_ref(),
+                group_key: GroupKeys::effective(self, state).as_ref(),
             }),
+            "CheckDecryptionShares" => ValueReader::bytes(self.field("ciphertext")),
             "PresentCredential" => Statement::of(&Subject::Credential {
                 epoch: self.number("epoch"),
                 newcomer: self.number("newcomer"),
