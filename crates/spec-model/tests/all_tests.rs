@@ -4,6 +4,7 @@
 mod call_tests;
 mod encoding_tests;
 mod numbers_tests;
+mod origin_tests;
 mod rules;
 mod statement_tests;
 mod table;
