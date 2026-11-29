@@ -8,6 +8,7 @@ use padrino::registry::certification::Certification;
 use padrino::registry::epoch_record::EpochRecord;
 use padrino::rejection::Rejection;
 use padrino::rows::book_rows::BookRows;
+use padrino::rows::signer_set::SignerSet;
 use padrino::warrants::root::Root;
 
 fn books() -> Books {
@@ -64,7 +65,10 @@ fn certifying_after_the_latest_is_rejected_unless_it_is_the_next() {
     // Assert
     assert_eq!(
         answers,
-        [Err(Rejection::NotTheNextEpoch { latest: 1 }), Ok(())]
+        [
+            Err(Rejection::NotTheNextEpoch { latest: 1 }),
+            Ok(SignerSet::Epoch(&founded(1, &[1])))
+        ]
     );
 }
 
@@ -94,7 +98,10 @@ fn certifying_with_no_epoch_held_is_rejected_under_the_chain_alone() {
     ];
 
     // Assert
-    assert_eq!(answers, [Err(Rejection::NoPrecedingEpoch), Ok(())]);
+    assert_eq!(
+        answers,
+        [Err(Rejection::NoPrecedingEpoch), Ok(SignerSet::Authorities)]
+    );
 }
 
 #[test]
@@ -162,10 +169,19 @@ fn presenting_a_member_of_the_epoch_is_rejected_as_already_one() {
     let rows = BookRows::new(&books);
 
     // Act
-    let answers = [rows.presenting(1, 2), rows.presenting(1, 3)];
+    let answers = [
+        rows.presenting(1, 2, Root::Chain),
+        rows.presenting(1, 3, Root::Chain),
+    ];
 
     // Assert
-    assert_eq!(answers, [Err(Rejection::AlreadyAMember), Ok(())]);
+    assert_eq!(
+        answers,
+        [
+            Err(Rejection::AlreadyAMember),
+            Ok(SignerSet::Epoch(&founded(1, &[1, 2])))
+        ]
+    );
 }
 
 #[test]
@@ -176,7 +192,7 @@ fn presenting_a_revoked_newcomer_is_rejected_naming_it() {
     books.revoke(2);
 
     // Act
-    let answer = BookRows::new(&books).presenting(1, 2);
+    let answer = BookRows::new(&books).presenting(1, 2, Root::Chain);
 
     // Assert
     assert_eq!(answer, Err(Rejection::RevokedMember { member: 2 }));
@@ -189,10 +205,23 @@ fn presenting_in_an_epoch_not_held_is_rejected() {
     books.revoke(3);
 
     // Act
-    let answer = BookRows::new(&books).presenting(1, 3);
+    let answer = BookRows::new(&books).presenting(1, 3, Root::Chain);
 
     // Assert
     assert_eq!(answer, Err(Rejection::EpochNotHeld));
+}
+
+#[test]
+fn presenting_under_the_authority_is_checked_against_the_authorities() {
+    // Arrange
+    let mut books = books();
+    books.hold(founded(1, &[1]));
+
+    // Act
+    let answer = BookRows::new(&books).presenting(1, 3, Root::Authority);
+
+    // Assert
+    assert_eq!(answer, Ok(SignerSet::Authorities));
 }
 
 #[test]

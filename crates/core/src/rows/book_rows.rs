@@ -5,6 +5,7 @@ use crate::member::Member;
 use crate::registry::books::Books;
 use crate::registry::epoch_record::EpochRecord;
 use crate::rejection::Rejection;
+use crate::rows::signer_set::SignerSet;
 use crate::warrants::root::Root;
 
 // What the books decide, after a command's form and before its evidence (§8 to
@@ -20,15 +21,26 @@ impl<'a> BookRows<'a> {
         Self { books }
     }
 
-    pub fn certifying(&self, epoch: u64, root: Root, members: &[Member]) -> Result<(), Rejection> {
-        match self.books.latest() {
-            Some(latest) if latest.checked_add(1) != Some(epoch) => {
+    // Under the chain, the evidence is checked against the epoch before, the
+    // latest; under the authority, against the authorities.
+    pub fn certifying(
+        &self,
+        epoch: u64,
+        root: Root,
+        members: &[Member],
+    ) -> Result<SignerSet<'a>, Rejection> {
+        let set = match (root, self.books.latest()) {
+            (_, Some(latest)) if latest.checked_add(1) != Some(epoch) => {
                 return Err(Rejection::NotTheNextEpoch { latest });
             }
-            None if root == Root::Chain => return Err(Rejection::NoPrecedingEpoch),
-            _ => {}
-        }
-        self.revoked_member(members.iter().map(|member| member.id))
+            (Root::Chain, None) => return Err(Rejection::NoPrecedingEpoch),
+            (Root::Chain, Some(latest)) => {
+                SignerSet::Epoch(self.books.epoch(latest).expect("the latest epoch is held"))
+            }
+            (Root::Authority, _) => SignerSet::Authorities,
+        };
+        self.revoked_member(members.iter().map(|member| member.id))?;
+        Ok(set)
     }
 
     pub fn founding(&self, members: &[Member]) -> Result<(), Rejection> {
@@ -40,13 +52,24 @@ impl<'a> BookRows<'a> {
         self.books.epoch(epoch).ok_or(Rejection::EpochNotHeld)
     }
 
-    pub fn presenting(&self, epoch: u64, newcomer: u64) -> Result<(), Rejection> {
+    // Under the chain, the evidence is checked against the epoch presented in;
+    // under the authority, against the authorities.
+    pub fn presenting(
+        &self,
+        epoch: u64,
+        newcomer: u64,
+        root: Root,
+    ) -> Result<SignerSet<'a>, Rejection> {
         let record = self.held(epoch)?;
         self.revoked_member([newcomer])?;
         Self::rejected_if(
             record.members.iter().any(|member| member.id == newcomer),
             Rejection::AlreadyAMember,
-        )
+        )?;
+        Ok(match root {
+            Root::Authority => SignerSet::Authorities,
+            Root::Chain => SignerSet::Epoch(record),
+        })
     }
 
     pub fn revoking(&self, member: u64) -> Result<(), Rejection> {
