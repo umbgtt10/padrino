@@ -7,12 +7,14 @@ use boon::Schemas;
 use serde_json::Value;
 
 // The specification's data model, compiled once: its root is a vector, and the
-// matrix and the released vectors have definitions of their own in it.
+// matrix, the released vectors and a step -- a log's line -- have definitions
+// of their own in it.
 pub struct SpecSchema {
     schemas: Schemas,
     vector: SchemaIndex,
     matrix: SchemaIndex,
     released: SchemaIndex,
+    step: SchemaIndex,
 }
 
 impl SpecSchema {
@@ -32,11 +34,15 @@ impl SpecSchema {
         let released = compiler
             .compile(&format!("{id}#/$defs/released"), &mut schemas)
             .expect("the released vectors' definition compiles");
+        let step = compiler
+            .compile(&format!("{id}#/$defs/step"), &mut schemas)
+            .expect("a step's definition compiles");
         Self {
             schemas,
             vector,
             matrix,
             released,
+            step,
         }
     }
 
@@ -46,6 +52,10 @@ impl SpecSchema {
 
     pub fn admits_released(&self, released: &Value) -> bool {
         self.schemas.validate(released, self.released).is_ok()
+    }
+
+    pub fn admits_step(&self, step: &Value) -> bool {
+        self.schemas.validate(step, self.step).is_ok()
     }
 
     pub fn admits_vector(&self, vector: &Value) -> bool {

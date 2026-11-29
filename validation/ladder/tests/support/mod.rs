@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 pub mod both_sides;
+pub mod log_replay;
 pub mod matrix_run;
 pub mod matrix_words;
 pub mod random_commands;
 pub mod recording_observer;
+pub mod replay_report;
 pub mod signing;
 pub mod situations;
 pub mod spec_files;
