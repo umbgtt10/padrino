@@ -1,0 +1,23 @@
+// Copyright (c) 2026 Umberto Gotti
+// SPDX-License-Identifier: MIT
+
+use alloc::vec::Vec;
+
+use crate::admission::Admission;
+use crate::epoch_record::EpochRecord;
+use crate::instance_id::InstanceId;
+use crate::member::Member;
+
+// The books written out (§15), each in canonical order: the instance id, the
+// authorities by id, every epoch's record ascending, every admission in the
+// order presented, the members revoked ascending, and the next receipt's
+// number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Checkpoint {
+    pub instance: InstanceId,
+    pub authorities: Vec<Member>,
+    pub epochs: Vec<EpochRecord>,
+    pub admissions: Vec<Admission>,
+    pub revoked: Vec<u64>,
+    pub next_receipt: u64,
+}

@@ -1,0 +1,16 @@
+// Copyright (c) 2026 Umberto Gotti
+// SPDX-License-Identifier: MIT
+
+use alloc::vec::Vec;
+
+use crate::certification::Certification;
+use crate::member::Member;
+
+// An epoch held (§5): its number, its members by id, each with its keys by
+// scheme, and its certification. Once held, it never changes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EpochRecord {
+    pub epoch: u64,
+    pub members: Vec<Member>,
+    pub certification: Certification,
+}
