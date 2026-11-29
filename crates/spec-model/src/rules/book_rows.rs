@@ -31,7 +31,9 @@ impl BookRows {
             "epoch-not-next" => latest
                 .filter(|latest| latest.checked_add(1) != Some(call.number("epoch")))
                 .map(|latest| json!({"latest": Encoding::number(latest)})),
-            "no-preceding-epoch" => (latest.is_none() && call.root() == Some("Chain")).then(|| json!({})),
+            "no-preceding-epoch" => {
+                (latest.is_none() && call.root() == Some("Chain")).then(|| json!({}))
+            }
             "epoch-not-held" => {
                 let epoch = call.number("epoch");
                 (!state.epochs.iter().any(|record| record.epoch == epoch)).then(|| json!({}))
@@ -53,7 +55,10 @@ impl BookRows {
                     .any(|member| member.id == newcomer)
                     .then(|| json!({}))
             }
-            "already-revoked" => state.revoked.contains(&call.number("member")).then(|| json!({})),
+            "already-revoked" => state
+                .revoked
+                .contains(&call.number("member"))
+                .then(|| json!({})),
             _ => None,
         }
     }

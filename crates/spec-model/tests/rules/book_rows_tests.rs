@@ -59,7 +59,11 @@ fn answer_of_a_row_not_about_the_books_is_none() {
     let command = json!({"ShowBooks": {}});
 
     // Act
-    let answer = BookRows::answer("books-shown", &Call::from_value(&command), &holding(&[], &[]));
+    let answer = BookRows::answer(
+        "books-shown",
+        &Call::from_value(&command),
+        &holding(&[], &[]),
+    );
 
     // Assert
     assert_eq!(answer, None);
@@ -89,8 +93,16 @@ fn answer_of_already_founded_with_an_epoch_held_and_with_none() {
 
     // Act
     let answers = [
-        BookRows::answer("already-founded", &Call::from_value(&command), &holding(&[0], &[])),
-        BookRows::answer("already-founded", &Call::from_value(&command), &holding(&[], &[])),
+        BookRows::answer(
+            "already-founded",
+            &Call::from_value(&command),
+            &holding(&[0], &[]),
+        ),
+        BookRows::answer(
+            "already-founded",
+            &Call::from_value(&command),
+            &holding(&[], &[]),
+        ),
     ];
 
     // Assert
@@ -123,8 +135,16 @@ fn answer_of_authority_already_trusted_to_an_authority_trusted_and_one_not() {
 
     // Act
     let answers = [
-        BookRows::answer("authority-already-trusted", &Call::from_value(&trusted), &state),
-        BookRows::answer("authority-already-trusted", &Call::from_value(&stranger), &state),
+        BookRows::answer(
+            "authority-already-trusted",
+            &Call::from_value(&trusted),
+            &state,
+        ),
+        BookRows::answer(
+            "authority-already-trusted",
+            &Call::from_value(&stranger),
+            &state,
+        ),
     ];
 
     // Assert
@@ -157,9 +177,21 @@ fn answer_of_epoch_not_next_carries_the_latest_and_never_follows_the_top_of_u64(
 
     // Act
     let answers = [
-        BookRows::answer("epoch-not-next", &Call::from_value(&next), &holding(&[2, 3], &[])),
-        BookRows::answer("epoch-not-next", &Call::from_value(&skipping), &holding(&[2, 3], &[])),
-        BookRows::answer("epoch-not-next", &Call::from_value(&next), &holding(&[], &[])),
+        BookRows::answer(
+            "epoch-not-next",
+            &Call::from_value(&next),
+            &holding(&[2, 3], &[]),
+        ),
+        BookRows::answer(
+            "epoch-not-next",
+            &Call::from_value(&skipping),
+            &holding(&[2, 3], &[]),
+        ),
+        BookRows::answer(
+            "epoch-not-next",
+            &Call::from_value(&next),
+            &holding(&[], &[]),
+        ),
         BookRows::answer(
             "epoch-not-next",
             &Call::from_value(&after_the_top),
@@ -187,9 +219,21 @@ fn answer_of_no_preceding_epoch_to_a_chain_with_no_epoch_held_only() {
 
     // Act
     let answers = [
-        BookRows::answer("no-preceding-epoch", &Call::from_value(&chain), &holding(&[], &[])),
-        BookRows::answer("no-preceding-epoch", &Call::from_value(&authority), &holding(&[], &[])),
-        BookRows::answer("no-preceding-epoch", &Call::from_value(&chain), &holding(&[0], &[])),
+        BookRows::answer(
+            "no-preceding-epoch",
+            &Call::from_value(&chain),
+            &holding(&[], &[]),
+        ),
+        BookRows::answer(
+            "no-preceding-epoch",
+            &Call::from_value(&authority),
+            &holding(&[], &[]),
+        ),
+        BookRows::answer(
+            "no-preceding-epoch",
+            &Call::from_value(&chain),
+            &holding(&[0], &[]),
+        ),
     ];
 
     // Assert
@@ -216,6 +260,10 @@ fn answer_of_revoked_member_is_the_lowest_holder_revoked() {
     // Assert
     assert_eq!(
         answers,
-        [Some(json!({"member": "3"})), Some(json!({"member": "6"})), None]
+        [
+            Some(json!({"member": "3"})),
+            Some(json!({"member": "6"})),
+            None
+        ]
     );
 }
