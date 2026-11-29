@@ -28,7 +28,7 @@ Five guards keep the door open:
 
 | release | adds | the shapes it needs |
 |---|---|---|
-| 0.3.0, IBFT | rules `AtLeast { signers }` and `Named { signer }`, their failures; a claim's optional slot; a verified-claims book with an optional retention; an equivocation query; an accept-everything adapter | new values of `Rule`, an optional claim member, an optional checkpoint member, a command |
+| 0.3.0, IBFT | rules `AtLeast { signers }` and `Named { signer }`, their failures; a claim's optional slot; a verified-claims book with an optional retention; an equivocation query | new values of `Rule`, an optional claim member, an optional checkpoint member, a command |
 | 0.4.0, HotStuff | evidence `Aggregate` and `Threshold`, shares checked and combined; an epoch's optional group key; capabilities for each | new values of `Evidence`, an optional set member, commands |
 | 0.5.0 and on, HoneyBadger BFT | coin shares, key-generation transcripts, decryption shares | new values, commands and capabilities |
 

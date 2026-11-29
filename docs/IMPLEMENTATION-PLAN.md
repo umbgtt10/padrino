@@ -29,13 +29,13 @@ In the crate, each command's rows sit in a file of their own under `rows/`, so a
 
 ## 2. The slices
 
-Each slice is a release: a specification version, a changelog entry, a tag. Tagging and publishing are the owner's,
-never a step of the plan.
+Each slice is a release: a specification version, a changelog entry, a tag. Tagging and publishing are the owner's:
+on 2026-11-29 the owner asked for every slice to be released, on GitHub and crates.io, as it is built.
 
 | slice | release | adds | for |
 |---|---|---|---|
 | **1. Credentials** | 0.2.0 | everything listed below | the crash-tolerant protocol |
-| **2. Quorums** | 0.3.0 | the rules `AtLeast { signers }` and `Named { signer }` over individual signatures, their failures; epoch changes certified by a quorum; a claim's optional slot; the verified claims' book with a retention the deployment states, a certificate seen twice checked once; the equivocation query; an accept-everything adapter, for measurements that take verification out of the loop | IBFT |
+| **2. Quorums** | 0.3.0 | the rules `AtLeast { signers }` and `Named { signer }` over individual signatures, their failures; epoch changes certified by a quorum; a claim's optional slot; the verified claims' book with a retention the deployment states, a certificate seen twice checked once; the equivocation query -- an accept-everything adapter, for measurements, being an implementer's | IBFT |
 | **3. Aggregates** | 0.4.0 | evidence `Aggregate { signers, signature }` and `Threshold { signature }`; shares checked and combined; an epoch's optional group key; the aggregate and threshold capabilities | HotStuff |
 | **4. Shares** | 0.5.0 and on | the common coin's shares; key-generation transcripts, the group key they yield recorded as the next epoch's; decryption shares checked | HoneyBadger BFT |
 

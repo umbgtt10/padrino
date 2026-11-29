@@ -104,8 +104,8 @@ the others are generic over values they never interpret.
   - **0.2.0, for Raft:** epochs from either root, admission, revocation, single signatures and their batches, the
     books of epochs, admissions and revocations, the observer and the conformance vectors;
   - **0.3.0, for IBFT:** the rules over individual signatures, a quorum and a named signer; epoch changes certified
-    by a quorum; the verified claims' books and the equivocation query; and an adapter that accepts everything, for
-    measurements that take verification out of the loop;
+    by a quorum; the verified claims' books and the equivocation query -- an adapter that accepts everything, for
+    measurements that take verification out of the loop, being an implementer's;
   - **0.4.0, for HotStuff:** aggregates and threshold signatures, shares checked and combined, a group's key for
     each epoch;
   - **0.5.0 and on, for HoneyBadger BFT:** the common coin's shares, key-generation transcripts, decryption shares.
@@ -233,8 +233,32 @@ the members revoked, and the next receipt's number.
   ([`P1-ADR-EvidenceHoldsWhollyOrNotAtAll`](ADRs/P1-ADR-EvidenceHoldsWhollyOrNotAtAll.md)).
 - **How a transport presents its certificate** (open): 0.2.0 needs only the raw key -- an epoch's record gives each
   member's keys, and `VerifyClaim` checks a signature made with one. A standard certificate format stays open.
-- **The slot and the verified claims' retention** (proposed): unchanged, for 0.3.0.
+- **The slot and the verified claims' retention** (proposed): settled for 0.3.0, below.
 - **The admissions book's bound**: none in 0.2.0; an optional bound later, its absence 0.2.0's unbounded book.
+
+---
+
+## Settled for release 0.3.0
+
+Settled on 2026-11-29 to build release 0.3.0, IBFT's, on the owner's word to build every slice in turn; for the
+owner's review.
+
+- **The rules** are `AtLeast { signers }`, met by at least that many signers behind the evidence -- a quorum -- and
+  `Named { signer }`, met when the evidence names that signer. They are asked once every signature is genuine, after
+  the five faults of the evidence, and fail with `RuleNotMet { signers }`, carrying the number behind the evidence,
+  and `NamedSignerAbsent { signer }`. A warrant names a rule as a claim does, so an epoch's change certified by a
+  quorum is `CertifyEpoch` under the chain with `AtLeast`.
+- **A claim's slot** is optional, one number the protocol chooses. The claim's statement writes it after the digest,
+  and only when given, so every statement 0.2.0 wrote is written alike.
+- **The verified claims' book** is kept only under a retention the deployment states at the origin, with no default:
+  without one nothing is kept and the checkpoint shows no book. A claim held is kept once -- its epoch, the claim, the
+  signers behind it -- and the oldest is forgotten past the retention, so the book never holds more.
+- **A certificate seen twice is checked once:** evidence identical, signature for signature, to the evidence a kept
+  claim was held on is not verified again. Every other row still applies; only the capabilities are spared.
+- **The equivocation query** is `ShowEquivocations { kind, slot }`, answering `EquivocationsShown`: each signer behind
+  two or more kept claims of that kind and slot whose digests differ, with those digests. It sits in the
+  specification's §13, beside `VerifyClaim`, so no section is renumbered.
+- **The accept-everything adapter** the order listed is an implementer's: padrino ships no adapter.
 
 ---
 
@@ -244,8 +268,8 @@ the members revoked, and the next receipt's number.
   numbered receipt for every call, and an observer told each call and its answer; generic over the peer id, as
   faction is since its phase 6.
 - **A slot is the claim's,** stated by the protocol beside its kind -- a height and a round, a view -- so that the
-  equivocation query compares only claims of one slot.
-- **The verified claims' retention is stated by the deployment,** as beggar's is, with no default.
+  equivocation query compares only claims of one slot. Settled for 0.3.0.
+- **The verified claims' retention is stated by the deployment,** as beggar's is, with no default. Settled for 0.3.0.
 
 ---
 

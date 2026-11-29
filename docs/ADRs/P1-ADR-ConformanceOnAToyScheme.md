@@ -33,8 +33,9 @@ statement written wrong shows as a signature refused.
 
 ## Rejected alternatives
 
-**An accept-everything adapter for the vectors.** Rejected: `SignatureInvalid` could never arise. It arrives in 0.3.0
-for measurements that take verification out of the loop, as the design says.
+**An accept-everything adapter for the vectors.** Rejected: `SignatureInvalid` could never arise. An adapter that
+accepts everything, for measurements that take verification out of the loop, is an implementer's to write: padrino ships
+no adapter (amended 2026-11-29).
 
 **The toy scheme inside the crate.** Rejected: a forgeable scheme one import away from production. It lives in
 `validation/`, with the model's own reading of it in `crates/spec-model/`.
