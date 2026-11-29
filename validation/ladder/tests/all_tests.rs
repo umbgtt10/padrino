@@ -2,4 +2,5 @@
 // SPDX-License-Identifier: MIT
 
 mod conformance;
+mod matrix;
 mod support;
