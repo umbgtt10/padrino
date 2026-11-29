@@ -4,7 +4,7 @@
 # would put validation/** and xtask/** inside its package directory, and stern
 # would read them as the crate's.
 [workspace]
-members = ["crates/core", "crates/spec-model", "validation/ladder", "validation/toy-scheme", "xtask"]
+members = ["crates/core", "crates/spec-model", "validation/core-validation", "validation/ladder", "validation/toy-scheme", "xtask"]
 resolver = "2"
 
 [workspace.package]

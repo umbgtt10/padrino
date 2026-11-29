@@ -10,3 +10,10 @@ header-file = "docs/header.txt"
 # paired-test-file. crates/ keeps it, over its mirrored unit tier.
 [package.padrino-ladder]
 skip = ["paired-test-file"]
+
+# The cluster simulation tier, laid out as cartel's core-validation: its tests
+# are named for what they prove -- the chain, the invariants, the simulation,
+# restarts -- not for a source file, as stern's own README has a validation
+# package skip the rule.
+[package.padrino-core-validation]
+skip = ["paired-test-file"]

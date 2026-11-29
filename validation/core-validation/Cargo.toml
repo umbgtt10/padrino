@@ -1,0 +1,24 @@
+# The testing ladder's cluster simulation tier (P2-ADR-TestingLadder, tier 5):
+# several nodes' books, one padrino instance each, fed one chain of
+# certifications over a seeded transport, checked across the nodes. Its tests
+# are named for what they prove, so stern4rust.toml has it skip
+# paired-test-file. Never published.
+[package]
+name = "padrino-core-validation"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+autotests = false
+
+[dependencies]
+padrino.workspace = true
+padrino-toy-scheme.workspace = true
+
+[lib]
+name = "padrino_core_validation"
+path = "src/lib.rs"
+
+[[test]]
+name = "all_tests"
+path = "tests/all_tests.rs"

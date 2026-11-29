@@ -359,6 +359,14 @@ name = "padrino"
 version = "0.1.0"
 
 [[package]]
+name = "padrino-core-validation"
+version = "0.0.0"
+dependencies = [
+ "padrino",
+ "padrino-toy-scheme",
+]
+
+[[package]]
 name = "padrino-ladder"
 version = "0.0.0"
 dependencies = [
