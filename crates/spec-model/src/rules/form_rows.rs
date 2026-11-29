@@ -37,7 +37,11 @@ impl FormRows {
                     .min(),
             ),
             "repeated-signer" => {
-                let signers: Vec<u64> = call.signatures().iter().map(|signature| signature.signer).collect();
+                let signers: Vec<u64> = call
+                    .signatures()
+                    .iter()
+                    .map(|signature| signature.signer)
+                    .collect();
                 Self::carried("signer", Numbers::lowest_repeated(&signers))
             }
             _ => None,
