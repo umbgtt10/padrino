@@ -29,4 +29,4 @@ serde_json = { version = "1", default-features = false, features = ["alloc"] }
 sha2 = "0.11.2"
 # The gates, taken by xtask from serge4rust, the house's quality gates as a
 # library, from crates.io.
-serge4rust = "0.3.3"
+serge4rust = "0.3.4"
