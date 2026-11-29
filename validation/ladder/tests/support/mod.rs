@@ -4,6 +4,7 @@
 pub mod both_sides;
 pub mod matrix_run;
 pub mod matrix_words;
+pub mod random_commands;
 pub mod recording_observer;
 pub mod signing;
 pub mod situations;

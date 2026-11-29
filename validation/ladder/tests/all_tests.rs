@@ -3,4 +3,5 @@
 
 mod conformance;
 mod matrix;
+mod property;
 mod support;

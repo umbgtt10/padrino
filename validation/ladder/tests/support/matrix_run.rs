@@ -34,7 +34,17 @@ impl MatrixRun {
         &self.departures
     }
 
-    // The ids of the matrix's rows that answer a command, in the matrix's order.
+    // The ids of every row of the matrix.
+    pub fn all_rows() -> BTreeSet<String> {
+        SpecFiles::matrix()["rows"]
+            .as_array()
+            .expect("the matrix's rows")
+            .iter()
+            .map(|row| String::from(row["id"].as_str().expect("a row's id")))
+            .collect()
+    }
+
+    // The ids of the matrix's rows that answer a command.
     pub fn rows_of(command: &str) -> BTreeSet<String> {
         SpecFiles::matrix()["rows"]
             .as_array()
