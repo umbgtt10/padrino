@@ -5,6 +5,35 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-11-29
+
+### Published on crates.io
+
+Slice 5, an admissions bound, for a crash-tolerant protocol admitting self-joining servers by credential. Conforms to
+the specification's version 0.6.0; its 6 new vectors are released beside the 206 of 0.2.0 to 0.5.0, which it answers
+alike.
+
+#### Added
+- `Fresh::admissions_bound`, an `Option<u64>` beside the retention: the most admissions the instance keeps. Once the
+  admissions number it, the oldest is forgotten as the next is recorded, so the book never holds more; a bound of 0
+  keeps none; `None` keeps every admission, as before. A credential is answered and recorded as before, admitted or
+  refused, and a rejected one forgets nothing: no new row, and no answer changes.
+- `Checkpoint::admissions_bound`: the bound the instance was given, shown beside the admissions as the verified
+  claims' book shows its retention.
+
+#### Changed
+- `Fresh` gains `admissions_bound` and `Checkpoint` gains `admissions_bound`: `None` keeps 0.5.0's behaviour, but a
+  literal must name it.
+- `Books::new` takes the admissions bound after the retention.
+
+#### Validation
+- Vectors 207 to 212: the bound reached, passed and 0; a refused forgery pushing out the oldest admission; a rejected
+  credential forgetting nothing; a bound beside a retention, each keeping its own book.
+- The matrix's situations each carry their origin, two of them bounding the admissions, at 1 and at 0; the generator
+  leans one credential in two to a stranger's, genuine or forged; properties that a bounded instance holds no more
+  admissions than its bound, the latest an unbounded one holds, and answers every call alike; the memory tier holds
+  a flood of forged credentials at the bound, as it holds a flood of claims at the retention.
+
 ## [0.5.1] — 2026-11-29
 
 ### Published on crates.io

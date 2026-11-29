@@ -30,7 +30,7 @@ padrino never:
 
 | # | book | today | goes to |
 |---|---|---|---|
-| R1 | Who may join: an allow-list of servers, fixed in configuration. | protocol | **padrino**: a credential presented under the authority or a sponsor, answered and recorded |
+| R1 | Who may join: an allow-list of servers, fixed in configuration. | protocol | **padrino**: a credential presented under the authority or a sponsor, answered and recorded, the book bounded from 0.6.0 |
 | R2 | On whose word a server joined. | not kept | **padrino**: the admission's root, rule and signers |
 | R3 | The voters of each configuration. | protocol | **split**: the configuration and its change are the protocol's; the signer set that results is **padrino's** next epoch |
 | R4 | A member removed. | protocol, through its log | **split**: the removal is the protocol's; the revocation that follows is **padrino's** |

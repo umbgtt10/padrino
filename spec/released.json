@@ -1029,6 +1029,36 @@
    "id": "206-a-transcript-too-short",
    "version": "0.5.0",
    "sha256": "fe0a33ce43320d181e25b9247d82a61d8360033d88dc6be424c7d839b0be16fc"
+  },
+  {
+   "id": "207-admissions-kept-up-to-their-bound",
+   "version": "0.6.0",
+   "sha256": "6d5294dae42cc7e613f7db8656bb3d77d787fd75ca3a679a55e97cf2a2f5174f"
+  },
+  {
+   "id": "208-the-oldest-admission-forgotten-past-the-bound",
+   "version": "0.6.0",
+   "sha256": "4884fdc2671544c2350ee9cc679aacf03254bbc6e12f5e0f11358093455634dd"
+  },
+  {
+   "id": "209-a-bound-of-0-keeps-no-admission",
+   "version": "0.6.0",
+   "sha256": "7aa21d7b0daf28ee2d997ff7a448bb972ccfcba0e144da49371a8126a29c8d2c"
+  },
+  {
+   "id": "210-a-refused-forgery-pushes-out-the-oldest",
+   "version": "0.6.0",
+   "sha256": "ad7fde1dce07ec843314ab9a1ccd688709801fc8ee7a2b697aac519f42098f07"
+  },
+  {
+   "id": "211-a-rejected-credential-forgets-no-admission",
+   "version": "0.6.0",
+   "sha256": "5406a7d12bf6e2afe87490b9c36527334f478bddaa7e0d21afe3a5256ecd57f2"
+  },
+  {
+   "id": "212-a-bound-and-a-retention-each-keep-their-own-book",
+   "version": "0.6.0",
+   "sha256": "1d7beb38f35256947404e31be00f4a0fad6957226d582eeb5690d8d1e446d589"
   }
  ]
 }

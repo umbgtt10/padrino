@@ -1,8 +1,9 @@
 # padrino — implementation plan
 
-**Status: written 2026-11-29; all four slices built and released that day, 0.2.0 to 0.5.0.** The decisions are the
-ADRs in [`ADRs/`](ADRs/README.md); the purpose, the vocabulary and the commands are [`DESIGN.md`](DESIGN.md). This
-document says in what order padrino is built, and the rules that keep each step additive.
+**Status: written 2026-11-29; all four slices built and released that day, 0.2.0 to 0.5.0, and a fifth, 0.6.0, from
+§4, when Raft asked.** The decisions are the ADRs in [`ADRs/`](ADRs/README.md); the purpose, the vocabulary and the
+commands are [`DESIGN.md`](DESIGN.md). This document says in what order padrino is built, and the rules that keep each
+step additive.
 
 ## 1. Additivity
 
@@ -19,7 +20,7 @@ every slice to that ([`P1-ADR-TheEvidenceShapesAreLeftOpen`](ADRs/P1-ADR-TheEvid
 2. **A slice adds rows to an existing command only for situations its own additions create.** `RuleNotMet` exists
    only once a rule can need more than one signer.
 3. **A field added later is optional, and its absence reproduces the earlier behaviour:** no slot, no group key, no
-   retention, no warrant on a revocation.
+   retention, no admissions bound, no warrant on a revocation.
 4. **A statement only grows:** a field added later is written after the earlier ones, and only when given.
 5. **Every released vector passes unchanged on every later version.** `spec/released.json` lists them by id, version
    and digest; one found defective is withdrawn openly, never edited.
@@ -39,8 +40,9 @@ on 2026-11-29 the owner asked for every slice to be released, on GitHub and crat
 | **2. Quorums** | 0.3.0 | the rules `AtLeast { signers }` and `Named { signer }` over individual signatures, their failures; epoch changes certified by a quorum; a claim's optional slot; the verified claims' book with a retention the deployment states, a certificate seen twice checked once; the equivocation query -- an accept-everything adapter, for measurements, being an implementer's | IBFT |
 | **3. Aggregates** | 0.4.0 | evidence `Aggregate { scheme, signers, signature }` and `Threshold { signature }`; shares checked and combined; an epoch's optional group key; the aggregate and threshold capabilities | HotStuff |
 | **4. Shares** | 0.5.0 | the common coin's shares; key-generation transcripts, the group key they yield held for the next epoch and taken by its certification; decryption shares checked; the key generation and decryption share capabilities | HoneyBadger BFT |
+| **5. An admissions bound** | 0.6.0 | an optional bound on the admissions book, given at the origin beside the retention, the oldest admission forgotten past it, the bound shown in the checkpoint | the crash-tolerant protocol, admitting newcomers by credential |
 
-All four are released, on GitHub and crates.io.
+All five are released, on GitHub and crates.io. Slice 5 was §4's, built when the crash-tolerant protocol asked.
 
 **Slice 1, credentials, holds:**
 - A fresh instance (the instance id), the capabilities -- single signatures and batches -- the observer, receipts.
@@ -72,7 +74,6 @@ integration point -- a plug-in behind a port of its own, as cartel's was -- is b
 
 None is built ahead of need. Each arrives as a new command, origin, value or optional field, never a change:
 - restoring an instance from a checkpoint, a new origin;
-- a bound on the admissions book, an optional construction parameter, for a deployment facing untrusted newcomers;
 - a revocation warranted by the authority or the chain, an optional field on `RevokeMember`;
 - ceasing to trust an authority, a command;
 - a member id of the caller's own type, a defaulted type parameter with its encoding injected

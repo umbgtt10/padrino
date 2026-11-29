@@ -1,9 +1,9 @@
 # padrino: the design
 
 Status: **built.** The four releases the order names, 0.2.0 to 0.5.0, were built and published on 2026-11-29, each
-settling what it needed below. What is decided, what is proposed and what is still open are kept apart, so a proposal
-is never read as a decision. Rewritten on 2026-11-29, when the owner settled what padrino is for and where its edges
-are.
+settling what it needed below, and a fifth, 0.6.0, the same day, at Raft's asking: a bound on the admissions book.
+What is decided, what is proposed and what is still open are kept apart, so a proposal is never read as a decision.
+Rewritten on 2026-11-29, when the owner settled what padrino is for and where its edges are.
 
 The same day, release 0.2.0's vocabulary, commands and outputs were settled to build it, adding to what is decided
 and contradicting none of it: [Settled for release 0.2.0](#settled-for-release-020). The decisions behind them are
@@ -89,6 +89,8 @@ verified, and nothing reads a record half-made.
 - **Verified claims, with a bounded retention,** from release 0.3.0: a certificate seen twice is checked once.
 - **Equivocation,** from release 0.3.0: whether a signer has signed two conflicting claims in one slot, asked of the
   verified claims' books.
+- **The admissions under an optional bound,** from release 0.6.0: a deployment facing untrusted newcomers keeps the
+  latest, so a flood of forged credentials cannot grow the book without end.
 
 ### Cryptography, injected by capability
 
@@ -111,7 +113,9 @@ behavioural dependency: the others are generic over values they never interpret.
     measurements that take verification out of the loop, being an implementer's;
   - **0.4.0, for HotStuff:** aggregates and threshold signatures, shares checked and combined, a group's key for
     each epoch;
-  - **0.5.0, for HoneyBadger BFT:** the common coin's shares, key-generation transcripts, decryption shares.
+  - **0.5.0, for HoneyBadger BFT:** the common coin's shares, key-generation transcripts, decryption shares;
+  - **0.6.0, for Raft again,** at its asking: a bound on the admissions book, as Raft admits self-joining servers
+    by credential.
 
 ### What a microcontroller can afford is measured, not assumed
 
@@ -215,9 +219,10 @@ the members revoked, and the next receipt's number.
 | rule | `AnyMember` | `AtLeast { signers }`, `Named { signer }` (0.3.0) |
 | root | `Authority`, `Chain` | -- |
 | failure | five | `RuleNotMet`, `NamedSignerAbsent` (0.3.0); `NoGroupKey`, `AggregateInvalid`, `ThresholdInvalid` (0.4.0); `TranscriptInvalid` (0.5.0) |
+| fresh | the instance id | an optional retention (0.3.0); an optional admissions bound (0.6.0) |
 | claim | kind, digest | an optional slot (0.3.0) |
 | an epoch's record | members, certification | an optional group key (0.4.0) |
-| checkpoint | five books and the next receipt | optional verified claims, with their retention (0.3.0); the transcripts held (0.5.0) |
+| checkpoint | five books and the next receipt | optional verified claims, with their retention (0.3.0); the transcripts held (0.5.0); the admissions bound, when given (0.6.0) |
 | capabilities | single signatures, batches | aggregates, threshold signatures (0.4.0); key generations, decryption shares (0.5.0) |
 
 ### What this settles of the sections below
@@ -238,6 +243,7 @@ the members revoked, and the next receipt's number.
   member's keys, and `VerifyClaim` checks a signature made with one. A standard certificate format stays open.
 - **The slot and the verified claims' retention** (proposed): settled for 0.3.0, below.
 - **The admissions book's bound**: none in 0.2.0; an optional bound later, its absence 0.2.0's unbounded book.
+  Settled for 0.6.0, below.
 
 ---
 
@@ -310,6 +316,37 @@ Settled on 2026-11-29 to build release 0.5.0, HoneyBadger BFT's; for the owner's
   open point it was.
 - **The toy scheme** makes a transcript the members' keys one after another, then the group key's bytes, counted,
   then its threshold, and a decryption share its member's key followed by the ciphertext.
+
+---
+
+## Settled for release 0.6.0
+
+Settled on 2026-11-29 to build release 0.6.0, at Raft's asking: Raft admits self-joining servers by a credential in
+place of its allow-list, anyone may send a join request, and every state Raft keeps that grows is bounded. For the
+owner's review.
+
+- **The admissions bound** is `admissions_bound`, `Fresh`'s optional member beside the retention: the most admissions
+  the instance keeps. It is named for the book it bounds, as the plan and the specification's §16 named it: not
+  `admissions`, the name the checkpoint gives the book itself, nor a retention, whose absence keeps no claim where
+  this bound's keeps every admission. It has no default: without one the book is unbounded, as from 0.2.0 to 0.5.0,
+  and every released vector answers alike.
+- **Once the admissions number the bound, the oldest is forgotten as the next is recorded,** so the book never holds
+  more: the verified claims' retention, applied to the admissions. A bound of 0 keeps none, as a retention of 0 keeps
+  no claim.
+- **No new row.** A credential is answered and recorded with its answer, admitted or refused, as before; a rejected
+  one is not recorded, so it forgets nothing. No row reads the admissions, so forgetting one changes no answer. Under
+  a flood of forged credentials the oldest admissions are pushed out, genuine ones among them: the book's bound is
+  kept, at the cost of the older record, and an admission never made anyone a member.
+- **The checkpoint shows the bound,** as `admissions_bound` beside the admissions, written only when the instance is
+  given one, for three reasons: the verified claims' book shows its retention, and the two bounds read alike; a
+  checkpoint tells a bounded book from a whole one, which three admissions alone cannot say; and restoring from a
+  checkpoint, a later origin, needs every bound the books were kept under, as it needs the instance id and the
+  retention. Absent, it is omitted, so no released final state changes.
+- **The tiers:** the property tier holds a bounded instance to the latest admissions an unbounded one holds, and to
+  every answer alike; the memory tier measures a flood of forged credentials under a bound, as it measures a flood of
+  claims under a retention. No ADR records it: the retention had none either, and
+  [`P1-ADR-AnAdmissionIsRecordedNotGranted`](ADRs/P1-ADR-AnAdmissionIsRecordedNotGranted.md), which foresaw the bound,
+  now says it is given.
 
 ---
 

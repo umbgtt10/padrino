@@ -40,14 +40,17 @@ decides who joins.
 
 ## Consequences
 
-The admissions book grows with every credential presented, a forged one included. No release sets a bound yet; a bound
-on the book arrives as an optional construction parameter, its absence the unbounded book of 0.2.0, when a deployment
-facing untrusted newcomers asks ([`../IMPLEMENTATION-PLAN.md`](../IMPLEMENTATION-PLAN.md) §4).
+The admissions book grows with every credential presented, a forged one included. From 0.6.0 a deployment facing
+untrusted newcomers bounds it: given an admissions bound at its origin, an instance keeps at most that many
+admissions, the oldest forgotten as the next is recorded ([`../DESIGN.md`](../DESIGN.md), settled for 0.6.0). Without
+one the book is unbounded, as 0.2.0's was. No row reads the admissions, so forgetting one changes no answer.
 
 ## Enforcement
 
 The `newcomer-admitted` row and the failure rows under `PresentCredential`, each vector's final checkpoint holding
-the admissions; the memory tier: a refused credential is the only refusal that holds memory.
+the admissions, vectors 207 to 212 holding them under a bound; the property that a bounded instance holds the latest
+admissions an unbounded one holds; the memory tier: a refused credential is the only refusal that holds memory, and
+a flood of forged credentials holds no more than its bound.
 
 ## Related
 

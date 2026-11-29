@@ -15,9 +15,10 @@ carries -- deciding nothing else. In Italian a *padrino* is both the family's go
 you at a baptism: `padrino` takes both ways in, an operator's authority and a chain in which each epoch's members vouch
 for the next.
 
-**All four slices are built** (0.5.1, 2026-11-29): credentials, for crash-tolerant protocols; quorums, for IBFT;
-aggregates, for HotStuff; shares, for HoneyBadger BFT -- conformant to version 0.5.0 of the specification in
-[`spec/`](spec/SPEC.md). Version 0.5.1 is on [crates.io](https://crates.io/crates/padrino).
+**Five slices are built** (0.6.0, 2026-11-29): credentials, for crash-tolerant protocols; quorums, for IBFT;
+aggregates, for HotStuff; shares, for HoneyBadger BFT; and an admissions bound, for a crash-tolerant protocol admitting
+newcomers by credential -- conformant to version 0.6.0 of the specification in [`spec/`](spec/SPEC.md). Version 0.6.0
+is on [crates.io](https://crates.io/crates/padrino).
 
 ---
 
@@ -26,7 +27,8 @@ aggregates, for HotStuff; shares, for HoneyBadger BFT -- conformant to version 0
 `padrino` keeps the books on credentials:
 
 - **epochs**: each a signer set, founded, or certified by a warrant -- an operator's authority, or the epoch before;
-- **admissions**: each credential a newcomer presented, and its answer;
+- **admissions**: each credential a newcomer presented, and its answer, kept under a bound the deployment states, if
+  any, so a flood of forged credentials cannot grow the book without end;
 - **revocations**: each member no longer trusted, in any epoch;
 - **verified claims**: each claim held, kept under a retention the deployment states, so a certificate seen twice is
   checked once and a signer who signed two digests in one slot is found;
@@ -51,7 +53,7 @@ protocol's. `padrino` owns the books.
 - **Deterministic** — every output is a function of the command, the books it meets and the capabilities injected.
   The same calls always give the same receipts.
 - **Specified** — a normative, language-independent specification: prose, a JSON Schema, a decision table of 38
-  rows and 206 conformance vectors. The crate is one implementation; an independent model of the specification is
+  rows and 212 conformance vectors. The crate is one implementation; an independent model of the specification is
   another.
 - **Verifiable** — every command in every situation is checked against the model over small sets of members, keys and
   evidence, and the invariants after every call over random sequences. Every line, region and function of the crate and
@@ -156,6 +158,12 @@ A credential is answered and recorded, admitted or refused with its failure. An 
 newcomer is a member of an epoch when a set founded or certified names it. When to certify that set is the
 protocol's.
 
+Anyone can present a credential, and a forged one is recorded too, so a deployment open to newcomers it cannot vouch
+for gives its instance an admissions bound, `admissions_bound` beside the retention: the most admissions kept, the
+oldest forgotten as the next is recorded, none at all under a bound of 0. Every credential is still answered alike;
+only the record of the oldest goes, and the checkpoint shows the bound beside the admissions. Without one, every
+admission is kept.
+
 ### Crash and restart
 
 A restarted node creates a fresh instance under a new incarnation, its books empty, and replays the chain it is
@@ -169,7 +177,7 @@ protocols in view would call.
 
 | Protocol | What it calls |
 |---|---|
-| Raft | `TrustAuthority` and `FoundEpoch`; `CertifyEpoch` as its configuration changes; `PresentCredential` for a server asking to join; `RevokeMember`; `ShowEpoch` for the keys behind a transport |
+| Raft | `TrustAuthority` and `FoundEpoch`; `CertifyEpoch` as its configuration changes; `PresentCredential` for a server asking to join, under an admissions bound; `RevokeMember`; `ShowEpoch` for the keys behind a transport |
 | IBFT | `VerifyClaim` with `AtLeast` and a slot -- its height and round -- for every certificate; `CertifyEpoch` under the chain with `AtLeast` for a change of the validator set; `ShowEquivocations` |
 | HotStuff | `VerifyClaim` with `Aggregate` or `Threshold` evidence for its quorum certificates; `CombineShares` for votes combined into one |
 | HoneyBadger BFT | `RecordTranscript`, then `CertifyEpoch` taking its group key; `CombineShares` for the common coin; `CheckDecryptionShares` |
@@ -180,7 +188,7 @@ protocols in view would call.
 
 ```toml
 [dependencies]
-padrino = "0.5"
+padrino = "0.6"
 ```
 
 ```rust
@@ -272,13 +280,13 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 
 | Package | What it tests | Tests |
 |---|---|---|
-| [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 38 rows and 206 conformance vectors, each receipt written by hand | — |
-| `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 143 |
-| `crates/core/` unit tests | Each type and each row in isolation, and the front page's and the README's examples | 126 |
+| [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 38 rows and 212 conformance vectors, each receipt written by hand | — |
+| `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 147 |
+| `crates/core/` unit tests | Each type and each row in isolation, and the front page's and the README's examples | 129 |
 | `validation/toy-scheme/` | The specification's toy scheme, for every shape, as the capabilities every tier injects | 12 |
-| `validation/ladder/` | Conformance of the model and of the crate, with single signatures and with batches; every command in every situation over small sets, against the model; properties over random sequences; logs replayed | 35 |
+| `validation/ladder/` | Conformance of the model and of the crate, with single signatures and with batches; every command in every situation over small sets, against the model; properties over random sequences, bounded admissions among them; logs replayed | 38 |
 | `validation/core-validation/` | A seeded cluster simulation: a chain of certifications, single or by a quorum, honest and forged, lost, duplicated and reordered, nodes restarting fresh, agreement and validity checked across them | 15 |
-| `validation/memory/` | A counting allocator: the books holding what their records need, nothing for refusals and queries, no more claims than the retention, nothing after a drop | 10 |
+| `validation/memory/` | A counting allocator: the books holding what their records need, nothing for refusals and queries, no more claims than the retention, no more admissions than their bound under a flood of forged credentials, nothing after a drop | 12 |
 
 ---
 
@@ -287,13 +295,13 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 | Metric | Value |
 |---|---|
 | Core productive LOC | ~1,700 |
-| Specification | [`spec/`](./spec/SPEC.md) 0.5.0 — its independent model and the crate answer all 206 vectors as written |
-| Total tests | 341 |
+| Specification | [`spec/`](./spec/SPEC.md) 0.6.0 — its independent model and the crate answer all 212 vectors as written |
+| Total tests | 353 |
 | Code coverage (productive) | 100%, over every tier and over the conformance tier alone |
 | Crappy functions (CRAP score) | 0 |
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
 | `no_std` | Verified on `thumbv7em-none-eabihf`, the crate and its model |
-| Published | [crates.io](https://crates.io/crates/padrino) 0.5.1 |
+| Published | [crates.io](https://crates.io/crates/padrino) 0.6.0 |
 
 ---
 
@@ -361,8 +369,8 @@ drive these tools, each installed once from crates.io:
 
 ## Roadmap
 
-`padrino` is built in four additive slices, each a release, each answering every vector of the ones before it
-unchanged, each for the protocol that needs it:
+`padrino` is built in additive slices, each a release, each answering every vector of the ones before it unchanged,
+each for the protocol that needs it:
 
 - **0.2.0, credentials** — released: epochs from either root, admission, revocation, single signatures and batches;
   for a crash-tolerant protocol.
@@ -372,6 +380,8 @@ unchanged, each for the protocol that needs it:
   group key; for HotStuff.
 - **0.5.0, shares** — released: the common coin's shares, key-generation transcripts, decryption shares; for
   HoneyBadger BFT.
+- **0.6.0, an admissions bound** — released: an optional bound on the admissions book, the oldest admission forgotten
+  past it; for a crash-tolerant protocol admitting self-joining servers by credential.
 
 Nothing more is built ahead of need. See [IMPLEMENTATION-PLAN.md](./docs/IMPLEMENTATION-PLAN.md) for the plan and
 [DESIGN.md](./docs/DESIGN.md) for the design.

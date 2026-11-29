@@ -31,6 +31,7 @@ Five guards keep the door open:
 | 0.3.0, IBFT | rules `AtLeast { signers }` and `Named { signer }`, their failures; a claim's optional slot; a verified-claims book with an optional retention; an equivocation query | new values of `Rule`, an optional claim member, an optional checkpoint member, a command |
 | 0.4.0, HotStuff | evidence `Aggregate` and `Threshold`, shares checked and combined; an epoch's optional group key; capabilities for each | new values of `Evidence`, an optional set member, commands |
 | 0.5.0, HoneyBadger BFT | key-generation transcripts, a group key held for the next epoch; decryption shares checked; the common coin as a threshold signature over a claim | commands, new rejections, failures and outputs, an optional checkpoint member, capabilities |
+| 0.6.0, Raft | an admissions bound, the oldest admission forgotten past it | an optional origin member, an optional checkpoint member |
 
 None changes an answer 0.2.0 gives.
 

@@ -17,10 +17,11 @@
 //! capabilities the deployment injects, and which scheme, from which crate, is
 //! the implementer's choice.
 //!
-//! **All four slices are built** (0.5.1): credentials, for crash-tolerant
+//! **Five slices are built** (0.6.0): credentials, for crash-tolerant
 //! protocols; quorums, for IBFT; aggregates, for HotStuff; shares, for
-//! HoneyBadger BFT -- conformant to version 0.5.0 of the specification in the
-//! repository's `spec/`.
+//! HoneyBadger BFT; and an admissions bound, for a crash-tolerant protocol
+//! admitting newcomers by credential -- conformant to version 0.6.0 of the
+//! specification in the repository's `spec/`.
 //!
 //! # What it does
 //!
@@ -34,7 +35,7 @@
 //! * **Two roots** -- a warrant is checked against the authorities, or against an epoch's members: the epoch before, for a certification.
 //! * **Evidence, whole** -- a signer outside the set, a revoked signer, a scheme not injected, a key not held, a signature that does not verify: the first fault fails it, naming the lowest at fault.
 //! * **Capabilities** -- single signatures and their batches, aggregates, threshold signatures, key generations and decryption shares, each for the scheme its adapter names; a scheme's signatures checked in one batch when batches are injected for it, with the answer singles would give.
-//! * **Admission, recorded** -- a credential answered and recorded, admitted or refused; it makes no one a member.
+//! * **Admission, recorded** -- a credential answered and recorded, admitted or refused; it makes no one a member. Given an admissions bound, an instance keeps no more admissions than it, the oldest forgotten as the next is recorded.
 //! * **Rules** -- any member, a quorum of signers, or one signer named, asked once every signature is genuine.
 //! * **Shapes** -- individual signatures, an aggregate over its signers' keys, or a threshold signature under an epoch's group key, which shares are checked and combined to.
 //! * **Verified claims** -- kept under a retention the deployment states: evidence seen twice verified once, and the signers behind two digests of one kind in one slot found.

@@ -14,7 +14,7 @@ follows from the command and the records it reads. faction is the first; beggar 
 padrino is a registry. Its state is:
 - the authorities it trusts;
 - the epochs, each with its set and how it was established;
-- the admissions, each credential presented and its answer;
+- the admissions, each credential presented and its answer, under a bound when given;
 - the members revoked;
 - the verified claims, given a retention;
 - the group keys transcripts hold for the next epoch.
