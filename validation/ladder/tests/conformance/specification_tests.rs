@@ -4,7 +4,7 @@
 // The conformance tier, the specification itself: every vector, the matrix and
 // the released vectors valid against the schema; every released vector still
 // there, byte for byte; and no word the vocabulary leaves out among the
-// schema's names (DESIGN.md, the vocabulary).
+// schema's names or the crate's public ones (DESIGN.md, the vocabulary).
 
 use crate::support::spec_files::SpecFiles;
 use crate::support::spec_schema::SpecSchema;
@@ -12,6 +12,10 @@ use serde_json::Value;
 use sha2::Digest;
 use sha2::Sha256;
 use std::fmt::Write;
+use std::fs::read_dir;
+use std::fs::read_to_string;
+use std::path::Path;
+use std::path::PathBuf;
 
 // The words DESIGN.md's vocabulary leaves out: each is one protocol's, a role,
 // what is decided and how, a rule, or evidence in one protocol's words.
@@ -42,6 +46,51 @@ const LEFT_OUT: [&str; 25] = [
     "seal",
     "proof",
 ];
+const PUBLIC_ITEMS: [&str; 7] = [
+    "pub struct ",
+    "pub enum ",
+    "pub fn ",
+    "pub mod ",
+    "pub trait ",
+    "pub type ",
+    "pub const ",
+];
+
+// The names the crate declares in public, from its source: its public items,
+// the fields of its records and the values of its enumerations, each split
+// into its words.
+fn declared(source: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut in_enumeration = false;
+    for line in source.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("//") {
+            continue;
+        }
+        if in_enumeration && line == "}" {
+            in_enumeration = false;
+        } else if in_enumeration && line.starts_with("    ") && !line.starts_with("        ") {
+            found.extend(words(identifier(trimmed)));
+        }
+        for item in PUBLIC_ITEMS {
+            if let Some(rest) = trimmed.strip_prefix(item) {
+                found.extend(words(identifier(rest)));
+                in_enumeration |= item == "pub enum ";
+            }
+        }
+        if let Some((field, _)) = trimmed
+            .strip_prefix("pub ")
+            .and_then(|rest| rest.split_once(':'))
+            && field
+                .chars()
+                .all(|character| character.is_alphanumeric() || character == '_')
+        {
+            found.extend(words(field));
+        }
+    }
+    found
+}
+
 fn digest(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
@@ -49,6 +98,13 @@ fn digest(bytes: &[u8]) -> String {
             write!(written, "{byte:02x}").expect("writing to a string");
             written
         })
+}
+
+fn identifier(text: &str) -> &str {
+    let end = text
+        .find(|character: char| !(character.is_alphanumeric() || character == '_'))
+        .unwrap_or(text.len());
+    &text[..end]
 }
 
 // Every name the schema gives a definition, a member or a value of an
@@ -83,6 +139,23 @@ fn names(value: &Value) -> Vec<String> {
     } else {
         Vec::new()
     }
+}
+
+// Every Rust source file under a folder, its subfolders included.
+fn sources(folder: &Path) -> Vec<PathBuf> {
+    read_dir(folder)
+        .expect("a source folder")
+        .map(|entry| entry.expect("an entry").path())
+        .flat_map(|path| {
+            if path.is_dir() {
+                sources(&path)
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                vec![path]
+            } else {
+                Vec::new()
+            }
+        })
+        .collect()
 }
 
 // A name's words, lowercase: split at each underscore and where a capital
@@ -141,6 +214,27 @@ fn admits_vector_of_every_vector_holds() {
 
     // Assert
     assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn declared_of_the_crate_holds_no_word_the_vocabulary_leaves_out() {
+    // Arrange
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/core/src");
+
+    // Act
+    let found: Vec<String> = sources(&source)
+        .into_iter()
+        .map(|path| read_to_string(path).expect("a source file's text"))
+        .flat_map(|text| declared(&text))
+        .collect();
+
+    // Assert
+    let left_out: Vec<&String> = found
+        .iter()
+        .filter(|word| LEFT_OUT.contains(&word.as_str()))
+        .collect();
+    assert!(found.contains(&String::from("epoch")));
+    assert!(left_out.is_empty(), "{left_out:#?}");
 }
 
 #[test]

@@ -324,6 +324,7 @@ name = "padrino-ladder"
 version = "0.0.0"
 dependencies = [
  "boon",
+ "padrino",
  "padrino-spec-model",
  "serde_json",
  "sha2",

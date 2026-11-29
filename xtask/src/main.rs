@@ -117,21 +117,16 @@ fn run_stage2() -> ExitCode {
     // something it does not say (P1-ADR-NoLineTheSpecificationDoesNotAskFor).
     // The ladder runs the scenario tiers, so it is measured with them, the
     // library's lines the ones that count. The second measures on the build
-    // the first left. The crate joins the second when the ladder runs the
-    // vectors against it; until then they reach none of its lines.
+    // the first left.
     let measured = vec![
         String::from(CORE_PACKAGE),
-        String::from(SPEC_MODEL_PACKAGE),
-        String::from(LADDER_PACKAGE),
-    ];
-    let conformance_measured = vec![
         String::from(SPEC_MODEL_PACKAGE),
         String::from(LADDER_PACKAGE),
     ];
     let coverage = CoverageGate::new(
         &runner,
         manifest_path.clone(),
-        measured,
+        measured.clone(),
         None,
         String::from(CORE_PACKAGE),
         Some(String::from(COVERAGE_REASON)),
@@ -139,9 +134,9 @@ fn run_stage2() -> ExitCode {
     let conformance_coverage = CoverageGate::reusing_build(
         &runner,
         manifest_path.clone(),
-        conformance_measured,
+        measured,
         Some(String::from(CONFORMANCE_TIER)),
-        String::from(SPEC_MODEL_PACKAGE),
+        String::from(CORE_PACKAGE),
         Some(String::from(COVERAGE_REASON)),
     );
     let twin = TwinGate::new(&runner, manifest_path.clone(), library.clone());
