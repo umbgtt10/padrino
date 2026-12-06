@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 use alloc::boxed::Box;
-use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use crate::verification::capabilities::Capabilities;
@@ -27,12 +26,12 @@ impl<'a> Verifier<'a> {
     // The lowest signer whose signature does not verify over the statement.
     #[must_use]
     pub fn failing(&self, statement: &[u8], signatures: &[KeyedSignature]) -> Option<u64> {
-        let schemes = signatures
+        let mut schemes: Vec<u64> = signatures
             .iter()
-            .fold(BTreeSet::new(), |mut schemes, signature| {
-                schemes.insert(signature.scheme);
-                schemes
-            });
+            .map(|signature| signature.scheme)
+            .collect();
+        schemes.sort_unstable();
+        schemes.dedup();
         schemes
             .into_iter()
             .flat_map(|scheme| {
