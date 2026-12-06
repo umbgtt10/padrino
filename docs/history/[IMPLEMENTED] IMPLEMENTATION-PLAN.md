@@ -1,15 +1,21 @@
 # padrino — implementation plan
 
+> **Retired 2026-12-06, at the owner's word, every slice built.** What still binds went where it is read: the
+> additivity rules (§1) and each slice's routine (§5) are
+> [`P1-ADR-EverySliceOnlyAdds`](../ADRs/P1-ADR-EverySliceOnlyAdds.md); what waits until a protocol asks (§4) is the
+> README's roadmap and the specification's "Not yet". What follows is the plan as it last stood, the record of the order
+> padrino was built in.
+
 **Status: written 2026-11-29; all four slices built and released that day, 0.2.0 to 0.5.0, and a fifth, 0.6.0, from
-§4, when Raft asked.** The decisions are the ADRs in [`ADRs/`](ADRs/README.md); the purpose, the vocabulary and the
-commands are [`DESIGN.md`](DESIGN.md). This document says in what order padrino is built, and the rules that keep each
+§4, when Raft asked.** The decisions are the ADRs in [`ADRs/`](../ADRs/README.md); the purpose, the vocabulary and the
+commands are [`DESIGN.md`](../DESIGN.md). This document says in what order padrino is built, and the rules that keep each
 step additive.
 
 ## 1. Additivity
 
 The specification covers all four targets from the start, and the code grows as each needs it
-([`DESIGN.md`](DESIGN.md), the order). A later slice therefore never changes what an earlier one answers. Six rules hold
-every slice to that ([`P1-ADR-TheEvidenceShapesAreLeftOpen`](ADRs/P1-ADR-TheEvidenceShapesAreLeftOpen.md)):
+([`DESIGN.md`](../DESIGN.md), the order). A later slice therefore never changes what an earlier one answers. Six rules hold
+every slice to that ([`P1-ADR-TheEvidenceShapesAreLeftOpen`](../ADRs/P1-ADR-TheEvidenceShapesAreLeftOpen.md)):
 
 1. **A slice only adds:**
    - commands, outputs, rejections and failures;
@@ -54,7 +60,7 @@ All five are released, on GitHub and crates.io. Slice 5 was §4's, built when th
 - The queries `ShowEpoch` and `ShowBooks`, the checkpoint and every vector's final state.
 
 **Slice 1 also lays the ground, as the siblings' first slices did:** the workspace by role
-([`P2-ADR-WorkspaceLaidOutByRole`](ADRs/P2-ADR-WorkspaceLaidOutByRole.md)); the gates, `just stage1` and
+([`P2-ADR-WorkspaceLaidOutByRole`](../ADRs/P2-ADR-WorkspaceLaidOutByRole.md)); the gates, `just stage1` and
 `just stage2` on serge4rust; the pinned toolchain; the commit-score hook; the specification's conventions, its
 statements and its toy scheme; the model; every tier of the ladder; the vocabulary test.
 
@@ -63,7 +69,7 @@ It is the largest slice by far.
 ## 3. Integration
 
 **The crash-tolerant protocol, after slice 1**, on the owner's word: admitting a server beyond an allow-list, a
-server back under a new identity, a member's key revoked ([`DESIGN.md`](DESIGN.md), what waits on it). Its
+server back under a new identity, a member's key revoked ([`DESIGN.md`](../DESIGN.md), what waits on it). Its
 integration point -- a plug-in behind a port of its own, as cartel's was -- is built in its repository, not here.
 
 **IBFT, after slice 2**: every message's signature, its certificates, its validator set's changes.
@@ -77,7 +83,7 @@ None is built ahead of need. Each arrives as a new command, origin, value or opt
 - a revocation warranted by the authority or the chain, an optional field on `RevokeMember`;
 - ceasing to trust an authority, a command;
 - a member id of the caller's own type, a defaulted type parameter with its encoding injected
-  ([`P1-ADR-MembersAreNumbers`](ADRs/P1-ADR-MembersAreNumbers.md));
+  ([`P1-ADR-MembersAreNumbers`](../ADRs/P1-ADR-MembersAreNumbers.md));
 - a standard certificate format for a transport.
 
 ## 5. Each slice's routine

@@ -57,7 +57,7 @@ From cartel's inventory, the rows it left the protocol's because they are eviden
 Not yet in view as code. What they ask is [`DESIGN.md`](DESIGN.md)'s first table: quorum certificates as one
 aggregate or threshold signature, votes combined, timeout certificates, reconfiguration; the common coin's shares,
 decryption shares, a fresh key generation on every change of the set. padrino has held what each asks since its
-release, 0.4.0 for HotStuff and 0.5.0 for HoneyBadger BFT ([`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md) §2);
+release, 0.4.0 for HotStuff and 0.5.0 for HoneyBadger BFT ([`CHANGELOG.md`](../CHANGELOG.md));
 their rows are read when they are in view as code.
 
 ## Findings

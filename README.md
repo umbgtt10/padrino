@@ -383,8 +383,12 @@ each for the protocol that needs it:
 - **0.6.0, an admissions bound** — released: an optional bound on the admissions book, the oldest admission forgotten
   past it; for a crash-tolerant protocol admitting self-joining servers by credential.
 
-Nothing more is built ahead of need. See [IMPLEMENTATION-PLAN.md](./docs/IMPLEMENTATION-PLAN.md) for the plan and
-[DESIGN.md](./docs/DESIGN.md) for the design.
+Nothing more is built ahead of need. When a protocol asks: restoring an instance from a checkpoint, a new origin; a
+revocation warranted by the authority or the chain; ceasing to trust an authority; a member id of the caller's own
+type; a standard certificate format for a transport. Every release only adds
+([P1-ADR-EverySliceOnlyAdds](./docs/ADRs/P1-ADR-EverySliceOnlyAdds.md)); the order the slices were built in is the
+retired [implementation plan](./docs/history/%5BIMPLEMENTED%5D%20IMPLEMENTATION-PLAN.md), and the design is
+[DESIGN.md](./docs/DESIGN.md).
 
 ---
 
@@ -445,6 +449,6 @@ MIT. See [LICENSE](./LICENSE).
 - [SPEC.md](./spec/SPEC.md) — the normative specification: data model, decision table, prose and conformance vectors
 - [DESIGN.md](./docs/DESIGN.md) — the design: the one question, the vocabulary, the commands, the four targets
 - [ADRs](./docs/ADRs/README.md) — architecture decision records: the design rationale, one decision per file
-- [IMPLEMENTATION-PLAN.md](./docs/IMPLEMENTATION-PLAN.md) — the slices, and what waits until a protocol asks
+- [The implementation plan](./docs/history/%5BIMPLEMENTED%5D%20IMPLEMENTATION-PLAN.md) — retired 2026-12-06, every slice built: the order padrino was built in
 - [INVENTORY.md](./docs/INVENTORY.md) — every credential the protocols in view keep, and whose each becomes
 - [CHANGELOG.md](./CHANGELOG.md) — version history

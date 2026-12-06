@@ -7,7 +7,9 @@ Rewritten on 2026-11-29, when the owner settled what padrino is for and where it
 
 The same day, release 0.2.0's vocabulary, commands and outputs were settled to build it, adding to what is decided
 and contradicting none of it: [Settled for release 0.2.0](#settled-for-release-020). The decisions behind them are
-the ADRs in [`ADRs/`](ADRs/README.md); the order of building is [`IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md);
+the ADRs in [`ADRs/`](ADRs/README.md); every release only adds
+([`P1-ADR-EverySliceOnlyAdds`](ADRs/P1-ADR-EverySliceOnlyAdds.md)), in the order the retired
+[implementation plan](history/%5BIMPLEMENTED%5D%20IMPLEMENTATION-PLAN.md) set;
 what the protocols in view ask is [`INVENTORY.md`](INVENTORY.md).
 
 `notary` was the fourth bookkeeper's working title until 2026-11-27; the siblings name it padrino since 2026-11-29.

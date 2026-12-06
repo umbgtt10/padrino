@@ -23,6 +23,9 @@ output says changes, and nothing is ordered differently.
   signers into a `VerifiedClaim`; books with no retention, or one of 0, kept nothing of it either way. Through IBFT, a
   signed run's allocations 43,961 to 41,361, two fewer a signature check. `Books::keep` no longer looks at the
   retention first: books with none keep at most none, as a retention of 0 does, and are never handed a claim.
+- The implementation plan retired at the owner's word, every slice built: its additivity rules and each slice's
+  routine are `P1-ADR-EverySliceOnlyAdds`; what waits until a protocol asks is the README's roadmap; the plan is in
+  `docs/history/`, beside the open point closed above.
 
 #### Added
 - `Books::retains`, whether the books keep a held claim at all.
