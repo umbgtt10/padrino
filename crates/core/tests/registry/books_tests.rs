@@ -379,6 +379,16 @@ fn record_under_an_admissions_bound_of_0_keeps_none() {
 }
 
 #[test]
+fn retains_holds_of_books_with_a_retention_above_0_alone() {
+    // Arrange & Act
+    let retains =
+        [None, Some(0), Some(1)].map(|retention| Books::new(INSTANCE, retention, None).retains());
+
+    // Assert
+    assert_eq!(retains, [false, false, true]);
+}
+
+#[test]
 fn seen_holds_of_the_evidence_a_claim_kept_was_held_on_alone() {
     // Arrange
     let mut books = Books::new(INSTANCE, Some(2), None);

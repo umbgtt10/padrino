@@ -254,14 +254,16 @@ impl Clerk {
         );
         match checked {
             Ok(signers) => {
-                self.books.keep(
-                    VerifiedClaim {
-                        epoch,
-                        claim: claim.clone(),
-                        signers: signers.clone(),
-                    },
-                    evidence,
-                );
+                if self.books.retains() {
+                    self.books.keep(
+                        VerifiedClaim {
+                            epoch,
+                            claim: claim.clone(),
+                            signers: signers.clone(),
+                        },
+                        evidence,
+                    );
+                }
                 Output::ClaimHeld { signers }
             }
             Err(failure) => Output::EvidenceFailed(failure),

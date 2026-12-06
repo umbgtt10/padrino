@@ -18,8 +18,14 @@ output says changes, and nothing is ordered differently.
 - Measured for the boards' target (`thumbv7em-none-eabihf`, the release profile's defaults): the crate's code
   152,864 bytes to 116,461 (-23.8%), its sort code 58,902 to 17,864 and none of it a stable sort's. Through IBFT, a
   signed run's allocations 45,261 to 43,961: one fewer a signature check, the schemes no longer collected first.
+- A held claim's record is made only for books that keep one: the open point "A claim is copied for books that keep
+  none", closed. `Clerk::verify` asks `Books::retains` -- a retention above 0 -- before it copies the claim and its
+  signers into a `VerifiedClaim`; books with no retention, or one of 0, kept nothing of it either way. Through IBFT, a
+  signed run's allocations 43,961 to 41,361, two fewer a signature check. `Books::keep` no longer looks at the
+  retention first: books with none keep at most none, as a retention of 0 does, and are never handed a claim.
 
 #### Added
+- `Books::retains`, whether the books keep a held claim at all.
 - `Ascending`'s tests: every order of five entries, two keys repeated, and two hundred entries over four keys, each
   ordered as the standard library's stable sort orders them.
 

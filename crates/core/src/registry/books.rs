@@ -153,12 +153,11 @@ impl Books {
             .any(|trusted| trusted.id == authority)
     }
 
-    // A claim held, kept with the evidence it was held on, when there is a
-    // retention and none alike is kept; the oldest forgotten past the retention.
+    // A claim held, kept with the evidence it was held on when none alike is
+    // kept; the oldest forgotten past the retention. Books with no retention
+    // keep at most none, as a retention of 0 does -- and are never handed a
+    // claim, since its record is made only when they retain.
     pub fn keep(&mut self, claim: VerifiedClaim, evidence: &Evidence) {
-        let Some(retention) = self.retention else {
-            return;
-        };
         if self.verified.iter().any(|kept| kept.claim == claim) {
             return;
         }
@@ -167,7 +166,7 @@ impl Books {
             evidence: evidence.clone(),
         });
         self.verified
-            .drain(..Self::excess(self.verified.len(), retention));
+            .drain(..Self::excess(self.verified.len(), self.retention.unwrap_or(0)));
     }
 
     #[must_use]
@@ -196,6 +195,13 @@ impl Books {
             self.admissions
                 .drain(..Self::excess(self.admissions.len(), bound));
         }
+    }
+
+    // Whether the books keep a claim at all: a retention above 0. Asked before a
+    // claim's record is made, so books that keep none never pay for one.
+    #[must_use]
+    pub fn retains(&self) -> bool {
+        self.retention.is_some_and(|most| most > 0)
     }
 
     pub fn revoke(&mut self, member: u64) {
