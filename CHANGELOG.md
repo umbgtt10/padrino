@@ -5,8 +5,12 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
-The books' space, for the boards: no B-tree left in padrino. Nothing an output says changes; the specification is
-untouched.
+## [0.6.2] — 2026-12-06
+
+### Published on crates.io
+
+A patch release. The books' space, for the boards: no B-tree left in padrino. Nothing an output says changes and
+nothing public changes: conforms to the specification's version 0.6.0, its 212 vectors answered alike.
 
 #### Changed
 - The members revoked are a list, ascending, each revocation growing it by the one alone: eight bytes a member where

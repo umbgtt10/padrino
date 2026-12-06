@@ -17,7 +17,7 @@ for the next.
 
 **Five slices are built** (0.6.0, 2026-11-29): credentials, for crash-tolerant protocols; quorums, for IBFT;
 aggregates, for HotStuff; shares, for HoneyBadger BFT; and an admissions bound, for a crash-tolerant protocol admitting
-newcomers by credential -- conformant to version 0.6.0 of the specification in [`spec/`](spec/SPEC.md). Version 0.6.1
+newcomers by credential -- conformant to version 0.6.0 of the specification in [`spec/`](spec/SPEC.md). Version 0.6.2
 is on [crates.io](https://crates.io/crates/padrino).
 
 ---
@@ -301,7 +301,7 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 | Crappy functions (CRAP score) | 0 |
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
 | `no_std` | Verified on `thumbv7em-none-eabihf`, the crate and its model |
-| Published | [crates.io](https://crates.io/crates/padrino) 0.6.1 |
+| Published | [crates.io](https://crates.io/crates/padrino) 0.6.2 |
 
 ---
 
@@ -384,6 +384,8 @@ each for the protocol that needs it:
   past it; for a crash-tolerant protocol admitting self-joining servers by credential.
 - **0.6.1, smaller** — released: every sort through one, so a board's flash no longer pays a stable sort per kind of
   entry, and a held claim's record made only for books that keep one.
+- **0.6.2, smaller still** — released: no B-tree left, the members revoked and the equivocation query's digests in
+  lists.
 
 Nothing more is built ahead of need. When a protocol asks: restoring an instance from a checkpoint, a new origin; a
 revocation warranted by the authority or the chain; ceasing to trust an authority; a member id of the caller's own
