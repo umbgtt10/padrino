@@ -5,6 +5,24 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
+The boards' flash: padrino 0.6.0 cost an STM32F767's image 102,576 bytes, about 60 KB of it the standard library's
+stable sort, compiled once for each kind of entry padrino sorts (`etheram-ibft`'s open point, 2026-12-06). Nothing an
+output says changes, and nothing is ordered differently.
+
+#### Changed
+- Every sort goes through one: `rows::ascending::Ascending` sorts each entry's key with its place, unstably -- the
+  place breaks every tie, so equal keys keep the order given, as a stable sort keeps them -- and either answers those
+  places or moves the entries into them. A book's holders by id and their keys by scheme, a statement's members and
+  keys, and a group's shares by signer share that one sort's code, where each compiled a stable sort of its own. A
+  signature check gathers its schemes by inserting each, not by collecting them, which sorted them stably first.
+- Measured for the boards' target (`thumbv7em-none-eabihf`, the release profile's defaults): the crate's code
+  152,864 bytes to 116,461 (-23.8%), its sort code 58,902 to 17,864 and none of it a stable sort's. Through IBFT, a
+  signed run's allocations 45,261 to 43,961: one fewer a signature check, the schemes no longer collected first.
+
+#### Added
+- `Ascending`'s tests: every order of five entries, two keys repeated, and two hundred entries over four keys, each
+  ordered as the standard library's stable sort orders them.
+
 ## [0.6.0] — 2026-11-29
 
 ### Published on crates.io

@@ -7,6 +7,7 @@ use crate::failure::Failure;
 use crate::registry::books::Books;
 use crate::registry::epoch_record::EpochRecord;
 use crate::registry::group_key::GroupKey;
+use crate::rows::ascending::Ascending;
 use crate::rows::signer_rows::SignerRows;
 use crate::rows::signer_set::SignerSet;
 use crate::traits::decryption_shares::DecryptionShares;
@@ -102,8 +103,8 @@ impl<'a> ShareRows<'a> {
         })?;
         let pairs: Vec<(u64, u64)> = named.iter().map(|signer| (*signer, group.scheme)).collect();
         signers.keyed(&pairs)?;
-        let mut ascending: Vec<&Share> = shares.iter().collect();
-        ascending.sort_by_key(|share| share.signer);
+        let ascending: Vec<&Share> =
+            Ascending::sorted(shares.iter().collect(), |share| share.signer);
         if let Some(share) = ascending.iter().find(|share| {
             signers
                 .key(share.signer, group.scheme)

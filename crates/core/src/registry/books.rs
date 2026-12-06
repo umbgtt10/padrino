@@ -18,6 +18,7 @@ use crate::registry::group_key::GroupKey;
 use crate::registry::transcript::Transcript;
 use crate::registry::verified_book::VerifiedBook;
 use crate::registry::verified_claim::VerifiedClaim;
+use crate::rows::ascending::Ascending;
 use crate::warrants::claim::Claim;
 use crate::warrants::evidence::Evidence;
 
@@ -236,20 +237,18 @@ impl Books {
 
     // Holders by id, each with its keys by scheme.
     fn by_id(holders: Vec<Member>) -> Vec<Member> {
-        let mut holders: Vec<Member> = holders
+        let holders: Vec<Member> = holders
             .into_iter()
             .map(|holder| Member {
                 id: holder.id,
                 keys: Self::by_scheme(holder.keys),
             })
             .collect();
-        holders.sort_by_key(|holder| holder.id);
-        holders
+        Ascending::sorted(holders, |holder| holder.id)
     }
 
-    fn by_scheme(mut keys: Vec<Key>) -> Vec<Key> {
-        keys.sort_by_key(|key| key.scheme);
-        keys
+    fn by_scheme(keys: Vec<Key>) -> Vec<Key> {
+        Ascending::sorted(keys, |key| key.scheme)
     }
 
     // How many of a book's entries, the oldest first, lie past the most it

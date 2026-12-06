@@ -27,10 +27,12 @@ impl<'a> Verifier<'a> {
     // The lowest signer whose signature does not verify over the statement.
     #[must_use]
     pub fn failing(&self, statement: &[u8], signatures: &[KeyedSignature]) -> Option<u64> {
-        let schemes: BTreeSet<u64> = signatures
+        let schemes = signatures
             .iter()
-            .map(|signature| signature.scheme)
-            .collect();
+            .fold(BTreeSet::new(), |mut schemes, signature| {
+                schemes.insert(signature.scheme);
+                schemes
+            });
         schemes
             .into_iter()
             .flat_map(|scheme| {
