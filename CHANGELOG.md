@@ -5,9 +5,15 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
-The boards' flash: padrino 0.6.0 cost an STM32F767's image 102,576 bytes, about 60 KB of it the standard library's
-stable sort, compiled once for each kind of entry padrino sorts (`etheram-ibft`'s open point, 2026-12-06). Nothing an
-output says changes, and nothing is ordered differently.
+## [0.6.1] — 2026-12-06
+
+### Published on crates.io
+
+A patch release. The boards' flash: padrino 0.6.0 cost an STM32F767's image 102,576 bytes, about 60 KB of it the
+standard library's stable sort, compiled once for each kind of entry padrino sorts (`etheram-ibft`'s open point,
+2026-12-06). Built as a dependency for `thumbv7em-none-eabihf` at the release profile's defaults, the crate's code goes
+from 148,155 bytes to 110,365 (-25.5%), and at opt-level "s" from 85,961 to 74,253. Nothing an output says changes and
+nothing is ordered differently: conforms to the specification's version 0.6.0, its 212 vectors answered alike.
 
 #### Changed
 - Every sort goes through one: `rows::ascending::Ascending` sorts each entry's key with its place, unstably -- the
