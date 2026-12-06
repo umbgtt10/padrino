@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Umberto Gotti
 // SPDX-License-Identifier: MIT
 
-use alloc::collections::BTreeMap;
-use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use crate::instance_id::InstanceId;
@@ -36,7 +34,7 @@ pub struct Books {
     epochs: Vec<EpochRecord>,
     admissions: Vec<Admission>,
     admissions_bound: Option<u64>,
-    revoked: BTreeSet<u64>,
+    revoked: Vec<u64>,
     retention: Option<u64>,
     verified: Vec<KeptClaim>,
     transcripts: Vec<Transcript>,
@@ -56,7 +54,7 @@ impl Books {
             epochs: Vec::new(),
             admissions: Vec::new(),
             admissions_bound,
-            revoked: BTreeSet::new(),
+            revoked: Vec::new(),
             retention,
             verified: Vec::new(),
             transcripts: Vec::new(),
@@ -77,7 +75,7 @@ impl Books {
             epochs: self.epochs.clone(),
             admissions: self.admissions.clone(),
             admissions_bound: self.admissions_bound,
-            revoked: self.revoked.iter().copied().collect(),
+            revoked: self.revoked.clone(),
             verified: self.retention.map(|retention| VerifiedBook {
                 retention,
                 claims: self
@@ -106,23 +104,22 @@ impl Books {
     // digests differ, ascending, with those digests ascending (§13).
     #[must_use]
     pub fn equivocations(&self, kind: u64, slot: u64) -> Vec<Equivocation> {
-        let mut signed: BTreeMap<u64, BTreeSet<&[u8]>> = BTreeMap::new();
+        let mut signed: Vec<(u64, &[u8])> = Vec::new();
         for kept in &self.verified {
             let claim = &kept.claim.claim;
             if claim.kind == kind && claim.slot == Some(slot) {
                 for signer in &kept.claim.signers {
-                    signed.entry(*signer).or_default().insert(&claim.digest);
+                    signed.push((*signer, &claim.digest));
                 }
             }
         }
-        signed
-            .into_iter()
-            .filter(|(_, digests)| digests.len() > 1)
-            .map(|(signer, digests)| Equivocation {
-                signer,
-                digests: digests.into_iter().map(<[u8]>::to_vec).collect(),
-            })
-            .collect()
+        let mut found = Vec::new();
+        for places in
+            Ascending::places(&signed, |pair| pair.0).chunk_by(|one, other| one.0 == other.0)
+        {
+            found.extend(Self::equivocation(&signed, places));
+        }
+        found
     }
 
     // An epoch held, taking the group key a transcript held for it.
@@ -143,7 +140,7 @@ impl Books {
 
     #[must_use]
     pub fn is_revoked(&self, member: u64) -> bool {
-        self.revoked.contains(&member)
+        self.revoked.binary_search(&member).is_ok()
     }
 
     #[must_use]
@@ -204,8 +201,15 @@ impl Books {
         self.retention.is_some_and(|most| most > 0)
     }
 
+    // A member revoked, in its place among those revoked before, ascending,
+    // the list grown by the one alone; a member revoked already is refused
+    // before it reaches the books.
     pub fn revoke(&mut self, member: u64) {
-        self.revoked.insert(member);
+        self.revoked.reserve_exact(1);
+        self.revoked.insert(
+            self.revoked.partition_point(|revoked| *revoked < member),
+            member,
+        );
     }
 
     // Whether a claim kept was held on this very evidence, signature for
@@ -255,6 +259,21 @@ impl Books {
 
     fn by_scheme(keys: Vec<Key>) -> Vec<Key> {
         Ascending::sorted(keys, |key| key.scheme)
+    }
+
+    // A signer's digests, each once, ascending -- an equivocation when there are
+    // two or more.
+    fn equivocation(signed: &[(u64, &[u8])], places: &[(u64, usize)]) -> Option<Equivocation> {
+        let mut digests: Vec<&[u8]> = Vec::with_capacity(places.len());
+        for (_, place) in places {
+            let digest = signed[*place].1;
+            digests.insert(digests.partition_point(|held| *held < digest), digest);
+        }
+        digests.dedup();
+        (digests.len() > 1).then(|| Equivocation {
+            signer: places[0].0,
+            digests: digests.into_iter().map(<[u8]>::to_vec).collect(),
+        })
     }
 
     // How many of a book's entries, the oldest first, lie past the most it

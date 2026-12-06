@@ -248,6 +248,22 @@ fn equivocations_of_a_kind_and_slot_name_each_signer_behind_two_digests() {
     );
 }
 
+// One claim held twice, by two sets of signers that share one: that signer is
+// behind one digest, kept twice, and no equivocation.
+#[test]
+fn equivocations_of_a_signer_behind_one_digest_kept_twice_are_none() {
+    // Arrange
+    let mut books = Books::new(INSTANCE, Some(8), None);
+    books.keep(kept(7, 0xaa, Some(9), &[1, 2]), &individually(vec![]));
+    books.keep(kept(7, 0xaa, Some(9), &[1, 3]), &individually(vec![]));
+
+    // Act
+    let equivocations = books.equivocations(7, 9);
+
+    // Assert
+    assert_eq!(equivocations, []);
+}
+
 #[test]
 fn is_revoked_holds_of_a_member_revoked_alone() {
     // Arrange

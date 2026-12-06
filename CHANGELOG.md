@@ -5,6 +5,29 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
+## [0.6.2] — 2026-12-06
+
+### Published on crates.io
+
+A patch release. The books' space, for the boards: no B-tree left in padrino. Nothing an output says changes and
+nothing public changes: conforms to the specification's version 0.6.0, its 212 vectors answered alike.
+
+#### Changed
+- The members revoked are a list, ascending, each revocation growing it by the one alone: eight bytes a member where
+  a B-tree held a node of eleven -- three revoked hold 24 bytes where they held 104. A member revoked already is
+  refused before the books, so a revocation inserts in its place with nothing to look for.
+- The equivocation query gathers each signer's digests of the kind and slot as pairs, groups them by signer through
+  the one sort of keys and places, and keeps each signer's digests ascending, each once -- where a map of sets held
+  them. The repeats a form names, and the schemes a signature check gathers, are found by sorting, not by a set.
+- Measured for the boards' target (`thumbv7em-none-eabihf`), the crate built as a dependency: 110,487 bytes to
+  102,337 at the release profile's defaults (-7.4%), 74,363 to 62,319 at opt-level "s" (-16.2%); its B-tree code,
+  15,444 bytes, gone. Through IBFT, a signed run's allocations 37,461 to 36,161, its bytes allocated -2.7%.
+
+#### Added
+- The books' test of one claim held twice by two sets of signers that share one: that signer is behind one digest,
+  and no equivocation. The map of sets deduplicated it unasked; the list does so on purpose, and the test says so.
+- The memory tier's members revoked, eight bytes each.
+
 ## [0.6.1] — 2026-12-06
 
 ### Published on crates.io
