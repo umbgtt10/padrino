@@ -451,7 +451,7 @@ more than the number of the receipt that carries it.
 
 ## 16. Not yet
 
-The order of building is [`IMPLEMENTATION-PLAN.md`](../docs/IMPLEMENTATION-PLAN.md). Each later version only adds.
+Each later version only adds ([`P1-ADR-EverySliceOnlyAdds`](../docs/ADRs/P1-ADR-EverySliceOnlyAdds.md)).
 
 - **When a protocol asks:** restoring from a checkpoint; a revocation's warrant; ceasing to trust an authority.
 

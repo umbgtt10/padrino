@@ -9,7 +9,7 @@ marks the dependency tier, not importance:
 
 The ADRs say *why*; [`../DESIGN.md`](../DESIGN.md) says *how*: the purpose the owner settled, the vocabulary, the
 commands and what is still open. [`../INVENTORY.md`](../INVENTORY.md) is what the protocols in view ask of
-credentials, and [`../IMPLEMENTATION-PLAN.md`](../IMPLEMENTATION-PLAN.md) the order of building.
+credentials, and [`P1-ADR-EverySliceOnlyAdds`](P1-ADR-EverySliceOnlyAdds.md) what keeps every release additive.
 
 Two ADRs settle, for release 0.2.0, items the design left proposed or open, and say so in their status:
 `P1-ADR-MembersAreNumbers` and `P1-ADR-ARevocationIsTheProtocolsWord`. They await the owner's review.
@@ -41,6 +41,7 @@ Two ADRs settle, for release 0.2.0, items the design left proposed or open, and 
 | [P1-ADR-MembersAreNumbers](P1-ADR-MembersAreNumbers.md) | Accepted, for review | Member and authority ids are u64 in 0.2.0: a statement must write them, which a value marker cannot. |
 | [P1-ADR-ConformanceOnAToyScheme](P1-ADR-ConformanceOnAToyScheme.md) | Accepted | The vectors run on a toy scheme any implementation can write; a real adapter, and its known-answer tests, are its implementer's. |
 | [P1-ADR-TheEvidenceShapesAreLeftOpen](P1-ADR-TheEvidenceShapesAreLeftOpen.md) | Accepted | Aggregates, thresholds, shares, rules and a group key, added in 0.3.0 to 0.5.0; five guards keep every 0.2.0 answer and vector valid. |
+| [P1-ADR-EverySliceOnlyAdds](P1-ADR-EverySliceOnlyAdds.md) | Accepted | Every release only adds -- six rules -- and each slice follows one routine, the specification first; from the retired implementation plan. |
 | [P2-ADR-TestingLadder](P2-ADR-TestingLadder.md) | Accepted | Seven tiers -- unit, conformance, exhaustive matrix, property, cluster simulation, replay, memory. |
 | [P2-ADR-WorkspaceLaidOutByRole](P2-ADR-WorkspaceLaidOutByRole.md) | Accepted | `spec/`, `crates/`, `validation/`, `xtask/`, as the siblings. |
 

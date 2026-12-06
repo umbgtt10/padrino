@@ -5,6 +5,39 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-06
+
+### Published on crates.io
+
+A patch release. The boards' flash: padrino 0.6.0 cost an STM32F767's image 102,576 bytes, about 60 KB of it the
+standard library's stable sort, compiled once for each kind of entry padrino sorts (`etheram-ibft`'s open point,
+2026-12-06). Built as a dependency for `thumbv7em-none-eabihf` at the release profile's defaults, the crate's code goes
+from 148,155 bytes to 110,365 (-25.5%), and at opt-level "s" from 85,961 to 74,253. Nothing an output says changes and
+nothing is ordered differently: conforms to the specification's version 0.6.0, its 212 vectors answered alike.
+
+#### Changed
+- Every sort goes through one: `rows::ascending::Ascending` sorts each entry's key with its place, unstably -- the
+  place breaks every tie, so equal keys keep the order given, as a stable sort keeps them -- and either answers those
+  places or moves the entries into them. A book's holders by id and their keys by scheme, a statement's members and
+  keys, and a group's shares by signer share that one sort's code, where each compiled a stable sort of its own. A
+  signature check gathers its schemes by inserting each, not by collecting them, which sorted them stably first.
+- Measured for the boards' target (`thumbv7em-none-eabihf`, the release profile's defaults): the crate's code
+  152,864 bytes to 116,461 (-23.8%), its sort code 58,902 to 17,864 and none of it a stable sort's. Through IBFT, a
+  signed run's allocations 45,261 to 43,961: one fewer a signature check, the schemes no longer collected first.
+- A held claim's record is made only for books that keep one: the open point "A claim is copied for books that keep
+  none", closed. `Clerk::verify` asks `Books::retains` -- a retention above 0 -- before it copies the claim and its
+  signers into a `VerifiedClaim`; books with no retention, or one of 0, kept nothing of it either way. Through IBFT, a
+  signed run's allocations 43,961 to 41,361, two fewer a signature check. `Books::keep` no longer looks at the
+  retention first: books with none keep at most none, as a retention of 0 does, and are never handed a claim.
+- The implementation plan retired at the owner's word, every slice built: its additivity rules and each slice's
+  routine are `P1-ADR-EverySliceOnlyAdds`; what waits until a protocol asks is the README's roadmap; the plan is in
+  `docs/history/`, beside the open point closed above.
+
+#### Added
+- `Books::retains`, whether the books keep a held claim at all.
+- `Ascending`'s tests: every order of five entries, two keys repeated, and two hundred entries over four keys, each
+  ordered as the standard library's stable sort orders them.
+
 ## [0.6.0] — 2026-11-29
 
 ### Published on crates.io

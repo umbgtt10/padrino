@@ -43,7 +43,7 @@ one, the transcripts' group keys when any is held, and the next receipt's number
 **An instance has one origin: fresh.** A restarted node is a new instance under a new incarnation, and
 learns its epochs again from what its protocol keeps: the founding, and each certification, whose evidence is
 checked again. Restoring from a checkpoint is a later origin, when a protocol asks
-([`../IMPLEMENTATION-PLAN.md`](../IMPLEMENTATION-PLAN.md) §4).
+(the README's [roadmap](../../README.md#roadmap)).
 
 **Forgetting is safe.** A fresh instance trusts less, never more: an epoch it has not been shown is refused as not
 held, so a crash can make padrino refuse a genuine claim, never accept a forged one.

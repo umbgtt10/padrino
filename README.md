@@ -17,7 +17,7 @@ for the next.
 
 **Five slices are built** (0.6.0, 2026-11-29): credentials, for crash-tolerant protocols; quorums, for IBFT;
 aggregates, for HotStuff; shares, for HoneyBadger BFT; and an admissions bound, for a crash-tolerant protocol admitting
-newcomers by credential -- conformant to version 0.6.0 of the specification in [`spec/`](spec/SPEC.md). Version 0.6.0
+newcomers by credential -- conformant to version 0.6.0 of the specification in [`spec/`](spec/SPEC.md). Version 0.6.1
 is on [crates.io](https://crates.io/crates/padrino).
 
 ---
@@ -282,7 +282,7 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 |---|---|---|
 | [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 38 rows and 212 conformance vectors, each receipt written by hand | — |
 | `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 147 |
-| `crates/core/` unit tests | Each type and each row in isolation, and the front page's and the README's examples | 129 |
+| `crates/core/` unit tests | Each type and each row in isolation, and the front page's and the README's examples | 135 |
 | `validation/toy-scheme/` | The specification's toy scheme, for every shape, as the capabilities every tier injects | 12 |
 | `validation/ladder/` | Conformance of the model and of the crate, with single signatures and with batches; every command in every situation over small sets, against the model; properties over random sequences, bounded admissions among them; logs replayed | 38 |
 | `validation/core-validation/` | A seeded cluster simulation: a chain of certifications, single or by a quorum, honest and forged, lost, duplicated and reordered, nodes restarting fresh, agreement and validity checked across them | 15 |
@@ -296,12 +296,12 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 |---|---|
 | Core productive LOC | ~1,700 |
 | Specification | [`spec/`](./spec/SPEC.md) 0.6.0 — its independent model and the crate answer all 212 vectors as written |
-| Total tests | 353 |
+| Total tests | 359 |
 | Code coverage (productive) | 100%, over every tier and over the conformance tier alone |
 | Crappy functions (CRAP score) | 0 |
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
 | `no_std` | Verified on `thumbv7em-none-eabihf`, the crate and its model |
-| Published | [crates.io](https://crates.io/crates/padrino) 0.6.0 |
+| Published | [crates.io](https://crates.io/crates/padrino) 0.6.1 |
 
 ---
 
@@ -382,9 +382,15 @@ each for the protocol that needs it:
   HoneyBadger BFT.
 - **0.6.0, an admissions bound** — released: an optional bound on the admissions book, the oldest admission forgotten
   past it; for a crash-tolerant protocol admitting self-joining servers by credential.
+- **0.6.1, smaller** — released: every sort through one, so a board's flash no longer pays a stable sort per kind of
+  entry, and a held claim's record made only for books that keep one.
 
-Nothing more is built ahead of need. See [IMPLEMENTATION-PLAN.md](./docs/IMPLEMENTATION-PLAN.md) for the plan and
-[DESIGN.md](./docs/DESIGN.md) for the design.
+Nothing more is built ahead of need. When a protocol asks: restoring an instance from a checkpoint, a new origin; a
+revocation warranted by the authority or the chain; ceasing to trust an authority; a member id of the caller's own
+type; a standard certificate format for a transport. Every release only adds
+([P1-ADR-EverySliceOnlyAdds](./docs/ADRs/P1-ADR-EverySliceOnlyAdds.md)); the order the slices were built in is the
+retired [implementation plan](./docs/history/%5BIMPLEMENTED%5D%20IMPLEMENTATION-PLAN.md), and the design is
+[DESIGN.md](./docs/DESIGN.md).
 
 ---
 
@@ -445,6 +451,6 @@ MIT. See [LICENSE](./LICENSE).
 - [SPEC.md](./spec/SPEC.md) — the normative specification: data model, decision table, prose and conformance vectors
 - [DESIGN.md](./docs/DESIGN.md) — the design: the one question, the vocabulary, the commands, the four targets
 - [ADRs](./docs/ADRs/README.md) — architecture decision records: the design rationale, one decision per file
-- [IMPLEMENTATION-PLAN.md](./docs/IMPLEMENTATION-PLAN.md) — the slices, and what waits until a protocol asks
+- [The implementation plan](./docs/history/%5BIMPLEMENTED%5D%20IMPLEMENTATION-PLAN.md) — retired 2026-12-06, every slice built: the order padrino was built in
 - [INVENTORY.md](./docs/INVENTORY.md) — every credential the protocols in view keep, and whose each becomes
 - [CHANGELOG.md](./CHANGELOG.md) — version history

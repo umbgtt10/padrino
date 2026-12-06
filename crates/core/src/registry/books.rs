@@ -18,6 +18,7 @@ use crate::registry::group_key::GroupKey;
 use crate::registry::transcript::Transcript;
 use crate::registry::verified_book::VerifiedBook;
 use crate::registry::verified_claim::VerifiedClaim;
+use crate::rows::ascending::Ascending;
 use crate::warrants::claim::Claim;
 use crate::warrants::evidence::Evidence;
 
@@ -152,12 +153,11 @@ impl Books {
             .any(|trusted| trusted.id == authority)
     }
 
-    // A claim held, kept with the evidence it was held on, when there is a
-    // retention and none alike is kept; the oldest forgotten past the retention.
+    // A claim held, kept with the evidence it was held on when none alike is
+    // kept; the oldest forgotten past the retention. Books with no retention
+    // keep at most none, as a retention of 0 does -- and are never handed a
+    // claim, since its record is made only when they retain.
     pub fn keep(&mut self, claim: VerifiedClaim, evidence: &Evidence) {
-        let Some(retention) = self.retention else {
-            return;
-        };
         if self.verified.iter().any(|kept| kept.claim == claim) {
             return;
         }
@@ -166,7 +166,7 @@ impl Books {
             evidence: evidence.clone(),
         });
         self.verified
-            .drain(..Self::excess(self.verified.len(), retention));
+            .drain(..Self::excess(self.verified.len(), self.retention.unwrap_or(0)));
     }
 
     #[must_use]
@@ -195,6 +195,13 @@ impl Books {
             self.admissions
                 .drain(..Self::excess(self.admissions.len(), bound));
         }
+    }
+
+    // Whether the books keep a claim at all: a retention above 0. Asked before a
+    // claim's record is made, so books that keep none never pay for one.
+    #[must_use]
+    pub fn retains(&self) -> bool {
+        self.retention.is_some_and(|most| most > 0)
     }
 
     pub fn revoke(&mut self, member: u64) {
@@ -236,20 +243,18 @@ impl Books {
 
     // Holders by id, each with its keys by scheme.
     fn by_id(holders: Vec<Member>) -> Vec<Member> {
-        let mut holders: Vec<Member> = holders
+        let holders: Vec<Member> = holders
             .into_iter()
             .map(|holder| Member {
                 id: holder.id,
                 keys: Self::by_scheme(holder.keys),
             })
             .collect();
-        holders.sort_by_key(|holder| holder.id);
-        holders
+        Ascending::sorted(holders, |holder| holder.id)
     }
 
-    fn by_scheme(mut keys: Vec<Key>) -> Vec<Key> {
-        keys.sort_by_key(|key| key.scheme);
-        keys
+    fn by_scheme(keys: Vec<Key>) -> Vec<Key> {
+        Ascending::sorted(keys, |key| key.scheme)
     }
 
     // How many of a book's entries, the oldest first, lie past the most it

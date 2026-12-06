@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 use crate::key::Key;
 use crate::member::Member;
 use crate::registry::group_key::GroupKey;
+use crate::rows::ascending::Ascending;
 use crate::warrants::claim::Claim;
 
 const PREFIX: &[u8] = b"padrino";
@@ -79,15 +80,14 @@ impl Statement {
     // Entries in ascending order of their scheme or id: their number, then each
     // one's scheme or id and the rest of it.
     fn listed<T>(entries: &[T], id: impl Fn(&T) -> u64, rest: impl Fn(&T) -> Vec<u8>) -> Vec<u8> {
-        let mut sorted: Vec<&T> = entries.iter().collect();
-        sorted.sort_by_key(|entry| id(entry));
-        (sorted.len() as u64)
+        let places = Ascending::places(entries, id);
+        (places.len() as u64)
             .to_be_bytes()
             .into_iter()
             .chain(
-                sorted
-                    .into_iter()
-                    .flat_map(|entry| id(entry).to_be_bytes().into_iter().chain(rest(entry))),
+                places.into_iter().flat_map(|(id, place)| {
+                    id.to_be_bytes().into_iter().chain(rest(&entries[place]))
+                }),
             )
             .collect()
     }
