@@ -1059,6 +1059,166 @@
    "id": "212-a-bound-and-a-retention-each-keep-their-own-book",
    "version": "0.6.0",
    "sha256": "1d7beb38f35256947404e31be00f4a0fad6957226d582eeb5690d8d1e446d589"
+  },
+  {
+   "id": "213-ascending-epochs-certify-past-a-gap",
+   "version": "0.7.0",
+   "sha256": "cfc14c6d3c0acc0e1cc10f30ff42726fc4cc0c1da85619aad7acb7d7b9ca8ea3"
+  },
+  {
+   "id": "214-ascending-epochs-refuse-the-latest-again",
+   "version": "0.7.0",
+   "sha256": "e8e51699840f1b7145b6198f5df4a94404208a8cd231c7023d690866c713b77c"
+  },
+  {
+   "id": "215-ascending-epochs-refuse-an-epoch-below",
+   "version": "0.7.0",
+   "sha256": "f6abc57e896ae4d11cef26461a9edba52570e2c655a1cb3aeae2b30b29e1d84a"
+  },
+  {
+   "id": "216-ascending-epochs-end-at-the-top-of-u64",
+   "version": "0.7.0",
+   "sha256": "d35af6ee9713d422cd27cfd226415256fbd63f43769b708c9e46eb678821d7e6"
+  },
+  {
+   "id": "217-consecutive-epochs-still-refuse-a-gap",
+   "version": "0.7.0",
+   "sha256": "ee3bb035f2ceff65ecc7425a083a532ca6bf9557a89b3e0a3222dac071e65ab1"
+  },
+  {
+   "id": "218-ascending-epochs-take-a-transcript-past-a-gap",
+   "version": "0.7.0",
+   "sha256": "9386138c7ec18823586716c52c4d27a2be07cd92f37e9497c4a56b4bb0fda031"
+  },
+  {
+   "id": "219-ascending-epochs-refuse-a-transcript-not-above",
+   "version": "0.7.0",
+   "sha256": "4567f40829f4fa0d804df8f97fca02356c097871422b71ab61b216e7793efb7b"
+  },
+  {
+   "id": "220-a-transcript-for-a-skipped-epoch-is-no-longer-held",
+   "version": "0.7.0",
+   "sha256": "f8e355e6668c944e1ebb3fa3f0c351c660a75d2007388ae6a26284f4a542b981"
+  },
+  {
+   "id": "221-a-transcript-above-the-epoch-certified-stays-held",
+   "version": "0.7.0",
+   "sha256": "3639f222fc139db8e9050a8bb1d60e0fccdace47644874dc5a5b24151457412b"
+  },
+  {
+   "id": "222-the-oldest-epoch-forgotten-past-the-bound",
+   "version": "0.7.0",
+   "sha256": "48a4a70f45fbd3ef840b675918d082aa937b388d4394d4db7141cb1893566cae"
+  },
+  {
+   "id": "223-an-epochs-bound-of-0-holds-the-latest-alone",
+   "version": "0.7.0",
+   "sha256": "6f13a28adf8738401be8e50580ff8e57868c95021d01248ce30057b5161eb5f8"
+  },
+  {
+   "id": "224-a-claim-in-a-forgotten-epoch-is-not-held",
+   "version": "0.7.0",
+   "sha256": "fac7c9112a5cb63e9d53a6b3322ea50de4db57226545ac7b78509431e6860239"
+  },
+  {
+   "id": "225-the-chain-goes-on-from-the-latest-under-a-bound",
+   "version": "0.7.0",
+   "sha256": "92dfdc26edcb540af93b5a5a72947ad9795e8404f1c1cbde5a2b776eb3cb562e"
+  },
+  {
+   "id": "226-ascending-epochs-under-a-bound",
+   "version": "0.7.0",
+   "sha256": "3f3756788ec19a80c5cf04bf4e28926c14dee6e472c96dbdd2c83eb8f19fa2ea"
+  },
+  {
+   "id": "227-an-authority-s-claim-held",
+   "version": "0.7.0",
+   "sha256": "b857fe0d3013d9f16aafd5dfe133a53b955901841a6301b9e9dfcfa644657884"
+  },
+  {
+   "id": "228-an-authority-s-claim-named",
+   "version": "0.7.0",
+   "sha256": "d527bc6241089b6d3ff3885157216cf476007db6ed89edc598991139c306869f"
+  },
+  {
+   "id": "229-a-quorum-of-authorities",
+   "version": "0.7.0",
+   "sha256": "71e8b7d2131da663be7874df7c28038e4e84132de4fef7120c83e67e2a09f26d"
+  },
+  {
+   "id": "230-a-member-is-no-authority",
+   "version": "0.7.0",
+   "sha256": "2ae0a7e553c90aeae33120ba69ef663ce1856bd2e3205d7ffafda6f049cdca47"
+  },
+  {
+   "id": "231-an-authority-s-claim-with-no-authority-trusted",
+   "version": "0.7.0",
+   "sha256": "445b2cd59f0c62d342d4ecea4b35e954300241955c49b497557fe92724c5f23d"
+  },
+  {
+   "id": "232-an-authority-s-forged-claim",
+   "version": "0.7.0",
+   "sha256": "65f2b2b19b0a2dc81175e315d2d3d60260bba042cf579ed4dd3cf12dfa7a9833"
+  },
+  {
+   "id": "233-an-authority-s-claim-short-of-its-quorum",
+   "version": "0.7.0",
+   "sha256": "e41dda685d36392e8c02a605d5d2031f1c32219fdd3f8a96b4e09597fded0b04"
+  },
+  {
+   "id": "234-an-authority-s-claim-without-the-one-named",
+   "version": "0.7.0",
+   "sha256": "85cbe5b3a2ca36c7d3aa35c3c293ac170b198b39a228037cc90d7059e5330486"
+  },
+  {
+   "id": "235-the-authorities-hold-no-group-key",
+   "version": "0.7.0",
+   "sha256": "9febc6cea4459edaaee7cfac5576fa796239a4e19d437bc73654014d7f0b669e"
+  },
+  {
+   "id": "236-an-authority-s-claim-in-a-scheme-not-injected",
+   "version": "0.7.0",
+   "sha256": "dea41a43c5c0d55d42bafc015c67b2ab473fe6fa55b07ceb1536ce63ffba7912"
+  },
+  {
+   "id": "237-an-authority-without-the-key",
+   "version": "0.7.0",
+   "sha256": "d27d083c395382332fdec0b5ee38cad9feccb5e046b8d4a9d43ebd8ea92f5d57"
+  },
+  {
+   "id": "238-an-aggregate-of-authorities",
+   "version": "0.7.0",
+   "sha256": "580b2ab37cad8f5f1eff99e7b99d119d374cf271f6c6c8439afa75a5f123f6ca"
+  },
+  {
+   "id": "239-an-aggregate-of-authorities-forged",
+   "version": "0.7.0",
+   "sha256": "c918ca1bae84cf9db26aebce1bf33dabf73c0a44001b21485b6115500419cfe0"
+  },
+  {
+   "id": "240-an-authority-s-claim-of-no-signatures",
+   "version": "0.7.0",
+   "sha256": "cca692d9aaa134e51e0bfba9c0625be1cd8848e688e68e242cc678903478e477"
+  },
+  {
+   "id": "241-an-authority-s-claim-naming-a-signer-twice",
+   "version": "0.7.0",
+   "sha256": "325cb2d60de1310883e4c08371a63e983387ebfe76f60a560d0de11848c684c4"
+  },
+  {
+   "id": "242-an-authority-s-claim-is-not-kept",
+   "version": "0.7.0",
+   "sha256": "f57ae48e1f66a0180f2626a9eefdc7f67356560e080e7372ab7e4714b6905949"
+  },
+  {
+   "id": "243-a-revoked-member-s-id-may-be-an-authority-s",
+   "version": "0.7.0",
+   "sha256": "38eea94618053125fd1df0527a3cab3dab9b875181898f1f10e0704acdf7c242"
+  },
+  {
+   "id": "244-two-transcripts-held-ascending-by-epoch",
+   "version": "0.7.0",
+   "sha256": "ed834a785f26041b494d9149359a21c471065567cd6a4bb42ad68a8fa2a8c201"
   }
  ]
 }
