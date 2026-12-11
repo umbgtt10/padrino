@@ -76,6 +76,8 @@ fn instance(observer: Box<dyn Observer>) -> Padrino {
             instance: INSTANCE,
             retention: None,
             admissions_bound: None,
+            ascending_epochs: false,
+            epochs_bound: None,
         }),
         capabilities(),
         observer,
@@ -114,6 +116,8 @@ fn new_of_a_fresh_origin_answers_books_holding_nothing() {
                     epochs: vec![],
                     admissions: vec![],
                     admissions_bound: None,
+                    ascending_epochs: false,
+                    epochs_bound: None,
                     revoked: vec![],
                     verified: None,
                     transcripts: vec![],
@@ -132,6 +136,8 @@ fn new_of_a_fresh_origin_with_an_admissions_bound_keeps_the_admissions_under_it(
             instance: INSTANCE,
             retention: None,
             admissions_bound: Some(1),
+            ascending_epochs: false,
+            epochs_bound: None,
         }),
         capabilities(),
         Box::new(NoOpObserver),
@@ -167,6 +173,51 @@ fn new_of_a_fresh_origin_with_an_admissions_bound_keeps_the_admissions_under_it(
 }
 
 #[test]
+fn new_of_a_fresh_origin_with_ascending_epochs_and_an_epochs_bound_holds_its_epochs_so() {
+    // Arrange
+    let mut padrino = Padrino::new(
+        Origin::Fresh(Fresh {
+            instance: INSTANCE,
+            retention: None,
+            admissions_bound: None,
+            ascending_epochs: true,
+            epochs_bound: Some(1),
+        }),
+        capabilities(),
+        Box::new(NoOpObserver),
+    );
+    let _ = padrino.process(Command::FoundEpoch {
+        epoch: 10,
+        members: vec![holder(2)],
+        group_key: None,
+    });
+    let certified = Statement::epoch_set(20, &[holder(3)], None);
+    let _ = padrino.process(Command::CertifyEpoch {
+        epoch: 20,
+        members: vec![holder(3)],
+        group_key: None,
+        warrant: warrant(Root::Chain, evidence(2, &certified)),
+    });
+
+    // Act
+    let output = padrino.process(Command::ShowBooks).output;
+
+    // Assert
+    let Output::BooksShown { checkpoint } = output else {
+        panic!("the books shown, not {output:?}");
+    };
+    let held: Vec<u64> = checkpoint
+        .epochs
+        .iter()
+        .map(|record| record.epoch)
+        .collect();
+    assert_eq!(
+        (held, checkpoint.ascending_epochs, checkpoint.epochs_bound),
+        (vec![20], true, Some(1))
+    );
+}
+
+#[test]
 fn process_numbers_each_receipt_one_more_than_the_last_whatever_its_output() {
     // Arrange
     let mut padrino = instance(Box::new(NoOpObserver));
@@ -181,6 +232,33 @@ fn process_numbers_each_receipt_one_more_than_the_last_whatever_its_output() {
 
     // Assert
     assert_eq!(numbers, [1, 2, 3]);
+}
+
+#[test]
+fn process_sends_an_authority_s_claim_to_the_authorities() {
+    // Arrange
+    let mut padrino = instance(Box::new(NoOpObserver));
+    let claim = Claim {
+        kind: 7,
+        digest: vec![0xab],
+        slot: None,
+    };
+    let _ = padrino.process(Command::TrustAuthority {
+        authority: 7,
+        keys: holder(7).keys,
+    });
+
+    // Act
+    let output = padrino
+        .process(Command::VerifyAuthorityClaim {
+            claim: claim.clone(),
+            rule: Rule::AnyMember,
+            evidence: evidence(7, &Statement::claim(&claim)),
+        })
+        .output;
+
+    // Assert
+    assert_eq!(output, Output::ClaimHeld { signers: vec![7] });
 }
 
 #[test]

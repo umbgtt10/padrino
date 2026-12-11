@@ -23,6 +23,8 @@ fn state_of_a_fresh_origin_holds_nothing_and_its_first_receipt_is_1() {
             epochs: vec![],
             admissions: vec![],
             admissions_bound: None,
+            ascending_epochs: false,
+            epochs_bound: None,
             revoked: vec![],
             retention: None,
             verified: Vec::new(),

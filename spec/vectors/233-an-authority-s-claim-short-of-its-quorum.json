@@ -1,0 +1,121 @@
+{
+  "description": "A claim asking two authorities fails on one, with the number behind it.",
+  "rows": [
+    "authority-trusted",
+    "rule-not-met"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "7",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a7"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "AuthorityTrusted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "8",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a8"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "AuthorityTrusted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyAuthorityClaim": {
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "rule": {
+            "AtLeast": {
+              "signers": "2"
+            }
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "7",
+                  "scheme": "1",
+                  "bytes": "a770616472696e6f0100000000000000070000000000000001aa"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "EvidenceFailed": {
+            "RuleNotMet": {
+              "signers": "1"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [
+      {
+        "authority": "7",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "a7"
+          }
+        ]
+      },
+      {
+        "authority": "8",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "a8"
+          }
+        ]
+      }
+    ],
+    "epochs": [],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "5"
+  }
+}

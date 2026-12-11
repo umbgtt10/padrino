@@ -14,6 +14,7 @@ pub enum Rejection {
     AuthorityAlreadyTrusted,
     AlreadyFounded,
     NotTheNextEpoch { latest: u64 },
+    NotAboveTheLatest { latest: u64 },
     NoPrecedingEpoch,
     TranscriptAlreadyRecorded,
     GroupKeyContested,

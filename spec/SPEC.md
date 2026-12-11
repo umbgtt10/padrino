@@ -1,6 +1,6 @@
 # padrino — the specification
 
-**Version 0.6.0.** The four parts of this specification are versioned together: this prose, the data model in
+**Version 0.7.0.** The four parts of this specification are versioned together: this prose, the data model in
 [`schema.json`](schema.json), the decision table in [`matrix.json`](matrix.json) and the conformance vectors in
 [`vectors/`](vectors/). It is normative; the `padrino` crate is one implementation of it, and where the two disagree the
 specification is right
@@ -29,7 +29,14 @@ generations and decryption shares. Every vector of 0.2.0 to 0.4.0 is answered al
 
 **What 0.6.0 adds:** an admissions bound, given at the origin beside the retention: the most admissions the instance
 keeps, the oldest forgotten as the next is recorded, every credential still answered and recorded as before; and the
-bound in the checkpoint. Every vector of 0.2.0 to 0.5.0 is answered alike. What later versions add is §16.
+bound in the checkpoint. Every vector of 0.2.0 to 0.5.0 is answered alike.
+
+**What 0.7.0 adds:** for a protocol that numbers its signer sets as it runs -- a validator set by the height it is in
+force from -- epochs that ascend with gaps, the instance's choice at its origin, the epoch before a certified one being
+the latest held; an epochs bound, given at the origin beside the admissions bound: the most epochs the instance holds,
+the oldest forgotten as the next is held, the latest never; and a claim checked against the authorities,
+`VerifyAuthorityClaim`, for the word of an operator who is no epoch's member. Every vector of 0.2.0 to 0.6.0 is
+answered alike. What later versions add is §16.
 
 ## 1. Conventions
 
@@ -63,8 +70,9 @@ every vector released here passes unchanged there
 ## 2. An instance
 
 **An instance is created fresh**, with an instance id, optionally a retention -- the most verified claims it keeps (§5)
--- from 0.6.0 optionally an admissions bound -- the most admissions it keeps (§5) -- the capabilities it is injected
-with (§4), and an observer (§3). The instance id is a node and an incarnation; it tells one instance's receipts from
+-- from 0.6.0 optionally an admissions bound -- the most admissions it keeps (§5) -- from 0.7.0 optionally ascending
+epochs -- epochs certified with gaps between them (§5) -- and optionally an epochs bound -- the most epochs it holds
+(§5) -- the capabilities it is injected with (§4), and an observer (§3). The instance id is a node and an incarnation; it tells one instance's receipts from
 another's. The caller guarantees that an incarnation never repeats for its node: a node that restarts is a new instance
 ([`P1-ADR-TheLogIsTheRecord`](../docs/ADRs/P1-ADR-TheLogIsTheRecord.md)).
 
@@ -142,8 +150,14 @@ for one scheme, the first is used.
 
 The epochs held are consecutive: **the latest** is the highest; a founded epoch is the first, and each certified epoch
 is one more than the latest before it
-([`P1-ADR-EverySignerSetBelongsToAnEpoch`](../docs/ADRs/P1-ADR-EverySignerSetBelongsToAnEpoch.md)). An epoch, once held,
-never changes.
+([`P1-ADR-EverySignerSetBelongsToAnEpoch`](../docs/ADRs/P1-ADR-EverySignerSetBelongsToAnEpoch.md)). From 0.7.0, an
+instance given **ascending epochs** holds them ascending instead: each certified epoch is above the latest before it,
+at any distance, and the epoch before it is that latest. An epoch, once held, never changes.
+
+**The epochs bound**, from 0.7.0, when the instance is given one: once the epochs held number the bound, the oldest is
+forgotten as the next is held, so they never number more -- but the latest is never forgotten, so a bound of 0 holds
+it alone, as a bound of 1 does. An epoch forgotten is not held: a command naming it is answered as for an epoch never
+held. Without a bound every epoch is held.
 
 **The admissions** are the credentials presented, each with its answer, in the order presented (§11). From 0.6.0,
 when the instance is given an admissions bound, they are kept under it: once they number the bound, the oldest is
@@ -280,7 +294,8 @@ threshold. The protocol's word: the first epoch of a chain.
 | `repeated-scheme` | a member's keys name a scheme more than once | `CommandRejected(RepeatedScheme { scheme })`, the lowest such scheme |
 | `no-signatures` | §7 | `CommandRejected(NoSignatures)` |
 | `repeated-signer` | §7 | `CommandRejected(RepeatedSigner { signer })` |
-| `epoch-not-next` | an epoch is held, and `epoch` is not one more than the latest | `CommandRejected(NotTheNextEpoch { latest })`, the latest |
+| `epoch-not-next` | the instance is not given ascending epochs, an epoch is held, and `epoch` is not one more than the latest | `CommandRejected(NotTheNextEpoch { latest })`, the latest |
+| `epoch-not-above` | from 0.7.0: the instance is given ascending epochs, an epoch is held, and `epoch` is not above the latest | `CommandRejected(NotAboveTheLatest { latest })`, the latest |
 | `no-preceding-epoch` | no epoch is held, and the warrant's root is `Chain` | `CommandRejected(NoPrecedingEpoch)` |
 | `group-key-contested` | a transcript's group key is held for `epoch`, and `group_key` is another | `CommandRejected(GroupKeyContested)` |
 | `revoked-member` | a member is revoked | `CommandRejected(RevokedMember { member })`, the lowest such member |
@@ -294,14 +309,17 @@ writes it.
 warrant's root, its rule and the signers behind the evidence. Under the root `Chain`, the epoch before is the latest, so
 the first certified epoch of a chain follows its founding; under `Authority`, the first epoch the books hold may be
 certified, at any number. At the top of u64 no epoch follows the latest: a certification is refused as not the next
-epoch. A transcript's group key held for the epoch is no longer held: the epoch has it.
+epoch -- under ascending epochs, as not above the latest. A transcript's group key held for the epoch is no longer
+held: the epoch has it; and, from 0.7.0, neither is one held for an epoch below it, which no certification can take
+now. Under an epochs bound, the oldest epoch held is forgotten when the epochs held would number more than the bound.
 
 **`RecordTranscript` carries**, from 0.5.0: `epoch`, the epoch the group key is for; `scheme`; `transcript`, the bytes
 of a key generation the latest epoch's members ran. The protocol's word: the next epoch's group key, generated.
 
 | row | situation | output |
 |---|---|---|
-| `epoch-not-next` | an epoch is held, and `epoch` is not one more than the latest | `CommandRejected(NotTheNextEpoch { latest })`, the latest |
+| `epoch-not-next` | the instance is not given ascending epochs, an epoch is held, and `epoch` is not one more than the latest | `CommandRejected(NotTheNextEpoch { latest })`, the latest |
+| `epoch-not-above` | from 0.7.0: the instance is given ascending epochs, an epoch is held, and `epoch` is not above the latest | `CommandRejected(NotAboveTheLatest { latest })`, the latest |
 | `no-preceding-epoch` | no epoch is held | `CommandRejected(NoPrecedingEpoch)` |
 | `transcript-already-recorded` | a transcript's group key is held for `epoch` | `CommandRejected(TranscriptAlreadyRecorded)` |
 | `scheme-not-injected` | no key generations are injected for `scheme` | `EvidenceFailed(SchemeNotInjected { scheme })`, `scheme` |
@@ -349,7 +367,7 @@ bound (§5); the credential is answered alike.
 **Revoked:** the member is revoked, in every epoch, from here on. Any id may be revoked, a member of an epoch or
 not. No epoch's record changes.
 
-## 13. `VerifyClaim`, `ShowEquivocations`, `CombineShares` and `CheckDecryptionShares`
+## 13. `VerifyClaim`, `VerifyAuthorityClaim`, `ShowEquivocations`, `CombineShares` and `CheckDecryptionShares`
 
 **`VerifyClaim` carries:** `epoch`; `claim`, a kind, a digest and optionally a slot -- where in the protocol's run it
 was made, a height and a round, a view; `rule`; `evidence`. The statement is the claim's (§6). padrino never interprets
@@ -370,6 +388,21 @@ the same epoch, claim and signers. Nothing else changes but the receipt number.
 kept was held on -- the same epoch, the same claim -- need not be verified again: its signatures verified, and the
 `signature-invalid`, `aggregate-invalid` and `threshold-invalid` rows cannot apply to it. Every other row still does.
 The answer is the same either way; only the capabilities are spared.
+
+**`VerifyAuthorityClaim` carries**, from 0.7.0: `claim`; `rule`; `evidence`. The statement is the claim's (§6), as
+`VerifyClaim`'s is: the word of an authority -- an operator removing a member, rotating its key -- on a claim no epoch's
+members make ([`P1-ADR-TwoTrustRootsInOneDeployment`](../docs/ADRs/P1-ADR-TwoTrustRootsInOneDeployment.md)).
+
+| row | situation | output |
+|---|---|---|
+| `no-signatures` | §7 | `CommandRejected(NoSignatures)` |
+| `repeated-signer` | §7 | `CommandRejected(RepeatedSigner { signer })` |
+| `unknown-signer` ... `named-signer-absent` | §7, against the authorities | `EvidenceFailed(...)` |
+| `authority-claim-held` | otherwise | `ClaimHeld { signers }`, the signers behind the evidence |
+
+The authorities are no epoch's, so a revoked member is no reason to fail, and a threshold signature fails as
+`NoGroupKey`: they have none. **Nothing changes** but the receipt number: an authority's claim is not kept among the
+verified claims, which are each an epoch's.
 
 **`ShowEquivocations` carries:** `kind`; `slot`. It asks the verified claims kept, and **changes nothing** but the
 receipt number.
@@ -444,7 +477,8 @@ receipt number; padrino never decrypts.
 | `books-shown` | always | `BooksShown { checkpoint }` |
 
 **The checkpoint** is the instance id, the authorities, every epoch's record, every admission held, the members
-revoked, each in canonical order, from 0.6.0 the admissions bound when the instance is given one, the verified claims
+revoked, each in canonical order, from 0.6.0 the admissions bound when the instance is given one, from 0.7.0 whether
+its epochs ascend, when they do, and the epochs bound when it is given one, the verified claims
 with their retention when it has one, from 0.5.0 the transcripts' group keys when any is held, each with its epoch,
 ascending, and the next receipt's number. It describes the state after its own call: its next receipt number is one
 more than the number of the receipt that carries it.
@@ -470,7 +504,8 @@ none if it is anything else; and a decryption share under a member's key over a 
 by the ciphertext's. The toy scheme is injected for every shape.
 
 **A vector is an origin, steps, and a final state.** The origin is fresh, with an instance id and, from 0.3.0, a
-retention when the vector keeps verified claims, and from 0.6.0 an admissions bound when it bounds the admissions. Its
+retention when the vector keeps verified claims, from 0.6.0 an admissions bound when it bounds the admissions, and
+from 0.7.0 ascending epochs when its epochs ascend and an epochs bound when it bounds the epochs. Its
 instance is injected with the toy scheme for schemes 1 and 2, and no other. Each step is a command and the receipt it
 must be answered with. The final state is the checkpoint a `ShowBooks` issued after the last step must answer.
 

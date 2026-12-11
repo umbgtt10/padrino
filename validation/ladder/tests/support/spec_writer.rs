@@ -81,6 +81,12 @@ impl SpecWriter {
         if let Some(bound) = checkpoint.admissions_bound {
             written["admissions_bound"] = Self::number(bound);
         }
+        if checkpoint.ascending_epochs {
+            written["ascending_epochs"] = Value::Bool(true);
+        }
+        if let Some(bound) = checkpoint.epochs_bound {
+            written["epochs_bound"] = Self::number(bound);
+        }
         if !checkpoint.transcripts.is_empty() {
             written["transcripts"] = checkpoint
                 .transcripts
@@ -237,6 +243,9 @@ impl SpecWriter {
                 Self::variant("AuthorityAlreadyTrusted", json!({}))
             }
             Rejection::AlreadyFounded => Self::variant("AlreadyFounded", json!({})),
+            Rejection::NotAboveTheLatest { latest } => {
+                Self::named("NotAboveTheLatest", "latest", latest)
+            }
             Rejection::NotTheNextEpoch { latest } => {
                 Self::named("NotTheNextEpoch", "latest", latest)
             }

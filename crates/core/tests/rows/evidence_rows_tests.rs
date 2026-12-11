@@ -31,6 +31,8 @@ fn books(revoked: &[u64]) -> Books {
         },
         None,
         None,
+        false,
+        None,
     );
     books.trust(holder(7));
     books.hold(EpochRecord {
@@ -88,6 +90,8 @@ fn grouped() -> Books {
             incarnation: 1,
         },
         None,
+        None,
+        false,
         None,
     );
     books.hold(EpochRecord {

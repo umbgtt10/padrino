@@ -18,7 +18,9 @@ Every warrant -- what certifies an epoch's set or a credential -- names its **ro
 - **`Chain`:** the evidence is checked against an epoch's members: for an epoch, the epoch before; for a credential,
   the epoch it is presented in -- a member vouching for a newcomer, the sponsor of padrino's name.
 
-Both roots serve one instance, command by command.
+Both roots serve one instance, command by command. From 0.7.0 a claim, too, may be checked on the authorities' word
+(`VerifyAuthorityClaim`): an operator's say on a change no epoch's members make -- a member removed, a key rotated --
+where `VerifyClaim` checks a claim against an epoch's.
 
 ## Forcing constraints / Evidence
 

@@ -30,6 +30,8 @@ fn fresh() -> InstanceState {
         epochs: vec![],
         admissions: vec![],
         admissions_bound: None,
+        ascending_epochs: false,
+        epochs_bound: None,
         revoked: vec![],
         retention: None,
         verified: Vec::new(),
@@ -253,6 +255,8 @@ fn checkpoint_of_books_with_an_admissions_bound_shows_it_beside_the_admissions()
     // Arrange
     let state = InstanceState {
         admissions_bound: Some(0),
+        ascending_epochs: false,
+        epochs_bound: None,
         ..fresh()
     };
 

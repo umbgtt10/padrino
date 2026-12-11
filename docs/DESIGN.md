@@ -191,6 +191,7 @@ Commands are imperative and outputs past participle. One entry point, `process(c
 | `PresentCredential { newcomer, keys, epoch, warrant }` | `NewcomerAdmitted`, or `EvidenceFailed(failure)`, either recorded |
 | `RevokeMember { member }` | `MemberRevoked` |
 | `VerifyClaim { epoch, claim, rule, evidence }` | `ClaimHeld { signers }`, or `EvidenceFailed(failure)` |
+| `VerifyAuthorityClaim { claim, rule, evidence }` (0.7.0) | `ClaimHeld { signers }`, or `EvidenceFailed(failure)` |
 | `ShowEpoch { epoch }` | `EpochShown { record }` |
 | `ShowBooks` | `BooksShown { checkpoint }` |
 
@@ -221,10 +222,10 @@ the members revoked, and the next receipt's number.
 | rule | `AnyMember` | `AtLeast { signers }`, `Named { signer }` (0.3.0) |
 | root | `Authority`, `Chain` | -- |
 | failure | five | `RuleNotMet`, `NamedSignerAbsent` (0.3.0); `NoGroupKey`, `AggregateInvalid`, `ThresholdInvalid` (0.4.0); `TranscriptInvalid` (0.5.0) |
-| fresh | the instance id | an optional retention (0.3.0); an optional admissions bound (0.6.0) |
+| fresh | the instance id | an optional retention (0.3.0); an optional admissions bound (0.6.0); ascending epochs and an optional epochs bound (0.7.0) |
 | claim | kind, digest | an optional slot (0.3.0) |
 | an epoch's record | members, certification | an optional group key (0.4.0) |
-| checkpoint | five books and the next receipt | optional verified claims, with their retention (0.3.0); the transcripts held (0.5.0); the admissions bound, when given (0.6.0) |
+| checkpoint | five books and the next receipt | optional verified claims, with their retention (0.3.0); the transcripts held (0.5.0); the admissions bound, when given (0.6.0); whether the epochs ascend, when they do, and the epochs bound, when given (0.7.0) |
 | capabilities | single signatures, batches | aggregates, threshold signatures (0.4.0); key generations, decryption shares (0.5.0) |
 
 ### What this settles of the sections below
@@ -318,6 +319,36 @@ Settled on 2026-11-29 to build release 0.5.0, HoneyBadger BFT's; for the owner's
   open point it was.
 - **The toy scheme** makes a transcript the members' keys one after another, then the group key's bytes, counted,
   then its threshold, and a decryption share its member's key followed by the ciphertext.
+
+---
+
+## Settled for release 0.7.0
+
+Settled on 2026-12-11 to build release 0.7.0, at IBFT's asking (its step 10, keys by certificate, the owner's word of
+the same day): IBFT numbers its validator sets by the height each is in force from, so its epochs have gaps; a node
+checks a signature in the epoch in force alone, and a long chain's changes would grow the books without end; and an
+operator's removal of a validator, or its rotation of a key, is the authority's word on a claim, neither an epoch's
+certification nor a credential. Every part is additive
+([`P1-ADR-EverySliceOnlyAdds`](ADRs/P1-ADR-EverySliceOnlyAdds.md)): every released vector answers alike.
+
+- **Ascending epochs** are the instance's choice, `Fresh`'s `ascending_epochs`: each certified epoch above the latest,
+  at any distance, the epoch before it the latest held -- which for consecutive epochs it already is, so
+  [`P1-ADR-EverySignerSetBelongsToAnEpoch`](ADRs/P1-ADR-EverySignerSetBelongsToAnEpoch.md)'s rejection of gaps, for
+  the ambiguity of "the epoch before", is answered rather than reversed. An instance not given them refuses a gap as
+  before. An epoch not above the latest is a rejection of its own, `NotAboveTheLatest { latest }`, the row
+  `epoch-not-above`, for a certification and a transcript alike. A transcript held for an epoch below one certified is
+  no longer held: no certification can take it now.
+- **The epochs bound** is `Fresh`'s `epochs_bound`, as the admissions bound is: the most epochs held, the oldest
+  forgotten as the next is held. The latest is never forgotten -- the chain certifies by it -- so a bound of 0 holds it
+  alone, as a bound of 1 does, unlike the admissions'. An epoch forgotten is not held: no new row, `epoch-not-held`
+  answers it. The memory tier holds a long chain under a bound to what a short one holds.
+- **A claim on the authorities' word** is a command of its own, `VerifyAuthorityClaim { claim, rule, evidence }`,
+  rather than a root on `VerifyClaim`, whose epoch it would leave meaningless: the claim's statement, its evidence
+  checked against the authorities by §7's rows, `ClaimHeld` its answer, the row `authority-claim-held`. A revoked
+  member is no reason to fail -- authorities are no epoch's -- and a threshold signature fails as `NoGroupKey`. It is
+  not kept among the verified claims, each of which is an epoch's.
+- **The checkpoint** shows `ascending_epochs` when they ascend and `epochs_bound` when given, so no released final state
+  changes.
 
 ---
 

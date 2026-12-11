@@ -12,6 +12,20 @@ use padrino::rows::book_rows::BookRows;
 use padrino::rows::signer_set::SignerSet;
 use padrino::warrants::root::Root;
 
+// Books whose epochs ascend with gaps (§5).
+fn ascending() -> Books {
+    Books::new(
+        InstanceId {
+            node: 1,
+            incarnation: 1,
+        },
+        None,
+        None,
+        true,
+        None,
+    )
+}
+
 fn books() -> Books {
     Books::new(
         InstanceId {
@@ -19,6 +33,8 @@ fn books() -> Books {
             incarnation: 1,
         },
         None,
+        None,
+        false,
         None,
     )
 }
@@ -97,6 +113,61 @@ fn certifying_at_the_top_of_u64_is_rejected_as_not_the_next() {
 
     // Assert
     assert_eq!(answer, Err(Rejection::NotTheNextEpoch { latest: u64::MAX }));
+}
+
+#[test]
+fn certifying_under_ascending_epochs_after_a_gap_is_checked_against_the_latest() {
+    // Arrange
+    let mut books = ascending();
+    books.hold(founded(10, &[1]));
+
+    // Act
+    let answer = BookRows::new(&books).certifying(15, Root::Chain, &members(&[1, 2]), None);
+
+    // Assert
+    assert_eq!(answer, Ok(SignerSet::Epoch(&founded(10, &[1]))));
+}
+
+#[test]
+fn certifying_under_ascending_epochs_at_the_top_of_u64_is_rejected_as_not_above() {
+    // Arrange
+    let mut books = ascending();
+    books.hold(founded(u64::MAX, &[1]));
+
+    // Act
+    let answer = BookRows::new(&books).certifying(u64::MAX, Root::Authority, &members(&[1]), None);
+
+    // Assert
+    assert_eq!(
+        answer,
+        Err(Rejection::NotAboveTheLatest { latest: u64::MAX })
+    );
+}
+
+#[test]
+fn certifying_under_ascending_epochs_is_rejected_unless_above_the_latest() {
+    // Arrange
+    let mut books = ascending();
+    books.hold(founded(10, &[1]));
+    let rows = BookRows::new(&books);
+
+    // Act
+    let answers = [5, 10, 11, 900].map(|epoch| {
+        rows.certifying(epoch, Root::Chain, &members(&[1]), None)
+            .is_ok()
+    });
+
+    // Assert
+    assert_eq!(
+        (
+            answers,
+            rows.certifying(10, Root::Chain, &members(&[1]), None)
+        ),
+        (
+            [false, false, true, true],
+            Err(Rejection::NotAboveTheLatest { latest: 10 })
+        )
+    );
 }
 
 #[test]
@@ -309,6 +380,26 @@ fn transcribing_is_rejected_unless_for_the_next_epoch_after_one_held_and_not_yet
             Err(Rejection::NotTheNextEpoch { latest: 1 }),
             Err(Rejection::TranscriptAlreadyRecorded),
             Ok(1),
+        ]
+    );
+}
+
+#[test]
+fn transcribing_under_ascending_epochs_is_rejected_unless_above_the_latest() {
+    // Arrange
+    let mut books = ascending();
+    books.hold(founded(10, &[1]));
+    let rows = BookRows::new(&books);
+
+    // Act
+    let answers = [10, 20].map(|epoch| rows.transcribing(epoch));
+
+    // Assert
+    assert_eq!(
+        answers,
+        [
+            Err(Rejection::NotAboveTheLatest { latest: 10 }),
+            Ok(&founded(10, &[1]))
         ]
     );
 }

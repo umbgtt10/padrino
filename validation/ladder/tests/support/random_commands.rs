@@ -38,10 +38,12 @@ enum Evidenced {
 // genuine, in scheme 1, for all four -- so they are recorded and recorded
 // again; the group key one yields, of byte 9b, is none a certification brings,
 // so any it brings contests it, and one certification in three brings none for
-// epoch 2, signed by member 1 under the chain as though it took that key. One
-// credential in two is the stranger 9's, in epoch 1 under the chain, on a
+// epoch 2, signed by member 1 under the chain as though it took that key. Four
+// credentials in seven are the stranger 9's, in epoch 1 under the chain, on a
 // member's signature genuine or forged, so credentials are recorded, forgeries
-// among them, past the admissions bound.
+// among them, past the admissions bound. Now and then a claim is asked on the
+// authorities' word, signed as any other evidence, so authority 7, when
+// trusted, vouches for it.
 pub struct RandomCommands;
 
 impl RandomCommands {
@@ -117,7 +119,7 @@ impl RandomCommands {
                     )
                 }
             ),
-            3 => (select(vec![1, 2, 3, 4]), any::<bool>()).prop_map(|(sponsor, genuine)| {
+            4 => (select(vec![1, 2, 3, 4]), any::<bool>()).prop_map(|(sponsor, genuine)| {
                 Signing::signed(
                     json!({"PresentCredential": {
                         "newcomer": "9", "keys": MatrixWords::keys(9, &[1]), "epoch": "1",
@@ -132,6 +134,14 @@ impl RandomCommands {
                     json!({"VerifyClaim": {
                         "epoch": MatrixWords::number(epoch), "claim": claim,
                         "rule": rule, "evidence": {"Individual": {"signatures": []}},
+                    }}),
+                    evidence,
+                )
+            }),
+            1 => (Self::claim(), Self::rule(), Self::evidence()).prop_map(|(claim, rule, evidence)| {
+                Self::evidenced(
+                    json!({"VerifyAuthorityClaim": {
+                        "claim": claim, "rule": rule, "evidence": {"Individual": {"signatures": []}},
                     }}),
                     evidence,
                 )

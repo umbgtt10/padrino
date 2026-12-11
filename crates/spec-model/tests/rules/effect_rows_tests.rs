@@ -39,6 +39,8 @@ fn books() -> InstanceState {
         }],
         admissions: vec![],
         admissions_bound: None,
+        ascending_epochs: false,
+        epochs_bound: None,
         revoked: vec![],
         retention: None,
         verified: Vec::new(),

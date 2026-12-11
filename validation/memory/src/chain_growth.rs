@@ -27,17 +27,23 @@ use crate::memory_profile::MemoryProfile;
 // before, its members e, e + 1 and e + 2 -- and, when busy, each certification
 // followed by what changes nothing: a forgery of the next epoch, the same
 // certification again, a claim held, both queries, and a credential in an
-// epoch not held. Each command is built only when it is given, so what the
-// counter shows between two calls is what the instance holds. The counter runs
-// from before the instance is created.
+// epoch not held. Under an epochs bound, the instance holds that many epochs
+// at most. Each command is built only when it is given, so what the counter
+// shows between two calls is what the instance holds. The counter runs from
+// before the instance is created.
 pub struct ChainGrowth<'a> {
     counter: &'a dyn AllocationCounter,
     busy: bool,
+    epochs_bound: Option<u64>,
 }
 
 impl<'a> ChainGrowth<'a> {
-    pub fn new(counter: &'a dyn AllocationCounter, busy: bool) -> Self {
-        Self { counter, busy }
+    pub fn new(counter: &'a dyn AllocationCounter, busy: bool, epochs_bound: Option<u64>) -> Self {
+        Self {
+            counter,
+            busy,
+            epochs_bound,
+        }
     }
 
     pub fn run(&self, epochs: u64) -> MemoryProfile {
@@ -50,6 +56,8 @@ impl<'a> ChainGrowth<'a> {
                 },
                 retention: None,
                 admissions_bound: None,
+                ascending_epochs: false,
+                epochs_bound: self.epochs_bound,
             }),
             ToyCapabilities::singles(&[1]),
             Box::new(NoOpObserver),

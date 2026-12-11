@@ -1,0 +1,91 @@
+{
+  "description": "An authority's signature in a scheme nothing is injected for fails, naming the scheme.",
+  "rows": [
+    "authority-trusted",
+    "scheme-not-injected"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "7",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a7"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "AuthorityTrusted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyAuthorityClaim": {
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "7",
+                  "scheme": "3",
+                  "bytes": "a770616472696e6f0100000000000000070000000000000001aa"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "EvidenceFailed": {
+            "SchemeNotInjected": {
+              "scheme": "3"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [
+      {
+        "authority": "7",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "a7"
+          }
+        ]
+      }
+    ],
+    "epochs": [],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "4"
+  }
+}

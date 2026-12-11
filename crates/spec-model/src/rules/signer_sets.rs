@@ -9,9 +9,10 @@ use crate::records::instance_state::InstanceState;
 use crate::records::member::Member;
 
 // The signers a command's evidence is checked against, as its root says (§7):
-// the authorities, under the authority -- never an epoch's, and with no group
-// key; or an epoch's members -- for a certification the epoch before it, for
-// anything else the epoch it names -- with that epoch's group key, if any. The
+// the authorities, under the authority or for an authority's claim (§13) --
+// never an epoch's, and with no group key; or an epoch's members -- for a
+// certification the epoch before it, the latest held (§5), for anything else
+// the epoch it names -- with that epoch's group key, if any. The
 // flag says whether the set is an epoch's, which is what makes a revocation
 // count.
 pub struct SignerSets;
@@ -19,13 +20,12 @@ pub struct SignerSets;
 impl SignerSets {
     #[must_use]
     pub fn of(call: &Call, state: &InstanceState) -> (Vec<Member>, bool, Option<GroupKey>) {
-        if call.root() == Some("Authority") {
+        if call.root() == Some("Authority") || call.name() == "VerifyAuthorityClaim" {
             return (state.authorities.clone(), false, None);
         }
-        let named = call.number("epoch");
         let epoch = match call.name() {
-            "CertifyEpoch" => named.checked_sub(1),
-            _ => Some(named),
+            "CertifyEpoch" => state.epochs.iter().map(|record| record.epoch).max(),
+            _ => Some(call.number("epoch")),
         };
         state
             .epochs

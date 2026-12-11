@@ -26,7 +26,13 @@ impl Padrino {
         let Origin::Fresh(fresh) = origin;
         Self {
             clerk: Clerk::new(
-                Books::new(fresh.instance, fresh.retention, fresh.admissions_bound),
+                Books::new(
+                    fresh.instance,
+                    fresh.retention,
+                    fresh.admissions_bound,
+                    fresh.ascending_epochs,
+                    fresh.epochs_bound,
+                ),
                 capabilities,
             ),
             observer,
@@ -64,6 +70,11 @@ impl Padrino {
                 rule,
                 evidence,
             } => self.clerk.verify(*epoch, claim, *rule, evidence),
+            Command::VerifyAuthorityClaim {
+                claim,
+                rule,
+                evidence,
+            } => self.clerk.verify_authority(claim, *rule, evidence),
             Command::ShowEpoch { epoch } => self.clerk.show_epoch(*epoch),
             Command::ShowEquivocations { kind, slot } => {
                 self.clerk.show_equivocations(*kind, *slot)

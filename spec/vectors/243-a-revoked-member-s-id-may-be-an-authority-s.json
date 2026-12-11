@@ -1,0 +1,107 @@
+{
+  "description": "Revocation is of members: an authority whose id a revoked member had still vouches.",
+  "rows": [
+    "member-revoked",
+    "authority-trusted",
+    "authority-claim-held"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "RevokeMember": {
+          "member": "7"
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "MemberRevoked": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "7",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a7"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "AuthorityTrusted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyAuthorityClaim": {
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "7",
+                  "scheme": "1",
+                  "bytes": "a770616472696e6f0100000000000000070000000000000001aa"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "3",
+        "output": {
+          "ClaimHeld": {
+            "signers": [
+              "7"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [
+      {
+        "authority": "7",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "a7"
+          }
+        ]
+      }
+    ],
+    "epochs": [],
+    "admissions": [],
+    "revoked": [
+      "7"
+    ],
+    "next_receipt": "5"
+  }
+}

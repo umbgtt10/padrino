@@ -5,6 +5,28 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
+The specification's version 0.7.0, built for IBFT's keys by certificate; to be released as 0.7.0 at the owner's word
+(the version, `spec/released.json`, the tag and crates.io). Every vector of 0.2.0 to 0.6.0 is answered alike, and 32
+are added, 244 in all.
+
+#### Added
+- Ascending epochs, `Fresh::ascending_epochs`: each certified epoch above the latest at any distance, the epoch before
+  it the latest held; `Rejection::NotAboveTheLatest { latest }`, the row `epoch-not-above`, for a certification and a
+  transcript; a transcript held for an epoch below one certified is no longer held. `Books::ascends`.
+- An epochs bound, `Fresh::epochs_bound`: the most epochs held, the oldest forgotten as the next is held, the latest
+  never -- a bound of 0 holds it alone.
+- A claim on the authorities' word, `Command::VerifyAuthorityClaim { claim, rule, evidence }`, answered `ClaimHeld`
+  or `EvidenceFailed`, the row `authority-claim-held`; not kept among the verified claims. `Clerk::verify_authority`.
+- `Checkpoint::ascending_epochs` and `Checkpoint::epochs_bound`.
+- The exhaustive matrix asks every command under ascending epochs and under an epochs bound, and the authorities'
+  claim with authority 7's own evidence; random sequences run from three origins in turn and ask the authorities'
+  claim; the memory tier holds a long chain under an epochs bound to what a short one holds.
+
+#### Changed
+- `Books::new` takes the two origin fields after the admissions bound, and `Fresh` and `Checkpoint` carry them:
+  every construction names them, `false` and `None` keeping 0.6's behaviour.
+- `P1-ADR-EverySignerSetBelongsToAnEpoch` and `P1-ADR-TwoTrustRootsInOneDeployment` amended; DESIGN.md settles 0.7.0.
+
 ## [0.6.2] — 2026-12-06
 
 ### Published on crates.io

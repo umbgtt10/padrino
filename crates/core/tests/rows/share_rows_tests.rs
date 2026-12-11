@@ -28,6 +28,8 @@ fn books(scheme: u64, revoked: &[u64]) -> Books {
         },
         None,
         None,
+        false,
+        None,
     );
     books.hold(EpochRecord {
         epoch: 1,
@@ -141,6 +143,8 @@ fn combined_of_shares_in_an_epoch_with_no_group_key_fails() {
         },
         None,
         None,
+        false,
+        None,
     );
     books.hold(EpochRecord {
         epoch: 1,
@@ -176,6 +180,8 @@ fn decrypted_of_decryption_shares_fails_on_the_first_fault_in_the_matrix_s_order
             incarnation: 1,
         },
         None,
+        None,
+        false,
         None,
     );
     let capabilities = capabilities();

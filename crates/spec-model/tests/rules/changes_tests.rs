@@ -52,6 +52,8 @@ fn books() -> InstanceState {
         }],
         admissions: vec![],
         admissions_bound: None,
+        ascending_epochs: false,
+        epochs_bound: None,
         revoked: vec![],
         retention: None,
         verified: Vec::new(),
@@ -115,6 +117,8 @@ fn applied_of_a_credential_s_evidence_failure_under_a_bound_of_0_keeps_none() {
     // Arrange
     let before = InstanceState {
         admissions_bound: Some(0),
+        ascending_epochs: false,
+        epochs_bound: None,
         ..books()
     };
     let output = json!({"EvidenceFailed": {"UnknownSigner": {"signer": "5"}}});
@@ -463,6 +467,8 @@ fn applied_of_newcomer_admitted_under_a_bound_forgets_the_oldest_once_it_is_reac
     let bounded = |bound: u64| InstanceState {
         admissions: held.to_vec(),
         admissions_bound: Some(bound),
+        ascending_epochs: false,
+        epochs_bound: None,
         ..books()
     };
     let command = credential("9");
