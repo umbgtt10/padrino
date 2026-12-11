@@ -19,7 +19,7 @@ for the next.
 aggregates, for HotStuff; shares, for HoneyBadger BFT; an admissions bound, for a crash-tolerant protocol admitting
 newcomers by credential; and epochs a protocol numbers as it runs, with an epochs bound and a claim on the authorities'
 word, for IBFT's keys by certificate -- conformant to version 0.7.0 of the specification in
-[`spec/`](spec/SPEC.md). Version 0.6.2 is on [crates.io](https://crates.io/crates/padrino).
+[`spec/`](spec/SPEC.md). Version 0.7.0 is on [crates.io](https://crates.io/crates/padrino).
 
 ---
 
@@ -190,7 +190,7 @@ protocols in view would call.
 
 ```toml
 [dependencies]
-padrino = "0.6"
+padrino = "0.7"
 ```
 
 ```rust
@@ -305,7 +305,7 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 | Crappy functions (CRAP score) | 0 |
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
 | `no_std` | Verified on `thumbv7em-none-eabihf`, the crate and its model |
-| Published | [crates.io](https://crates.io/crates/padrino) 0.6.2 |
+| Published | [crates.io](https://crates.io/crates/padrino) 0.7.0 |
 
 ---
 
@@ -390,7 +390,7 @@ each for the protocol that needs it:
   entry, and a held claim's record made only for books that keep one.
 - **0.6.2, smaller still** — released: no B-tree left, the members revoked and the equivocation query's digests in
   lists.
-- **0.7.0, epochs a protocol numbers** — built: an instance's epochs ascending with gaps, the epoch before a certified
+- **0.7.0, epochs a protocol numbers** — released: an instance's epochs ascending with gaps, the epoch before a certified
   one the latest held; an epochs bound, the oldest forgotten, the latest never; and a claim on the authorities' word,
   `VerifyAuthorityClaim`; for IBFT, whose epochs are the heights its validator sets are in force from.
 

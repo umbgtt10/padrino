@@ -5,9 +5,14 @@ version it conforms to. The first release with an API is 0.2.0: 0.1.0 on crates.
 
 ## [Unreleased]
 
-The specification's version 0.7.0, built for IBFT's keys by certificate; to be released as 0.7.0 at the owner's word
-(the version, `spec/released.json`, the tag and crates.io). Every vector of 0.2.0 to 0.6.0 is answered alike, and 32
-are added, 244 in all.
+## [0.7.0] — 2026-12-11
+
+### Published on crates.io
+
+Slice 6, epochs a protocol numbers as it runs, for IBFT's keys by certificate, released at the owner's word of
+2026-12-11. Conforms to the specification's version 0.7.0: every vector of 0.2.0 to 0.6.0 is answered alike, and 32
+are added and released, 244 in all. Every addition is optional, its absence keeping 0.6's behaviour; the types gain
+fields and a command, so a consumer names them once.
 
 #### Added
 - Ascending epochs, `Fresh::ascending_epochs`: each certified epoch above the latest at any distance, the epoch before
