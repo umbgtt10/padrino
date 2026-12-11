@@ -45,6 +45,11 @@ pub enum Command {
         rule: Rule,
         evidence: Evidence,
     },
+    VerifyAuthorityClaim {
+        claim: Claim,
+        rule: Rule,
+        evidence: Evidence,
+    },
     ShowEpoch {
         epoch: u64,
     },

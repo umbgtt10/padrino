@@ -270,6 +270,25 @@ impl Clerk {
         }
     }
 
+    // A claim on the authorities' word (§13): its evidence's form, then the
+    // evidence against the authorities; kept nowhere, as no epoch's.
+    pub fn verify_authority(&self, claim: &Claim, rule: Rule, evidence: &Evidence) -> Output {
+        if let Err(rejection) = FormRows::evidence(evidence) {
+            return Output::CommandRejected(rejection);
+        }
+        let checked = self.evidence_rows().check(
+            evidence,
+            rule,
+            SignerSet::Authorities,
+            &Statement::claim(claim),
+            false,
+        );
+        match checked {
+            Ok(signers) => Output::ClaimHeld { signers },
+            Err(failure) => Output::EvidenceFailed(failure),
+        }
+    }
+
     fn evidence_rows(&self) -> EvidenceRows<'_> {
         EvidenceRows::new(&self.books, &self.capabilities)
     }

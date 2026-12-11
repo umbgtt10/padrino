@@ -51,7 +51,7 @@ fn claim() -> Claim {
 
 fn clerk() -> Clerk {
     Clerk::new(
-        Books::new(INSTANCE, None, None),
+        Books::new(INSTANCE, None, None, false, None),
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
             batches: vec![],
@@ -103,7 +103,7 @@ fn group() -> GroupKey {
 // epoch 1, founded with members 2 and 3 and the group key.
 fn grouped() -> Clerk {
     let mut clerk = Clerk::new(
-        Books::new(INSTANCE, None, None),
+        Books::new(INSTANCE, None, None, false, None),
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::new(Cell::new(0))))],
             batches: vec![],
@@ -132,7 +132,7 @@ fn holder(id: u64) -> Member {
 // asked.
 fn keeping(retention: u64, asked: &Rc<Cell<usize>>) -> Clerk {
     let mut clerk = Clerk::new(
-        Books::new(INSTANCE, Some(retention), None),
+        Books::new(INSTANCE, Some(retention), None, false, None),
         Capabilities {
             singles: vec![Box::new(ToySingles::new(1, Rc::clone(asked)))],
             batches: vec![],
@@ -706,6 +706,8 @@ fn show_books_answers_the_checkpoint() {
                 epochs: vec![],
                 admissions: vec![],
                 admissions_bound: None,
+                ascending_epochs: false,
+                epochs_bound: None,
                 revoked: vec![3],
                 verified: None,
                 transcripts: vec![],
@@ -880,6 +882,112 @@ fn verify_answers_its_form_before_the_books() {
             Output::CommandRejected(Rejection::NoSignatures),
             Output::CommandRejected(Rejection::EpochNotHeld)
         ]
+    );
+}
+
+#[test]
+fn verify_authority_answers_its_form_first() {
+    // Arrange
+    let mut clerk = clerk();
+    let _ = clerk.trust(7, &holder(7).keys);
+    let signature = genuine(7, &Statement::claim(&claim()));
+
+    // Act
+    let output = clerk.verify_authority(
+        &claim(),
+        Rule::AnyMember,
+        &evidence(vec![signature.clone(), signature]),
+    );
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::CommandRejected(Rejection::RepeatedSigner { signer: 7 })
+    );
+}
+
+#[test]
+fn verify_authority_of_a_member_s_signature_fails_as_an_unknown_signer() {
+    // Arrange
+    let clerk = founded();
+
+    // Act
+    let output = clerk.verify_authority(
+        &claim(),
+        Rule::AnyMember,
+        &evidence(vec![genuine(2, &Statement::claim(&claim()))]),
+    );
+
+    // Assert
+    assert_eq!(
+        output,
+        Output::EvidenceFailed(Failure::UnknownSigner { signer: 2 })
+    );
+}
+
+#[test]
+fn verify_authority_of_a_threshold_signature_fails_as_holding_no_group_key() {
+    // Arrange
+    let mut clerk = grouped();
+    let _ = clerk.trust(7, &holder(7).keys);
+
+    // Act
+    let output = clerk.verify_authority(
+        &claim(),
+        Rule::AnyMember,
+        &Evidence::Threshold {
+            signature: ToySignature::of(&group().bytes, &Statement::claim(&claim())),
+        },
+    );
+
+    // Assert
+    assert_eq!(output, Output::EvidenceFailed(Failure::NoGroupKey));
+}
+
+#[test]
+fn verify_authority_of_an_authority_s_signature_answers_it_behind_the_claim() {
+    // Arrange
+    let mut clerk = clerk();
+    let _ = clerk.trust(7, &holder(7).keys);
+
+    // Act
+    let output = clerk.verify_authority(
+        &claim(),
+        Rule::AnyMember,
+        &evidence(vec![genuine(7, &Statement::claim(&claim()))]),
+    );
+
+    // Assert
+    assert_eq!(output, Output::ClaimHeld { signers: vec![7] });
+}
+
+// An authority's claim is no epoch's, so books keeping claims keep none of it (§13).
+#[test]
+fn verify_authority_under_a_retention_holds_the_claim_and_keeps_nothing() {
+    // Arrange
+    let mut clerk = keeping(4, &Rc::new(Cell::new(0)));
+    let _ = clerk.trust(7, &holder(7).keys);
+
+    // Act
+    let output = clerk.verify_authority(
+        &claim(),
+        Rule::AnyMember,
+        &evidence(vec![genuine(7, &Statement::claim(&claim()))]),
+    );
+
+    // Assert
+    let Output::BooksShown { checkpoint } = clerk.show_books() else {
+        panic!("the books shown");
+    };
+    assert_eq!(
+        (output, checkpoint.verified),
+        (
+            Output::ClaimHeld { signers: vec![7] },
+            Some(VerifiedBook {
+                retention: 4,
+                claims: vec![]
+            })
+        )
     );
 }
 

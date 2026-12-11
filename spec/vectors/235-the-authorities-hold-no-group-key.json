@@ -1,0 +1,83 @@
+{
+  "description": "A threshold signature on the authorities' word fails: they have no group key.",
+  "rows": [
+    "authority-trusted",
+    "no-group-key"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "TrustAuthority": {
+          "authority": "7",
+          "keys": [
+            {
+              "scheme": "1",
+              "bytes": "a7"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "AuthorityTrusted": {}
+        }
+      }
+    },
+    {
+      "command": {
+        "VerifyAuthorityClaim": {
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Threshold": {
+              "signature": "9b70616472696e6f0100000000000000070000000000000001aa"
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "2",
+        "output": {
+          "EvidenceFailed": {
+            "NoGroupKey": {}
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [
+      {
+        "authority": "7",
+        "keys": [
+          {
+            "scheme": "1",
+            "bytes": "a7"
+          }
+        ]
+      }
+    ],
+    "epochs": [],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "4"
+  }
+}

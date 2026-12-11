@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "urn:padrino:spec:0.6.0:schema",
- "title": "padrino 0.6.0 -- the data model",
+ "$id": "urn:padrino:spec:0.7.0:schema",
+ "title": "padrino 0.7.0 -- the data model",
  "description": "Every command, receipt, output, rejection, failure and the checkpoint, and the forms of a conformance vector, of the decision table and of the released vectors. Normative with SPEC.md.",
  "$ref": "#/$defs/vector",
  "$defs": {
@@ -592,7 +592,7 @@
    }
   },
   "checkpoint": {
-   "description": "The books, as ShowBooks answers them: the instance id, the authorities, the epochs, the admissions held in the order presented, the members revoked, the admissions bound when the instance is given one, the verified claims when it has a retention, the transcripts' group keys when any is held, and the next receipt's number.",
+   "description": "The books, as ShowBooks answers them: the instance id, the authorities, the epochs, the admissions held in the order presented, the members revoked, the admissions bound when the instance is given one, whether its epochs ascend when they do, the epochs bound when it is given one, the verified claims when it has a retention, the transcripts' group keys when any is held, and the next receipt's number.",
    "type": "object",
    "additionalProperties": false,
    "required": [
@@ -628,6 +628,13 @@
     "admissions_bound": {
      "$ref": "#/$defs/u64"
     },
+    "ascending_epochs": {
+     "type": "boolean",
+     "const": true
+    },
+    "epochs_bound": {
+     "$ref": "#/$defs/u64"
+    },
     "revoked": {
      "type": "array",
      "items": {
@@ -650,7 +657,7 @@
    }
   },
   "fresh": {
-   "description": "What a fresh instance is created with: its instance id, optionally a retention -- the most verified claims it keeps -- and optionally an admissions bound -- the most admissions it keeps.",
+   "description": "What a fresh instance is created with: its instance id, optionally a retention -- the most verified claims it keeps -- optionally an admissions bound -- the most admissions it keeps -- and, from 0.7.0, optionally ascending epochs -- epochs certified with gaps between them -- and an epochs bound -- the most epochs it holds.",
    "type": "object",
    "additionalProperties": false,
    "required": [
@@ -664,6 +671,12 @@
      "$ref": "#/$defs/u64"
     },
     "admissions_bound": {
+     "$ref": "#/$defs/u64"
+    },
+    "ascending_epochs": {
+     "type": "boolean"
+    },
+    "epochs_bound": {
      "$ref": "#/$defs/u64"
     }
    }
@@ -888,6 +901,35 @@
         "epoch": {
          "$ref": "#/$defs/u64"
         },
+        "claim": {
+         "$ref": "#/$defs/claim"
+        },
+        "rule": {
+         "$ref": "#/$defs/rule"
+        },
+        "evidence": {
+         "$ref": "#/$defs/evidence"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "VerifyAuthorityClaim"
+     ],
+     "properties": {
+      "VerifyAuthorityClaim": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "claim",
+        "rule",
+        "evidence"
+       ],
+       "properties": {
         "claim": {
          "$ref": "#/$defs/claim"
         },
@@ -1147,6 +1189,27 @@
      ],
      "properties": {
       "NotTheNextEpoch": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "latest"
+       ],
+       "properties": {
+        "latest": {
+         "$ref": "#/$defs/u64"
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "NotAboveTheLatest"
+     ],
+     "properties": {
+      "NotAboveTheLatest": {
        "type": "object",
        "additionalProperties": false,
        "required": [

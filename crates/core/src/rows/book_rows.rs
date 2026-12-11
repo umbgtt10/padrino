@@ -33,10 +33,10 @@ impl<'a> BookRows<'a> {
         members: &[Member],
         group_key: Option<&GroupKey>,
     ) -> Result<SignerSet<'a>, Rejection> {
+        if let Some(latest) = self.books.latest() {
+            self.following(latest, epoch)?;
+        }
         let set = match (root, self.books.latest()) {
-            (_, Some(latest)) if latest.checked_add(1) != Some(epoch) => {
-                return Err(Rejection::NotTheNextEpoch { latest });
-            }
             (Root::Chain, None) => return Err(Rejection::NoPrecedingEpoch),
             (Root::Chain, Some(latest)) => {
                 SignerSet::Epoch(self.books.epoch(latest).expect("the latest epoch is held"))
@@ -86,14 +86,11 @@ impl<'a> BookRows<'a> {
             .map_or(Ok(()), |_| Err(Rejection::AlreadyRevoked))
     }
 
-    // A transcript is for the epoch after the latest, run by the latest's
-    // members, recorded once.
+    // A transcript is for an epoch that may follow the latest, run by the
+    // latest's members, recorded once.
     pub fn transcribing(&self, epoch: u64) -> Result<&'a EpochRecord, Rejection> {
         let latest = self.books.latest().ok_or(Rejection::NoPrecedingEpoch)?;
-        Self::rejected_if(
-            latest.checked_add(1) != Some(epoch),
-            Rejection::NotTheNextEpoch { latest },
-        )?;
+        self.following(latest, epoch)?;
         Self::rejected_if(
             self.books.pending(epoch).is_some(),
             Rejection::TranscriptAlreadyRecorded,
@@ -106,6 +103,19 @@ impl<'a> BookRows<'a> {
             self.books.is_trusted(authority),
             Rejection::AuthorityAlreadyTrusted,
         )
+    }
+
+    // Whether the epoch may follow the latest (§5): the next, or, given
+    // ascending epochs, any above it. At the top of u64 none may.
+    fn following(&self, latest: u64, epoch: u64) -> Result<(), Rejection> {
+        if self.books.ascends() {
+            Self::rejected_if(epoch <= latest, Rejection::NotAboveTheLatest { latest })
+        } else {
+            Self::rejected_if(
+                latest.checked_add(1) != Some(epoch),
+                Rejection::NotTheNextEpoch { latest },
+            )
+        }
     }
 
     fn lowest_revoked(&self, ids: impl IntoIterator<Item = u64>) -> Option<u64> {

@@ -55,6 +55,11 @@ impl SpecReader {
                 rule: Self::rule(&payload["rule"]),
                 evidence: Self::evidence(&payload["evidence"]),
             },
+            "VerifyAuthorityClaim" => Command::VerifyAuthorityClaim {
+                claim: Self::claim(&payload["claim"]),
+                rule: Self::rule(&payload["rule"]),
+                evidence: Self::evidence(&payload["evidence"]),
+            },
             "ShowEpoch" => Command::ShowEpoch {
                 epoch: Self::number(&payload["epoch"]),
             },
@@ -91,6 +96,11 @@ impl SpecReader {
             },
             retention: value["Fresh"].get("retention").map(Self::number),
             admissions_bound: value["Fresh"].get("admissions_bound").map(Self::number),
+            ascending_epochs: value["Fresh"]
+                .get("ascending_epochs")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            epochs_bound: value["Fresh"].get("epochs_bound").map(Self::number),
         })
     }
 

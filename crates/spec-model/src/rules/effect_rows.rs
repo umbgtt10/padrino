@@ -30,7 +30,7 @@ impl EffectRows {
         match row {
             "authority-trusted" | "epoch-founded" | "epoch-certified" | "newcomer-admitted"
             | "member-revoked" => Some(json!({})),
-            "claim-held" | "decryption-shares-checked" => {
+            "claim-held" | "authority-claim-held" | "decryption-shares-checked" => {
                 Some(json!({"signers": Encoding::numbers(&call.named_signers())}))
             }
             "transcript-recorded" => TranscriptRows::yielded(call, state)

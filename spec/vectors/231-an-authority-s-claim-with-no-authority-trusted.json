@@ -1,0 +1,61 @@
+{
+  "description": "With no authority trusted, every signer of an authority's claim is unknown.",
+  "rows": [
+    "unknown-signer"
+  ],
+  "origin": {
+    "Fresh": {
+      "instance": {
+        "node": "1",
+        "incarnation": "1"
+      }
+    }
+  },
+  "steps": [
+    {
+      "command": {
+        "VerifyAuthorityClaim": {
+          "claim": {
+            "kind": "7",
+            "digest": "aa"
+          },
+          "rule": {
+            "AnyMember": {}
+          },
+          "evidence": {
+            "Individual": {
+              "signatures": [
+                {
+                  "signer": "7",
+                  "scheme": "1",
+                  "bytes": "a770616472696e6f0100000000000000070000000000000001aa"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "receipt": {
+        "number": "1",
+        "output": {
+          "EvidenceFailed": {
+            "UnknownSigner": {
+              "signer": "7"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "final": {
+    "instance": {
+      "node": "1",
+      "incarnation": "1"
+    },
+    "authorities": [],
+    "epochs": [],
+    "admissions": [],
+    "revoked": [],
+    "next_receipt": "3"
+  }
+}

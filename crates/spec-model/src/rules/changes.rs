@@ -18,8 +18,10 @@ use crate::value_reader::ValueReader;
 
 // The change a row makes to the books (§8 to §12), applied to the books given:
 // an authority trusted; an epoch held, founded or certified with its warrant's
-// backing and its group key, taking a transcript's (§10); a transcript's group
-// key held for its epoch; a credential recorded after those before it,
+// backing and its group key, taking a transcript's and forgetting those below
+// it, the oldest epoch forgotten past the epochs bound -- never the latest,
+// which a bound of 0 holds alone (§5, §10); a transcript's group key held for
+// its epoch; a credential recorded after those before it,
 // admitted, or refused with the failure its evidence met, under the instance's
 // admissions bound (§11); a member revoked; a claim held, kept under the
 // instance's retention (§13). Every other row changes nothing -- a rejection,
@@ -39,15 +41,17 @@ impl Changes {
             ("epoch-founded", _) => {
                 after
                     .epochs
-                    .push(Self::record(call, state, Certification::Founded))
+                    .push(Self::record(call, state, Certification::Founded));
             }
             ("epoch-certified", _) => {
                 let record =
                     Self::record(call, state, Certification::Certified(Self::backing(call)));
-                after
-                    .transcripts
-                    .retain(|(epoch, _)| *epoch != record.epoch);
+                after.transcripts.retain(|(epoch, _)| *epoch > record.epoch);
                 after.epochs.push(record);
+                after.epochs = Self::latest(
+                    after.epochs,
+                    state.epochs_bound.map_or(u64::MAX, |bound| bound.max(1)),
+                );
             }
             ("transcript-recorded", _) => after.transcripts.push((
                 call.number("epoch"),

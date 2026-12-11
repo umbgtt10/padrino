@@ -44,12 +44,13 @@ const RETENTION: u64 = 3;
 fn decided(sequences: usize) -> BTreeSet<String> {
     let mut runner = TestRunner::deterministic();
     let mut rows = BTreeSet::new();
-    for _ in 0..sequences {
+    let origins = origins();
+    for sequence in 0..sequences {
         let commands = RandomCommands::sequence()
             .new_tree(&mut runner)
             .expect("a sequence")
             .current();
-        let mut sides = BothSides::new(&Situations::origin(None));
+        let mut sides = BothSides::new(&origins[sequence % origins.len()]);
         for command in &commands {
             rows.insert(sides.process(command).1.row);
         }
@@ -66,10 +67,28 @@ fn fresh(admissions_bound: Option<u64>) -> Padrino {
             },
             retention: Some(RETENTION),
             admissions_bound,
+            ascending_epochs: false,
+            epochs_bound: None,
         }),
         ToyCapabilities::singles(&[1, 2]),
         Box::new(NoOpObserver),
     )
+}
+
+// The origins the sequences are run from in turn: consecutive epochs, epochs
+// ascending with gaps, and epochs held under a bound of 1 (§2, §5).
+fn origins() -> Vec<Value> {
+    let ascending = {
+        let mut origin = Situations::origin(None);
+        origin["Fresh"]["ascending_epochs"] = Value::Bool(true);
+        origin
+    };
+    let bounded = {
+        let mut origin = Situations::origin(None);
+        origin["Fresh"]["epochs_bound"] = Value::String(String::from("1"));
+        origin
+    };
+    vec![Situations::origin(None), ascending, bounded]
 }
 
 // How many of the sequences given record more credentials than the admissions
@@ -123,7 +142,7 @@ proptest! {
             if !matches!(output, Output::BooksShown { .. }) {
                 prop_assert_eq!(answered, output);
             }
-            prop_assert_eq!(Checkpoint { admissions: all.admissions.clone(), admissions_bound: None, ..after }, all);
+            prop_assert_eq!(Checkpoint { admissions: all.admissions.clone(), admissions_bound: None, ascending_epochs: false, epochs_bound: None, ..after }, all);
         }
     }
 

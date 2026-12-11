@@ -30,7 +30,12 @@ impl BookRows {
             "already-founded" => latest.map(|_| json!({})),
             // At the top of u64 no epoch follows the latest (§10).
             "epoch-not-next" => latest
+                .filter(|_| !state.ascending_epochs)
                 .filter(|latest| latest.checked_add(1) != Some(call.number("epoch")))
+                .map(|latest| json!({"latest": Encoding::number(latest)})),
+            "epoch-not-above" => latest
+                .filter(|_| state.ascending_epochs)
+                .filter(|latest| call.number("epoch") <= *latest)
                 .map(|latest| json!({"latest": Encoding::number(latest)})),
             "no-preceding-epoch" => (latest.is_none()
                 && (call.root() == Some("Chain") || call.name() == "RecordTranscript"))

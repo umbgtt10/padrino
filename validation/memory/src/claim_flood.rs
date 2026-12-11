@@ -45,6 +45,8 @@ impl<'a> ClaimFlood<'a> {
                 },
                 retention: Some(self.retention),
                 admissions_bound: None,
+                ascending_epochs: false,
+                epochs_bound: None,
             }),
             ToyCapabilities::singles(&[1]),
             Box::new(NoOpObserver),

@@ -11,8 +11,9 @@ use serde_json::json;
 pub type Signers = Vec<(u64, u64, bool)>;
 
 // The situations the exhaustive matrix asks every command in, each named,
-// created from its origin -- keeping up to three verified claims, and in two
-// of them bounding the admissions, at 1 and at 0 -- and set up by the commands
+// created from its origin -- keeping up to three verified claims, in two of
+// them bounding the admissions, at 1 and at 0, in three letting the epochs
+// ascend, and in one bounding them at 1 -- and set up by the commands
 // that lead to it -- authority 7 holding a key in scheme 1, epoch 1 founded
 // with members 1 and 2, each holding one, and a transcript of theirs yielding
 // epoch 2's group key -- and the evidence of every kind the rows tell apart.
@@ -22,6 +23,8 @@ impl Situations {
     pub fn all() -> Vec<(&'static str, Value, Vec<Value>)> {
         let kept = Self::origin(None);
         let bounded = |bound: u64| Self::origin(Some(bound));
+        let ascending = Self::with(Self::origin(None), "ascending_epochs", json!(true));
+        let epochs_bounded = Self::with(Self::origin(None), "epochs_bound", json!("1"));
         let trust =
             json!({"TrustAuthority": {"authority": "7", "keys": MatrixWords::keys(7, &[1])}});
         let found = json!({"FoundEpoch": {"epoch": "1", "members": MatrixWords::members(&[1, 2])}});
@@ -32,6 +35,7 @@ impl Situations {
             }}),
             &[(1, 1, true)],
         );
+        let certify_again = certify.clone();
         let present = Signing::signed(
             json!({"PresentCredential": {
                 "newcomer": "4", "keys": MatrixWords::keys(4, &[1]), "epoch": "1", "warrant": MatrixWords::warrant("Chain"),
@@ -120,9 +124,41 @@ impl Situations {
             (
                 "an epoch founded, the admissions bound at 0",
                 bounded(0),
-                vec![trust, found],
+                vec![trust.clone(), found.clone()],
+            ),
+            (
+                "an epoch founded, the epochs ascending",
+                ascending.clone(),
+                vec![trust.clone(), found.clone()],
+            ),
+            (
+                "the top epoch, the epochs ascending",
+                ascending.clone(),
+                vec![
+                    json!({"FoundEpoch": {"epoch": MatrixWords::number(u64::MAX), "members": MatrixWords::members(&[1])}}),
+                ],
+            ),
+            (
+                "a transcript recorded past a gap, the epochs ascending",
+                ascending,
+                vec![
+                    found.clone(),
+                    json!({"RecordTranscript": {"epoch": "3", "scheme": "1", "transcript": MatrixWords::transcript(&[1, 2], 1, 0x9a)}}),
+                ],
+            ),
+            (
+                "two epochs, the epochs bound at 1",
+                epochs_bounded,
+                vec![trust, found, certify_again],
             ),
         ]
+    }
+
+    // An origin given one more of its fields (§2).
+    fn with(origin: Value, field: &str, value: Value) -> Value {
+        let mut origin = origin;
+        origin["Fresh"][field] = value;
+        origin
     }
 
     // The origin of every situation: instance 1's first incarnation, keeping

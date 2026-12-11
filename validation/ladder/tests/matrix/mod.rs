@@ -10,4 +10,5 @@ pub mod query_tests;
 pub mod record_transcript_tests;
 pub mod revoke_member_tests;
 pub mod trust_authority_tests;
+pub mod verify_authority_claim_tests;
 pub mod verify_claim_tests;

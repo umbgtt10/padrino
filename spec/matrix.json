@@ -1,5 +1,5 @@
 {
- "version": "0.6.0",
+ "version": "0.7.0",
  "rows": [
   {
    "id": "no-members",
@@ -39,6 +39,7 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
+    "VerifyAuthorityClaim",
     "CombineShares",
     "CheckDecryptionShares"
    ],
@@ -52,6 +53,7 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
+    "VerifyAuthorityClaim",
     "CombineShares",
     "CheckDecryptionShares"
    ],
@@ -83,9 +85,19 @@
     "CertifyEpoch",
     "RecordTranscript"
    ],
-   "situation": "an epoch is held, and `epoch` is not one more than the latest",
+   "situation": "the instance is not given ascending epochs, an epoch is held, and `epoch` is not one more than the latest",
    "output": "CommandRejected",
    "rejection": "NotTheNextEpoch"
+  },
+  {
+   "id": "epoch-not-above",
+   "commands": [
+    "CertifyEpoch",
+    "RecordTranscript"
+   ],
+   "situation": "the instance is given ascending epochs, an epoch is held, and `epoch` is not above the latest",
+   "output": "CommandRejected",
+   "rejection": "NotAboveTheLatest"
   },
   {
    "id": "no-preceding-epoch",
@@ -163,6 +175,7 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
+    "VerifyAuthorityClaim",
     "CombineShares",
     "CheckDecryptionShares"
    ],
@@ -189,6 +202,7 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
+    "VerifyAuthorityClaim",
     "CombineShares",
     "CheckDecryptionShares"
    ],
@@ -202,6 +216,7 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
+    "VerifyAuthorityClaim",
     "CombineShares",
     "RecordTranscript",
     "CheckDecryptionShares"
@@ -216,6 +231,7 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
+    "VerifyAuthorityClaim",
     "CombineShares",
     "RecordTranscript",
     "CheckDecryptionShares"
@@ -230,6 +246,7 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
+    "VerifyAuthorityClaim",
     "CombineShares",
     "CheckDecryptionShares"
    ],
@@ -242,7 +259,8 @@
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
-    "VerifyClaim"
+    "VerifyClaim",
+    "VerifyAuthorityClaim"
    ],
    "situation": "the aggregate does not verify, under its signers' keys in its scheme, over the statement",
    "output": "EvidenceFailed",
@@ -254,6 +272,7 @@
     "CertifyEpoch",
     "PresentCredential",
     "VerifyClaim",
+    "VerifyAuthorityClaim",
     "CombineShares",
     "CheckDecryptionShares"
    ],
@@ -266,7 +285,8 @@
    "commands": [
     "CertifyEpoch",
     "PresentCredential",
-    "VerifyClaim"
+    "VerifyClaim",
+    "VerifyAuthorityClaim"
    ],
    "situation": "the rule is `Named { signer }`, and the evidence does not name it",
    "output": "EvidenceFailed",
@@ -346,6 +366,14 @@
     "VerifyClaim"
    ],
    "situation": "otherwise: the claim holds, and the answer names its signers",
+   "output": "ClaimHeld"
+  },
+  {
+   "id": "authority-claim-held",
+   "commands": [
+    "VerifyAuthorityClaim"
+   ],
+   "situation": "otherwise: the claim holds on the authorities' word, and the answer names its signers",
    "output": "ClaimHeld"
   },
   {

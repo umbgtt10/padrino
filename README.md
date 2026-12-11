@@ -15,10 +15,11 @@ carries -- deciding nothing else. In Italian a *padrino* is both the family's go
 you at a baptism: `padrino` takes both ways in, an operator's authority and a chain in which each epoch's members vouch
 for the next.
 
-**Five slices are built** (0.6.0, 2026-11-29): credentials, for crash-tolerant protocols; quorums, for IBFT;
-aggregates, for HotStuff; shares, for HoneyBadger BFT; and an admissions bound, for a crash-tolerant protocol admitting
-newcomers by credential -- conformant to version 0.6.0 of the specification in [`spec/`](spec/SPEC.md). Version 0.6.2
-is on [crates.io](https://crates.io/crates/padrino).
+**Six slices are built** (0.7.0): credentials, for crash-tolerant protocols; quorums, for IBFT;
+aggregates, for HotStuff; shares, for HoneyBadger BFT; an admissions bound, for a crash-tolerant protocol admitting
+newcomers by credential; and epochs a protocol numbers as it runs, with an epochs bound and a claim on the authorities'
+word, for IBFT's keys by certificate -- conformant to version 0.7.0 of the specification in
+[`spec/`](spec/SPEC.md). Version 0.6.2 is on [crates.io](https://crates.io/crates/padrino).
 
 ---
 
@@ -81,7 +82,7 @@ transition coverage.
 
 ### Commands and outputs
 
-Twelve commands, one entry point, `process(command) -> receipt`:
+Thirteen commands, one entry point, `process(command) -> receipt`:
 
 | Command | Answered with | Meaning |
 |---|---|---|
@@ -91,6 +92,7 @@ Twelve commands, one entry point, `process(command) -> receipt`:
 | `PresentCredential { newcomer, keys, epoch, warrant }` | `NewcomerAdmitted`, or `EvidenceFailed(failure)` -- either recorded | A newcomer's credential, checked and answered |
 | `RevokeMember { member }` | `MemberRevoked` | No longer trusted, in any epoch |
 | `VerifyClaim { epoch, claim, rule, evidence }` | `ClaimHeld { signers }`, or `EvidenceFailed(failure)` | Whether a claim holds against the epoch's members |
+| `VerifyAuthorityClaim { claim, rule, evidence }` | `ClaimHeld { signers }`, or `EvidenceFailed(failure)` | Whether a claim holds on the authorities' word |
 | `ShowEpoch { epoch }` | `EpochShown { record }` | One epoch's record |
 | `CombineShares { epoch, claim, shares }` | `SharesCombined { signature }`, or `EvidenceFailed(failure)` | Members' shares checked and combined to a threshold signature under the epoch's group key |
 | `RecordTranscript { epoch, scheme, transcript }` | `TranscriptRecorded { group_key }`, or `EvidenceFailed(failure)` | A key generation the latest epoch's members ran, its group key held for the next epoch |
@@ -178,7 +180,7 @@ protocols in view would call.
 | Protocol | What it calls |
 |---|---|
 | Raft | `TrustAuthority` and `FoundEpoch`; `CertifyEpoch` as its configuration changes; `PresentCredential` for a server asking to join, under an admissions bound; `RevokeMember`; `ShowEpoch` for the keys behind a transport |
-| IBFT | `VerifyClaim` with `AtLeast` and a slot -- its height and round -- for every certificate; `CertifyEpoch` under the chain with `AtLeast` for a change of the validator set; `ShowEquivocations` |
+| IBFT | `VerifyClaim` with `AtLeast` and a slot -- its height and round -- for every certificate; `CertifyEpoch` under the chain with `AtLeast` for a change of the validator set, its epochs ascending by the height each set is in force from, under an epochs bound; `PresentCredential` for a newcomer; `VerifyAuthorityClaim` for an operator's removal or rotation; `RevokeMember`; `ShowEquivocations` |
 | HotStuff | `VerifyClaim` with `Aggregate` or `Threshold` evidence for its quorum certificates; `CombineShares` for votes combined into one |
 | HoneyBadger BFT | `RecordTranscript`, then `CertifyEpoch` taking its group key; `CombineShares` for the common coin; `CheckDecryptionShares` |
 
@@ -237,6 +239,8 @@ let mut padrino = Padrino::new(
         instance: InstanceId { node: 1, incarnation: 1 },
         retention: None,
         admissions_bound: None,
+        ascending_epochs: false,
+        epochs_bound: None,
     }),
     Capabilities {
         singles: vec![Box::new(StandIn)],
@@ -295,7 +299,7 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 | Metric | Value |
 |---|---|
 | Core productive LOC | ~1,700 |
-| Specification | [`spec/`](./spec/SPEC.md) 0.6.0 — its independent model and the crate answer all 212 vectors as written |
+| Specification | [`spec/`](./spec/SPEC.md) 0.7.0 — its independent model and the crate answer all 244 vectors as written |
 | Total tests | 361 |
 | Code coverage (productive) | 100%, over every tier and over the conformance tier alone |
 | Crappy functions (CRAP score) | 0 |
@@ -386,6 +390,9 @@ each for the protocol that needs it:
   entry, and a held claim's record made only for books that keep one.
 - **0.6.2, smaller still** — released: no B-tree left, the members revoked and the equivocation query's digests in
   lists.
+- **0.7.0, epochs a protocol numbers** — built: an instance's epochs ascending with gaps, the epoch before a certified
+  one the latest held; an epochs bound, the oldest forgotten, the latest never; and a claim on the authorities' word,
+  `VerifyAuthorityClaim`; for IBFT, whose epochs are the heights its validator sets are in force from.
 
 Nothing more is built ahead of need. When a protocol asks: restoring an instance from a checkpoint, a new origin; a
 revocation warranted by the authority or the chain; ceasing to trust an authority; a member id of the caller's own

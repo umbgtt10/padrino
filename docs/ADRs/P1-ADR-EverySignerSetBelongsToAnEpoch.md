@@ -17,8 +17,10 @@ key a scheme -- and how it was established:
 - **certified:** the next epoch, `CertifyEpoch`, its set a statement whose evidence holds by a rule over the
   authorities or over the epoch before ([P1-ADR-TwoTrustRootsInOneDeployment](P1-ADR-TwoTrustRootsInOneDeployment.md)).
 
-Epochs are consecutive: each certified epoch is one more than the latest. An epoch, once held, never changes. A
-claim names the epoch it is checked against.
+Epochs are consecutive: each certified epoch is one more than the latest. From 0.7.0, an instance given ascending
+epochs at its origin holds them ascending instead: each certified epoch above the latest, at any distance, the epoch
+before it the latest held -- for a protocol that numbers its sets as it runs, IBFT's by the height each is in force
+from. An epoch, once held, never changes. A claim names the epoch it is checked against.
 
 ## Forcing constraints / Evidence
 
@@ -33,19 +35,25 @@ fresh instance that is shown the founding and every certification in order holds
 
 **Mutable sets.** Rejected: a claim verified yesterday would answer differently today for no reason the log shows.
 
-**Gaps between epochs.** Rejected: the epoch "before" would be ambiguous.
+**Gaps between epochs.** Rejected as the rule: the epoch "before" would be ambiguous. Taken from 0.7.0 as an instance's
+choice, the ambiguity answered: the epoch before is the latest held, which for consecutive epochs it already is, and an
+instance not given ascending epochs refuses a gap as before.
 
 ## Consequences
 
 - A revocation does not edit an epoch's record; it is a book of its own, read beside it
   ([P1-ADR-ARevocationIsTheProtocolsWord](P1-ADR-ARevocationIsTheProtocolsWord.md)).
-- At the top of u64 no epoch follows: a certification there is refused as not the next epoch, naming the latest.
+- At the top of u64 no epoch follows: a certification there is refused as not the next epoch, naming the latest --
+  under ascending epochs, as not above it.
+- From 0.7.0, under an epochs bound, the oldest epoch is forgotten as the next is held, the latest never: a claim in
+  an epoch forgotten is answered as in one never held.
 - From 0.4.0 an epoch's record may hold a group key, bound into its set's statement; from 0.5.0 a transcript may
   supply it.
 
 ## Enforcement
 
-The rows `already-founded`, `epoch-not-next`, `no-preceding-epoch` and `epoch-not-held`; the cluster simulation's
+The rows `already-founded`, `epoch-not-next`, from 0.7.0 `epoch-not-above`, `no-preceding-epoch` and
+`epoch-not-held`; the cluster simulation's
 agreement invariant: no two nodes hold different sets for one epoch.
 
 ## Related

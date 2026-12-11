@@ -24,16 +24,20 @@ use crate::warrants::evidence::Evidence;
 // the epochs, the admissions, the revocations, the transcripts and the verified
 // claims, each kept in canonical order as it is changed -- holders by id, keys
 // by scheme, signers ascending -- so a checkpoint is the books as they are. The
-// epochs held are consecutive, held in ascending order, so the latest is the
-// last; a transcript is only ever for the next, so they number one at most.
-// The admissions and the verified claims are each kept under the bound the
-// instance was given for them, the oldest forgotten past it.
+// epochs held are consecutive, or, given ascending epochs, ascending with gaps,
+// held in ascending order either way, so the latest is the last; the
+// transcripts, each for an epoch above the latest, are held by epoch. The
+// epochs, the admissions and the verified claims are each kept under the bound
+// the instance was given for them, the oldest forgotten past it -- the latest
+// epoch never.
 pub struct Books {
     instance: InstanceId,
     authorities: Vec<Member>,
     epochs: Vec<EpochRecord>,
     admissions: Vec<Admission>,
     admissions_bound: Option<u64>,
+    ascending_epochs: bool,
+    epochs_bound: Option<u64>,
     revoked: Vec<u64>,
     retention: Option<u64>,
     verified: Vec<KeptClaim>,
@@ -47,6 +51,8 @@ impl Books {
         instance: InstanceId,
         retention: Option<u64>,
         admissions_bound: Option<u64>,
+        ascending_epochs: bool,
+        epochs_bound: Option<u64>,
     ) -> Self {
         Self {
             instance,
@@ -54,12 +60,20 @@ impl Books {
             epochs: Vec::new(),
             admissions: Vec::new(),
             admissions_bound,
+            ascending_epochs,
+            epochs_bound,
             revoked: Vec::new(),
             retention,
             verified: Vec::new(),
             transcripts: Vec::new(),
             next_receipt: 1,
         }
+    }
+
+    // Whether the epochs ascend with gaps, rather than one at a time (§5).
+    #[must_use]
+    pub fn ascends(&self) -> bool {
+        self.ascending_epochs
     }
 
     #[must_use]
@@ -75,6 +89,8 @@ impl Books {
             epochs: self.epochs.clone(),
             admissions: self.admissions.clone(),
             admissions_bound: self.admissions_bound,
+            ascending_epochs: self.ascending_epochs,
+            epochs_bound: self.epochs_bound,
             revoked: self.revoked.clone(),
             verified: self.retention.map(|retention| VerifiedBook {
                 retention,
@@ -122,10 +138,12 @@ impl Books {
         found
     }
 
-    // An epoch held, taking the group key a transcript held for it.
+    // An epoch held, taking the group key a transcript held for it and
+    // forgetting those held for an epoch below it, which no certification can
+    // take now; the oldest epoch forgotten past the epochs bound, if any.
     pub fn hold(&mut self, record: EpochRecord) {
         self.transcripts
-            .retain(|transcript| transcript.epoch != record.epoch);
+            .retain(|transcript| transcript.epoch > record.epoch);
         let certification = match record.certification {
             Certification::Certified(backing) => Certification::Certified(Self::ascending(backing)),
             Certification::Founded => Certification::Founded,
@@ -136,6 +154,10 @@ impl Books {
             group_key: record.group_key,
             certification,
         });
+        if let Some(bound) = self.epochs_bound {
+            self.epochs
+                .drain(..Self::excess(self.epochs.len(), bound.max(1)));
+        }
     }
 
     #[must_use]
@@ -223,7 +245,12 @@ impl Books {
 
     // A group key held for the epoch, until the epoch is held.
     pub fn transcribe(&mut self, epoch: u64, group_key: GroupKey) {
-        self.transcripts.push(Transcript { epoch, group_key });
+        self.transcripts.reserve_exact(1);
+        self.transcripts.insert(
+            self.transcripts
+                .partition_point(|transcript| transcript.epoch < epoch),
+            Transcript { epoch, group_key },
+        );
     }
 
     pub fn trust(&mut self, authority: Member) {

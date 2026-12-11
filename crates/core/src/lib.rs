@@ -17,16 +17,19 @@
 //! capabilities the deployment injects, and which scheme, from which crate, is
 //! the implementer's choice.
 //!
-//! **Five slices are built** (0.6.0): credentials, for crash-tolerant
+//! **Six slices are built** (0.7.0): credentials, for crash-tolerant
 //! protocols; quorums, for IBFT; aggregates, for HotStuff; shares, for
-//! HoneyBadger BFT; and an admissions bound, for a crash-tolerant protocol
-//! admitting newcomers by credential -- conformant to version 0.6.0 of the
-//! specification in the repository's `spec/`.
+//! HoneyBadger BFT; an admissions bound, for a crash-tolerant protocol
+//! admitting newcomers by credential; and epochs a protocol numbers as it
+//! runs, with an epochs bound and a claim on the authorities' word, for IBFT's
+//! keys by certificate -- conformant to version 0.7.0 of the specification in
+//! the repository's `spec/`.
 //!
 //! # What it does
 //!
 //! `TrustAuthority`, `FoundEpoch`, `CertifyEpoch`, `PresentCredential`,
-//! `RevokeMember`, `VerifyClaim`, `CombineShares`, `RecordTranscript` and
+//! `RevokeMember`, `VerifyClaim`, `VerifyAuthorityClaim`, `CombineShares`,
+//! `RecordTranscript` and
 //! `CheckDecryptionShares`; the queries `ShowEpoch`, `ShowEquivocations` and
 //! `ShowBooks`, the checkpoint. One entry point,
 //! [`padrino::Padrino::process`], answers each with a numbered receipt and
@@ -79,6 +82,8 @@
 //!         instance: InstanceId { node: 1, incarnation: 1 },
 //!         retention: None,
 //!         admissions_bound: None,
+//!         ascending_epochs: false,
+//!         epochs_bound: None,
 //!     }),
 //!     Capabilities {
 //!         singles: vec![Box::new(StandIn)],

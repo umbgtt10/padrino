@@ -48,6 +48,8 @@ impl<'a> CredentialFlood<'a> {
                 },
                 retention: None,
                 admissions_bound: Some(self.admissions_bound),
+                ascending_epochs: false,
+                epochs_bound: None,
             }),
             ToyCapabilities::singles(&[1]),
             Box::new(NoOpObserver),

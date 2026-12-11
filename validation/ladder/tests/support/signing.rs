@@ -60,9 +60,9 @@ impl Signing {
                 epoch,
                 ..
             } => Statement::credential(epoch, newcomer, &keys),
-            Command::VerifyClaim { claim, .. } | Command::CombineShares { claim, .. } => {
-                Statement::claim(&claim)
-            }
+            Command::VerifyClaim { claim, .. }
+            | Command::VerifyAuthorityClaim { claim, .. }
+            | Command::CombineShares { claim, .. } => Statement::claim(&claim),
             Command::CheckDecryptionShares { ciphertext, .. } => ciphertext,
             other => panic!("{other:?} carries no evidence"),
         }
