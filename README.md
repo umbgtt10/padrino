@@ -53,8 +53,8 @@ protocol's. `padrino` owns the books.
 
 - **Deterministic** — every output is a function of the command, the books it meets and the capabilities injected.
   The same calls always give the same receipts.
-- **Specified** — a normative, language-independent specification: prose, a JSON Schema, a decision table of 38
-  rows and 212 conformance vectors. The crate is one implementation; an independent model of the specification is
+- **Specified** — a normative, language-independent specification: prose, a JSON Schema, a decision table of 40
+  rows and 244 conformance vectors. The crate is one implementation; an independent model of the specification is
   another.
 - **Verifiable** — every command in every situation is checked against the model over small sets of members, keys and
   evidence, and the invariants after every call over random sequences. Every line, region and function of the crate and
@@ -284,13 +284,13 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 
 | Package | What it tests | Tests |
 |---|---|---|
-| [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 38 rows and 212 conformance vectors, each receipt written by hand | — |
+| [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 40 rows and 244 conformance vectors, each receipt written by hand | — |
 | `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 147 |
-| `crates/core/` unit tests | Each type and each row in isolation, and the front page's and the README's examples | 136 |
+| `crates/core/` unit tests | Each type and each row in isolation, and the front page's and the README's examples | 153 |
 | `validation/toy-scheme/` | The specification's toy scheme, for every shape, as the capabilities every tier injects | 12 |
-| `validation/ladder/` | Conformance of the model and of the crate, with single signatures and with batches; every command in every situation over small sets, against the model; properties over random sequences, bounded admissions among them; logs replayed | 38 |
+| `validation/ladder/` | Conformance of the model and of the crate, with single signatures and with batches; every command in every situation over small sets, against the model; properties over random sequences, bounded admissions among them; logs replayed | 39 |
 | `validation/core-validation/` | A seeded cluster simulation: a chain of certifications, single or by a quorum, honest and forged, lost, duplicated and reordered, nodes restarting fresh, agreement and validity checked across them | 15 |
-| `validation/memory/` | A counting allocator: the books holding what their records need, nothing for refusals and queries, no more claims than the retention, no more admissions than their bound under a flood of forged credentials, nothing after a drop, eight bytes a member revoked | 13 |
+| `validation/memory/` | A counting allocator: the books holding what their records need, nothing for refusals and queries, no more claims than the retention, no more admissions than their bound under a flood of forged credentials, nothing after a drop, eight bytes a member revoked | 14 |
 
 ---
 
@@ -300,7 +300,7 @@ The caller owns the protocol and the cryptography. `padrino` owns the books.
 |---|---|
 | Core productive LOC | ~1,700 |
 | Specification | [`spec/`](./spec/SPEC.md) 0.7.0 — its independent model and the crate answer all 244 vectors as written |
-| Total tests | 361 |
+| Total tests | 380 |
 | Code coverage (productive) | 100%, over every tier and over the conformance tier alone |
 | Crappy functions (CRAP score) | 0 |
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
