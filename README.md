@@ -174,8 +174,8 @@ chain did not certify.
 
 ### What each protocol calls
 
-No protocol is integrated yet, and Raft's integration comes first. The table is the intended use: what each of the four
-protocols in view would call.
+Raft and IBFT run on padrino; HotStuff and HoneyBadger BFT are in view. The table is what each of the four calls,
+or would call.
 
 | Protocol | What it calls |
 |---|---|
@@ -183,6 +183,15 @@ protocols in view would call.
 | IBFT | `VerifyClaim` with `AtLeast` and a slot -- its height and round -- for every certificate; `CertifyEpoch` under the chain with `AtLeast` for a change of the validator set, its epochs ascending by the height each set is in force from, under an epochs bound; `PresentCredential` for a newcomer; `VerifyAuthorityClaim` for an operator's removal or rotation; `RevokeMember`; `ShowEquivocations` |
 | HotStuff | `VerifyClaim` with `Aggregate` or `Threshold` evidence for its quorum certificates; `CombineShares` for votes combined into one |
 | HoneyBadger BFT | `RecordTranscript`, then `CertifyEpoch` taking its group key; `CombineShares` for the common coin; `CheckDecryptionShares` |
+
+**A removed validator's old blocks.** padrino refuses a revoked member's signature in every epoch, yet a node new to
+an IBFT chain still checks the blocks that member sealed before its removal. It can because IBFT asks in order. A node
+checks only blocks above its own head, each certificate against the set in force at that height, and a range of blocks
+it imports stops at the first block carrying a set change. The books revoke a member only when its removal is entered: as its
+block commits or is imported, at a restart for the removals on disk, and on landing a snapshot once the walk has
+checked every certificate. Every seal of the member a node needs is checked before the revocation, and none checked
+after it can count, since the member is in no later set. padrino's strict reading costs nothing here: each block
+stood on a quorum, at least f+1 of it honest.
 
 ---
 
@@ -450,9 +459,9 @@ others. The protocol sits in the middle and translates for each at one integrati
 | [`padrino`](https://crates.io/crates/padrino) | Credentials: who may join and on whose word, every claim checked against its evidence | `VerifyClaim { epoch, claim, rule, evidence }` -- does this claim hold? |
 | [`cartel`](https://crates.io/crates/cartel) | Consensus: who voted for what, and when a threshold is reached | `CastVote { ballot, member, choice }` -- count a member's vote |
 
-All are `no_std`, protocol-independent and specified, each with one entry point and an observer. Raft runs on
-`faction`, `beggar` and `cartel`; `padrino` is not integrated yet. Watch Raft run in the browser at
-[raft.umbertogotti.dev](https://raft.umbertogotti.dev), and read about it in
+All are `no_std`, protocol-independent and specified, each with one entry point and an observer. Raft and IBFT
+run on all four. Watch them run in the browser at [raft.umbertogotti.dev](https://raft.umbertogotti.dev) and
+[ibft.umbertogotti.dev](https://ibft.umbertogotti.dev), and read about it in
 [The Ignorant Protocol](https://www.umbertogotti.dev/2026/11/the-ignorant-protocol.html).
 
 ---
